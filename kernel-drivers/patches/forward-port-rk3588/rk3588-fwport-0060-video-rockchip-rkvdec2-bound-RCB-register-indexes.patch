@@ -1,7 +1,7 @@
-From d6c0c8156698b32bba534af999fcb340deebff3d Mon Sep 17 00:00:00 2001
+From 32f797d21be4776873a6ba9a93b5ce90155a3c03 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:12:19 -0700
-Subject: [PATCH 060/107] video: rockchip: rkvdec2: bound RCB register indexes
+Subject: [PATCH 060/108] video: rockchip: rkvdec2: bound RCB register indexes
 
 RCB register indexes come from userspace and were used directly
 to index the fixed task register array. Reject indexes outside

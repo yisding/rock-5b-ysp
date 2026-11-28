@@ -379,6 +379,16 @@ owns triggers and reach. None of these is booted.
 | 0106 | Rockchip IOMMU: export `rockchip_iommu_translation_lost()`. | `PORT` | A provider query in the forward port's hook API. | **No** — the BSP provider differs |
 | 0107 | MPP: refuse to start a task while a paging-domain Rockchip MMU is not translating; retry the enable once. | `HARDEN` | All four BSP `mpp_iommu_refresh()` callers ignore its return value outright, so the BSP has the same fail-open shape; its provider and reset model differ. | Optional, adapted to the BSP provider |
 
+## `0108` — 2026-11-28 encoder source-frame cache sync
+
+Current numbering. BSP presence was checked against `rockchip-kernel@b4ef083dc0c3`.
+The [RKVENC corruption finding](../../findings/2026-08-16-forward-port-rkvenc-intermittent-encode-corruption.md)
+owns the mechanism and measurements. Not booted.
+
+| # | What it does | Class | BSP evidence | Backport |
+|---|--------------|-------|--------------|----------|
+| 0108 | RKVENC2: clean the CPU cache for the H.264/HEVC source frame (`adr_src0..2`) on every task, not only on a buffer's first import. | `PORT-FIX` | The BSP import cache and `rkvenc_alloc_task()` have the same no-sync shape, but libmpp allocates from `system-uncached` heaps there, which mainline lacks. Whether the BSP corrupts when forced onto cached heaps is untested. | Optional — only matters to a BSP user feeding cached buffers |
+
 ## The BSP backport set
 
 What should go back to Rockchip's `develop-6.1`, in priority order:

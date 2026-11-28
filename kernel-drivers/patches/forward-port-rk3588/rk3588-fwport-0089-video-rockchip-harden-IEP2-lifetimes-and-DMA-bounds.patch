@@ -1,7 +1,7 @@
-From 4e44ace21c7b9b0761e2a3d52a141a42f2ba1397 Mon Sep 17 00:00:00 2001
+From afa3b6e682312e5e2b74ff3436a8b3135160778c Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 2 Aug 2026 22:13:37 -0700
-Subject: [PATCH 089/107] video: rockchip: harden IEP2 lifetimes and DMA bounds
+Subject: [PATCH 089/108] video: rockchip: harden IEP2 lifetimes and DMA bounds
 
 Synchronize timeout and provider callback teardown before task or device storage can be freed. Protect IEP2 current-task access, make clock/reset failures fatal, and close raw-address and undersized-buffer submission paths.
 

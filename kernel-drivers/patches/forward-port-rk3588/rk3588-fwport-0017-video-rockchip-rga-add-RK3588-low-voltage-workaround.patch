@@ -1,7 +1,7 @@
-From 25550819d83785d7f355b8c5edc6275b3a294ea6 Mon Sep 17 00:00:00 2001
+From d1c6721e439cc2b691c191e3b69a4654b191d572 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Thu, 16 Jul 2026 14:49:27 -0700
-Subject: [PATCH 017/107] video: rockchip: rga: add RK3588 low-voltage
+Subject: [PATCH 017/108] video: rockchip: rga: add RK3588 low-voltage
  workarounds
 
 Keep the RGA3 logic clock enabled while issuing commands, and disable the unreliable RGA2 automatic reset path on RK3588 revision 3.2.63318. Both avoid failures seen when the hardware is operating at low voltage.\n\nAdapt Rockchip develop-5.10 commits 561aab30f22b and 718fad971319 to the forward port.

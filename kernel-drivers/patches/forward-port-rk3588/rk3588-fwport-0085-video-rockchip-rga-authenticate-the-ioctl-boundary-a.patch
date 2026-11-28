@@ -1,7 +1,7 @@
-From 78425663ebfd2d9b2b49a42006a3eba207e4e344 Mon Sep 17 00:00:00 2001
+From 63d34d4cc9c5e14f03d2fd67658911919bcbae34 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 1 Aug 2026 21:40:15 -0700
-Subject: [PATCH 085/107] video: rockchip: rga: authenticate the ioctl boundary
+Subject: [PATCH 085/108] video: rockchip: rga: authenticate the ioctl boundary
  and own imports properly
 
 RGA_IOC_IMPORT_BUFFER validated the buffer count and the array pointer

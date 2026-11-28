@@ -1,7 +1,7 @@
-From b60cd8fa7d17437cef8b0c2c0a96c9cb7e584cfd Mon Sep 17 00:00:00 2001
+From 9adb85dee3cbb762f3945fe22282f9becbfd779e Mon Sep 17 00:00:00 2001
 From: Codex <codex@example.invalid>
 Date: Sun, 5 Jul 2026 15:49:18 -0700
-Subject: [PATCH 015/107] media: rockchip: rga3: map scattered userptr through
+Subject: [PATCH 015/108] media: rockchip: rga3: map scattered userptr through
  IOMMU
 
 RGA3 command streams carry base addresses, not scatterlists. The

@@ -1,7 +1,7 @@
-From 2e1724292013359ca9f91dea60ea35966a4b1f31 Mon Sep 17 00:00:00 2001
+From efe39b7ea5085609ba889f9a63b3db868f212a01 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 3 Jul 2026 20:39:20 -0700
-Subject: [PATCH 011/107] video: rockchip: mpp: harden CCU shared-domain RCB
+Subject: [PATCH 011/108] video: rockchip: mpp: harden CCU shared-domain RCB
  windows and reset paths
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

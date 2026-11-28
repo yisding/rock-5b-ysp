@@ -1,7 +1,7 @@
-From a3d8ad5ad95a3db3f2556fa3ce9e884ecd991687 Mon Sep 17 00:00:00 2001
+From af880f59b9f197cc1d1482153022c5e7739631d8 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:31 -0800
-Subject: [PATCH 102/107] video: rockchip: rkvenc2: free class buffers when the
+Subject: [PATCH 102/108] video: rockchip: rkvenc2: free class buffers when the
  task format is missing
 
 rkvenc_alloc_task() extracts the request's register classes, which

@@ -1,7 +1,7 @@
-From 2e2d96bbcb98a2d9464934e0b91698975b0d518f Mon Sep 17 00:00:00 2001
+From 2686b684d11df37043bba1b4cad32154954b99fe Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 22:59:30 -0700
-Subject: [PATCH 070/107] video: rockchip: rga: don't drop mm->lock during
+Subject: [PATCH 070/108] video: rockchip: rga: don't drop mm->lock during
  session-release teardown
 
 rga_mm_session_release_buffer() iterates mm->memory_idr under mm->lock and,

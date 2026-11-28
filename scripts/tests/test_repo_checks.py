@@ -1039,10 +1039,10 @@ class ForwardPortPatchSeriesTests(unittest.TestCase):
         patches = sorted(self.series.glob("rk3588-fwport-*.patch"))
         numbers = [int(path.name.split("-")[2]) for path in patches]
 
-        self.assertEqual(numbers, list(range(1, 108)))
+        self.assertEqual(numbers, list(range(1, 109)))
         readme = (self.series / "README.md").read_text(encoding="utf-8")
-        self.assertIn("contiguous `0001`–`0107`", readme)
-        self.assertIn("9fb65e963624", readme)
+        self.assertIn("contiguous `0001`–`0108`", readme)
+        self.assertIn("cf2247ae9d59", readme)
 
     def test_series_mailboxes_are_well_formed(self) -> None:
         for patch in sorted(self.series.glob("rk3588-fwport-*.patch")):

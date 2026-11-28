@@ -155,6 +155,8 @@ globs `*.patch` — see [`armbian-patch-precedence.md`](./armbian-patch-preceden
 |--------------------|-------------------------------------------|
 | `media-0001-Add-rkvdec-Support-v5.patch` | same `vdec0`/`vdec1` + `vdec*_sram` nodes in `rk3588-base.dtsi` |
 | `media-0007-add-verisilicon-AV1-iommu-driver.patch` | same `drivers/iommu/vsi-iommu.c` file + `av1d_mmu` node |
+| `media-0010-rk3588-rkvdec-vp9-vdpu381.patch` (new at Armbian `dff8ebe2`) | builds on the disabled `media-0001`'s mainline `rkvdec` VDPU381 support |
+| `iommu-rockchip-drop-global-rk-ops-per-device-ops.patch` (new at Armbian `dff8ebe2`) | rewrites `drivers/iommu/rockchip-iommu.c` under the tree's provider hooks; needed only for RK3566's mixed v1/v2 MMUs |
 
 `media-0003` (rk3568 hantro) and the rk35xx crypto patch also touch `base.dtsi` but in
 unrelated regions and are left enabled. Config enablement is still carried by the

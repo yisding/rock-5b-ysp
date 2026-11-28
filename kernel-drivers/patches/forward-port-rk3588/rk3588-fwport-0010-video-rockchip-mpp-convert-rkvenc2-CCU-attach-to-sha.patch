@@ -1,7 +1,7 @@
-From 04c338b2cf9b22fe2b129197d964d0bc0b58c9ed Mon Sep 17 00:00:00 2001
+From 08682b3d59faac87b208487bcf2133554bda2203 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 3 Jul 2026 20:28:54 -0700
-Subject: [PATCH 010/107] video: rockchip: mpp: convert rkvenc2 CCU attach to
+Subject: [PATCH 010/108] video: rockchip: mpp: convert rkvenc2 CCU attach to
  shared-domain helper
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

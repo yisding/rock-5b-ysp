@@ -1,7 +1,7 @@
-From 4f347bfc0f0ff694a232728f0913010ccfd96eb3 Mon Sep 17 00:00:00 2001
+From 086c53727ec12131531a5f209a332480255d2e62 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 28 Jun 2026 08:34:01 -0700
-Subject: [PATCH 002/107] arm64: dts: rockchip: rk3588: VEPU580 encoder,
+Subject: [PATCH 002/108] arm64: dts: rockchip: rk3588: VEPU580 encoder,
  rkvdec2 decoder, RGA3 nodes
 
 Add vendor MPP encoder (fdbd0000/fdbe0000) + decoder (fdc38000/fdc40000)
@@ -21,7 +21,7 @@ inside the 64 KiB window).
  2 files changed, 329 insertions(+), 7 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/rockchip/rk3588-base.dtsi b/arch/arm64/boot/dts/rockchip/rk3588-base.dtsi
-index a031f42c558e..9d96fdc8f152 100644
+index e93e6170ae61..581da6a5a099 100644
 --- a/arch/arm64/boot/dts/rockchip/rk3588-base.dtsi
 +++ b/arch/arm64/boot/dts/rockchip/rk3588-base.dtsi
 @@ -21,6 +21,14 @@ / {

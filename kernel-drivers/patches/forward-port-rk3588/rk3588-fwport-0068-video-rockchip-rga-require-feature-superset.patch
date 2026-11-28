@@ -1,7 +1,7 @@
-From 1c43ca26ecfc2491bd147554ccd025fad76b7632 Mon Sep 17 00:00:00 2001
+From ae255bcd6820b21db94b432ae105d889950e06f7 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:18:23 -0700
-Subject: [PATCH 068/107] video: rockchip: rga: require feature superset
+Subject: [PATCH 068/108] video: rockchip: rga: require feature superset
 
 A core is compatible only when it implements every feature requested
 by the job. Replace the any-overlap test with a full feature-mask

@@ -1,7 +1,7 @@
-From 997fad4b21d9ef870130ca3fbc8f3b766be9c788 Mon Sep 17 00:00:00 2001
+From 94221442cd09bee77cfc42e6dc1a5868a048db39 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Thu, 2 Apr 2026 17:18:28 +0800
-Subject: [PATCH 020/107] video: rockchip: rga3: fix request leak when
+Subject: [PATCH 020/108] video: rockchip: rga3: fix request leak when
  multi-task submit failed
 
 Change-Id: Ic1d96f5cf05bd705043ffe7c33f4c4f9c0da88fe

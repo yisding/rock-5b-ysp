@@ -1,7 +1,7 @@
-From d42ac4e0678fecee363e63c320fe8262afcd8e3e Mon Sep 17 00:00:00 2001
+From 5493670d98d5c5b6e66affbf9207c0088cc7cfb0 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 1 Aug 2026 21:39:15 -0700
-Subject: [PATCH 081/107] video: rockchip: mpp: fix session-switch lifetime,
+Subject: [PATCH 081/108] video: rockchip: mpp: fix session-switch lifetime,
  index refetch and msgs leak
 
 MPP_CMD_INIT_DRIVER_DATA dereferenced mpp->grf_info without a NULL check.

@@ -1,7 +1,7 @@
-From 307591a62c1ecbf6f12e99fdb93008d22fa75ad7 Mon Sep 17 00:00:00 2001
+From 093193654a3b972cf29ee0d5a68ecc1cfde3ac2b Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 1 Aug 2026 21:39:39 -0700
-Subject: [PATCH 082/107] video: rockchip: mpp: make MPP_CMD_RELEASE_FD give
+Subject: [PATCH 082/108] video: rockchip: mpp: make MPP_CMD_RELEASE_FD give
  back only what it took
 
 mpp_dma_release_fd() ended in an unconditional kref_put() with no check

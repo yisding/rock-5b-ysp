@@ -1,7 +1,7 @@
-From 1e06af718c310bfc6fee9473ec967625ab6d9c42 Mon Sep 17 00:00:00 2001
+From c71b195ee3777fca28c0cc9cb7522423001da6f9 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 5 Jul 2026 19:42:03 -0700
-Subject: [PATCH 016/107] media: rockchip: keep rkvenc RCB SRAM optional
+Subject: [PATCH 016/108] media: rockchip: keep rkvenc RCB SRAM optional
 
 RK3588 rkvenc-core device-tree nodes do not provide rockchip,rcb-iova or rockchip,sram. The BSP still calls rkvenc2_alloc_rcbbuf() during probe, but ignores its return so missing RCB SRAM backing does not prevent RKVENC registration.
 

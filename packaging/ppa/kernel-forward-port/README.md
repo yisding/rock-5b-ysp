@@ -3,6 +3,69 @@
 This directory owns the source-package path for the co-installable ROCK 5B
 forward-port kernel.
 
+**Uploaded 2026-11-28:**
+`6.18.65+rk3588av1fwport20261128-0ubuntu1~rk1` — the `0001`–`0108`
+forward-port tip `cf2247ae9d59` (local `rk3588-video-6.18`; the fork's branch
+still holds the 6.18.64 tip `9fb65e963624`), rebased onto longterm Linux
+6.18.65 (`4700e3adf3b24`). All 107 existing patches replayed with identical
+diffs. New patch `0108` makes RKVENC2 sync the source frame before every
+H.264 and HEVC encode; the
+[RKVENC finding](../../../findings/2026-08-16-forward-port-rkvenc-intermittent-encode-corruption.md)
+owns the defect and its measurements. `0108` and the 6.18.65 base are
+strict-checkpatch and production-config `W=1` compile verified
+(`drivers/iommu/` and `drivers/video/rockchip/`, zero warnings). Neither is
+booted, so the driver fix has no runtime result.
+
+The dedicated PPA lane used Armbian build input `dff8ebe2` (was `eb97c8d0`).
+The uploaded `debian/changelog` entry wrongly names `eb97c8d0`: it was written
+before the bump. The package content is from `dff8ebe2`.
+The bump was forced: a first cut on `eb97c8d0` staged 6.18.65 with Armbian's
+`rk3588-1301-drm-dw-hdmi-qp-HDMI-2.0-scrambling` only partly applied, because
+6.18.65 changed `dw_hdmi_qp-rockchip.c`. Armbian logged the failure and exited
+zero, and nothing in our scripts checked. That cut was discarded, not
+uploaded. `build-kernel.sh` now fails any build whose Armbian log reports
+unapplied patches (`YSP_ALLOW_FAILED_PATCHES=1` overrides). `dff8ebe2` carries
+Armbian's patch rewrite against 6.18.65 and adds two core patches that the
+forward-port lane now disables alongside `media-0001` and `media-0007`:
+
+- `media-0010-rk3588-rkvdec-vp9-vdpu381`, which builds on the disabled
+  `media-0001`;
+- `iommu-rockchip-drop-global-rk-ops-per-device-ops`, a mainline backport
+  for RK3566's mixed v1/v2 MMUs that rewrites `rockchip-iommu.c` underneath
+  the series' provider hooks. Every RK3588 MMU is v2.
+
+On `dff8ebe2` all 108 patches and every enabled core patch applied. The
+generated `.dsc` passed `dscverify --nosigcheck` and extracted as Linux
+6.18.65. 79 of the 80 files the series touches are byte-identical to
+`cf2247ae9d59`; `rk3588-base.dtsi` differs only by Armbian's own layer, as
+before. The packaged config is the unchanged tracked file, and the tree has
+no `*-rewrite` driver paths. Direct GPG verification reports good signatures
+on the `.dsc`, `.buildinfo`, and source `.changes` from
+`0FDDE6BC55FF095DF2A92BB78F3025C4AA2228E6`. Final signed-artifact SHA-256
+values are:
+
+- orig: `bcca058a6196fc86528872d93c7cc009367170aea5612ce5881846503732aefb`;
+- Debian tar: `d135b567459b6f1ed38cecb641d7d943a27ef34aa0a94a3261c57c78d07ca8a9`;
+- `.dsc`: `bbf82c2a393d8510c0ddc1d0e7667147f12f76ab7aec768faad245805ac65886`;
+- `.buildinfo`: `bbb0997339eafb9419df4115941d0adc3be5321cbfb24fc8527d4d6e36f486e5`;
+- source `.changes`: `a627076257e40a950943c04321a2147233dd0a94c4d596c97854b2735161c094`.
+
+`dput --check-only` passed, and `dput` transferred all five source artifacts
+to `ppa:yi-ding/ubuntu-rock-5b` at 19:17 UTC, writing
+`linux-rockchip64-ysp_6.18.65+rk3588av1fwport20261128-0ubuntu1~rk1_source.ppa.upload`
+(SHA-256
+`5f28eaf94d73b33b5f91810683c012fd12e63a7ae7b8e1186c2d319f5ef1c3f8`).
+Launchpad accepted it as source publication
+[`18990365`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+sourcepub/18990365/+listing-archive-extra)
+(created 19:18 UTC, `Pending`), and arm64 build
+[`34030725`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+build/34030725)
+was `Currently building` at 19:20 UTC. Until it builds and its binaries
+Publish, 6.18.64 remains the archive's install candidate and the booted
+kernel.
+This is the first full-tree compile of the series on Armbian `dff8ebe2`'s
+patch layer. [W05](../../../status.md#watch-w05) and
+[W16](../../../status.md#watch-w16) own later observations.
+
 **Uploaded 2026-11-22:**
 `6.18.64+rk3588av1fwport20261122-0ubuntu1~rk1` — the complete `0001`–`0107`
 production forward-port tip `9fb65e963624` (`linux-rock5b:rk3588-video-6.18`),

@@ -1,7 +1,7 @@
-From c6db1f3a4cb22d28d76feae261bb18b5073c6fdf Mon Sep 17 00:00:00 2001
+From 0ffe5b4de3ecaca1c6da77ddb48e32f7647c6144 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Thu, 9 Apr 2026 20:44:30 +0800
-Subject: [PATCH 019/107] video: rockchip: rga3: fix RGA2/RGA3 slave_mode
+Subject: [PATCH 019/108] video: rockchip: rga3: fix RGA2/RGA3 slave_mode
  execution failure after master_mode
 
 Change-Id: I646a548655eb495a7a653c0dab9ce7f69a757530

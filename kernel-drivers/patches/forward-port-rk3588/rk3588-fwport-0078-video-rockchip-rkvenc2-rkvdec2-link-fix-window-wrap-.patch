@@ -1,7 +1,7 @@
-From 9ba9f3599860f3a7cf0cb10e2327d6ba13eb48c5 Mon Sep 17 00:00:00 2001
+From 2415dde775bfe860e99edaae28232a144a856010 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 29 Jul 2026 09:58:28 -0700
-Subject: [PATCH 078/107] video: rockchip: rkvenc2/rkvdec2-link: fix window
+Subject: [PATCH 078/108] video: rockchip: rkvenc2/rkvdec2-link: fix window
  wrap, atomic clocks, WARN
 
 Three defects in the codec drivers.

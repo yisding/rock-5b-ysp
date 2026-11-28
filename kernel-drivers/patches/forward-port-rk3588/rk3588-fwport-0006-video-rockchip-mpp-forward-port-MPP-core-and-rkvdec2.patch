@@ -1,7 +1,7 @@
-From e56c8710edafb336bb1b052e643c3e7a8c64001c Mon Sep 17 00:00:00 2001
+From e63597eddd0648c2f9d3c6a27319b933c3ae54d1 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 3 Jul 2026 19:43:12 -0700
-Subject: [PATCH 006/107] video: rockchip: mpp: forward-port MPP core and
+Subject: [PATCH 006/108] video: rockchip: mpp: forward-port MPP core and
  rkvdec2/rkvenc2 to 6.18
 
 Forward-port the RK3588 vendor MPP service core and the rkvdec2/rkvenc2

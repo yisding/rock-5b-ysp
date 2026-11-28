@@ -1,7 +1,7 @@
-From d8c5ffe7c8f95889225e7670572f82013fa52cb0 Mon Sep 17 00:00:00 2001
+From 8612d0e0513dd876428ccb27fd479a06a544b79f Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 20:05:18 -0700
-Subject: [PATCH 069/107] video: rockchip: mpp: reject re-init of an
+Subject: [PATCH 069/108] video: rockchip: mpp: reject re-init of an
  already-bound session
 
 MPP_CMD_INIT_CLIENT_TYPE binds a /dev/mpp_service session to a device: it

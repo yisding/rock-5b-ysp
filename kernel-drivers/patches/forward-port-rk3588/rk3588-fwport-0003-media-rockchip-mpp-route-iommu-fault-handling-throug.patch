@@ -1,7 +1,7 @@
-From 677c87e04e65596b3d6b070222b1a33a16a915ca Mon Sep 17 00:00:00 2001
+From 77e8bdd34622d6f13e5b03d15ec52fa9159cfc15 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 3 Jul 2026 19:18:05 -0700
-Subject: [PATCH 003/107] media: rockchip: mpp: route iommu fault handling
+Subject: [PATCH 003/108] media: rockchip: mpp: route iommu fault handling
  through provider hooks
 
 The MPP iommu layer forward-port to 6.18 needs provider-local fault-handler,

@@ -1,7 +1,7 @@
-From 7b7b6546b3abbbfadab4db5ca85280cbaf6626f5 Mon Sep 17 00:00:00 2001
+From 3f8d524b4f47b2edf830d1a60fa47213a8ebdd4f Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 18:04:33 -0700
-Subject: [PATCH 054/107] video: rockchip: mpp: bounds-check
+Subject: [PATCH 054/108] video: rockchip: mpp: bounds-check
  register-translation imports
 
 Two out-of-bounds writes into struct mpp_task's fixed 80-entry

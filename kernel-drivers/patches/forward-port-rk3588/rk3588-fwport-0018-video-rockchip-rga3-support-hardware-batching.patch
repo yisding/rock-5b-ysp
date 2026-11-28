@@ -1,7 +1,7 @@
-From ff06dd07f041853469663116f0b7d9699eb2a1f5 Mon Sep 17 00:00:00 2001
+From 272ee84eba2db8e52185a7fea95f1ecc44194b00 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Wed, 8 Apr 2026 20:22:45 +0800
-Subject: [PATCH 018/107] video: rockchip: rga3: support hardware batching
+Subject: [PATCH 018/108] video: rockchip: rga3: support hardware batching
 
 Users can enable this by setting RGA_REQUEST_FLAGS_EXEC_SEQUENTIAL. The
 current request is batched into hardware commands, running in

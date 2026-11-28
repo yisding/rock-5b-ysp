@@ -1,7 +1,7 @@
-From c220440da5f4cfcbae215c70a97e250c2852b180 Mon Sep 17 00:00:00 2001
+From 020b7b09d7be4dfe7b7d68b4822d5a48561ffc0a Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 08:35:08 -0700
-Subject: [PATCH 049/107] video: rockchip: rga3: own RGA2 page tables through
+Subject: [PATCH 049/108] video: rockchip: rga3: own RGA2 page tables through
  the DMA API
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8

@@ -1,7 +1,7 @@
-From 4db853665e1cd484baac4a54be6033ec9f4c678b Mon Sep 17 00:00:00 2001
+From 07095cbee1f9ef12d253939f48eb9aea91ab2d7e Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 3 Jul 2026 19:43:41 -0700
-Subject: [PATCH 008/107] video: rockchip: rga: depend on ROCKCHIP_IOMMU and
+Subject: [PATCH 008/108] video: rockchip: rga: depend on ROCKCHIP_IOMMU and
  harden version string
 
 Add an explicit ROCKCHIP_IOMMU dependency to ROCKCHIP_MULTI_RGA (the RGA2/

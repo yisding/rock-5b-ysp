@@ -1,7 +1,7 @@
-From cb1604a0bce43d00c0e807144ad5ce3d2f1ca83f Mon Sep 17 00:00:00 2001
+From b97b5484f499c5ee6d8aa214c029de5038323709 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 8 Aug 2026 12:51:06 -0700
-Subject: [PATCH 094/107] video: rockchip: rga3: stage incompatible RGA2
+Subject: [PATCH 094/108] video: rockchip: rga3: stage incompatible RGA2
  DMA-BUFs
 
 Prefer RGA3 for high DMA-BUF jobs when it is compatible. For RGA2-only work whose exporter SG entry exceeds the SWIOTLB mapping ceiling, copy CPU-accessible buffers through a bounded job-owned DMA32 staging object. Share staging across aliased planes and tasks, copy output back only after successful quiesced completion, and expose lifecycle counters in debugfs.

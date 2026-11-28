@@ -11,8 +11,9 @@
 > `../rock-5b/kernel/linux-6.18-rkvenc` @ `d9cbcf21cda1c`
 > Date: 2026-08-16
 > Trust: MEASURED, BOARD-REPRODUCED, SOURCE-INSPECTED, BOOT-VERIFIED, PARTIAL.
-> The cache-maintenance mechanism is MEASURED on 6.18.64 (2026-11-27); no fix
-> is applied
+> The cache-maintenance mechanism is MEASURED on 6.18.64 (2026-11-27). The
+> FFmpeg fix is FIX-RUNTIME-VERIFIED (2026-11-28); the driver fix `0108` is
+> COMPILE-VERIFIED only
 
 ## Result
 
@@ -182,8 +183,9 @@ it, at a per-frame flush cost. Neither is applied.
 ## Mechanism measured: unsynced cached input frames (2026-11-27)
 
 Trust for this section: MEASURED, BOARD-REPRODUCED on
-`6.18.64-ysp-rockchip64` (`0001`–`0107`), FFmpeg `ffmpeg-rockchip-81`
-`463f542c32`, MPP `a8b19653`. Not reproduced on any other kernel.
+`6.18.64-ysp-rockchip64` (`0001`–`0107`), the suite's FFmpeg binary
+`git-2026-07-11-844d95e047` (built in the `ffmpeg-rockchip-81` checkout, whose
+HEAD has since moved to `463f542c32`; corrected 2026-11-28), MPP `a8b19653`. Not reproduced on any other kernel.
 
 `kernel-drivers/tests/rkvenc-encode-loop.sh` ran the fixed-QP encode above
 twelve times in each of three input modes. All three allocate from the same
@@ -222,6 +224,62 @@ Still open:
   on the import-cache hit would cover every client at a per-frame cost.
   Neither is applied; `cacheable=1` is a working stopgap for FFmpeg users.
 - Artifacts: `~/Code/tmp/rkvenc-heap/loop12-h264` and `loop12-hevc` (local,
+  disposable).
+
+## Fixed in FFmpeg and in the driver (2026-11-28)
+
+Trust for this section: FIX-RUNTIME-VERIFIED for FFmpeg, on
+`6.18.64-ysp-rockchip64` without the driver fix. COMPILE-VERIFIED only for
+the driver fix; it has not been booted.
+
+Both sides now flush, so neither depends on the other:
+
+- **FFmpeg** (`yisding/ffmpeg-rockchip-81`, branch `fix/rkmpp-output-timeout`,
+  local commit `52244650d8` on top of the packaged `c9428bedaa`).
+  `rkmpp_map_frame()` and `rkmpp_unmap_frame()` in `hwcontext_rkmpp.c` issue
+  `DMA_BUF_IOCTL_SYNC` unconditionally instead of only for a
+  `MPP_BUFFER_FLAGS_CACHABLE` request. Not pushed and not packaged.
+- **Driver** (forward-port `0108`, `cf2247ae9d59`). `rkvenc_alloc_task()` syncs
+  each distinct buffer behind the source-address registers (`adr_src0..2`, at
+  `0x280` on every VEPU generation the driver serves) for the device on every
+  H.264 and HEVC task. This covers clients that never sync, such as other
+  programs' buffers. JPEG is unchanged. It ships in
+  `6.18.65+rk3588av1fwport20261128-0ubuntu1~rk1`.
+
+FFmpeg result, twelve runs per mode with `rkvenc-encode-loop.sh`:
+
+| FFmpeg | Codec | Mode | Distinct bitstreams | Runs below 35 dB | PSNR average |
+|--------|-------|------|--------------------:|-----------------:|--------------|
+| system `8.0.3+rockchip+git20260730.c9428bedaa` (unfixed) | H.264 | `plain` | 12 / 12 | 6 | 28.8–41.8 dB |
+| `c9428bedaa` + fix | H.264 | `plain` | 1 / 12 | 0 | 48.53 dB |
+| `c9428bedaa` + fix | H.264 | `device0` | 1 / 12 | 0 | 48.53 dB |
+| `c9428bedaa` + fix | HEVC | `plain` | 1 / 12 | 0 | 46.22 dB |
+| `c9428bedaa` + fix | HEVC | `device0` | 1 / 12 | 0 | 46.22 dB |
+
+The fixed build's bitstreams match the 2026-11-27 `cacheable=1` PSNR exactly.
+The unfixed row is the packaged system FFmpeg at the same source commit, so
+the sync is the only difference.
+
+**Cost.** Measured 2026-11-27 with raw NV12 looped from the page cache, three
+runs each, comparing no flush (`cacheable=0`) against one flush per frame
+(`cacheable=1`): 600 frames of 1080p took 1.18–1.23 s against 1.20–1.26 s wall,
+and 300 frames of 4K 2.23–2.31 s against 2.23–2.28 s. Throughput is unchanged
+within noise. Kernel CPU time rose by about 0.13 ms per 1080p frame. A frame
+uploaded by a fixed FFmpeg to a fixed kernel is cleaned twice; the second pass
+was not measured separately.
+
+**Uncached heaps were considered and rejected.** An uncached heap can save at
+most the flush cost above. It would make CPU reads of decoded frames slow,
+would not cover buffers imported from other allocators, and would mean
+carrying a heap driver mainline does not have.
+
+Still open after this:
+
+- Board verification of `0108`: boot the 6.18.65 package and run the loop
+  with the **unfixed** system FFmpeg. All modes should then pass.
+- The FFmpeg fix is a local commit. The system FFmpeg package is unchanged.
+- The rewrite's ~47 dB and the BSP-origin question above are unchanged.
+- Artifacts: `../rock-5b/build/rkvenc-encode-loop/20261128-ffmpeg-*` (local,
   disposable).
 
 ## Verification gate

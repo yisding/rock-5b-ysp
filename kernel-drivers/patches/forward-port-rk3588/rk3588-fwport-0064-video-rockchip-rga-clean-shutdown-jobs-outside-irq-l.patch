@@ -1,7 +1,7 @@
-From af51cdfdaec8c442d93c7cfa7454c4d37fae8b0c Mon Sep 17 00:00:00 2001
+From 5f8858b6a3de25e8e9cfbe922d90558424f2838b Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:13:33 -0700
-Subject: [PATCH 064/107] video: rockchip: rga: clean shutdown jobs outside irq
+Subject: [PATCH 064/108] video: rockchip: rga: clean shutdown jobs outside irq
  lock
 
 Detach queued jobs while holding scheduler->irq_lock, then perform

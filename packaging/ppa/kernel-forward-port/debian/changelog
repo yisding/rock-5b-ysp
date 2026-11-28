@@ -1,3 +1,24 @@
+linux-rockchip64-ysp (6.18.65+rk3588av1fwport20261128-0ubuntu1~rk1) resolute; urgency=medium
+
+  * Rebase the package from Linux 6.18.64 to longterm Linux 6.18.65 commit
+    4700e3adf3b24, selected by Armbian build input eb97c8d0 from the
+    linux-6.18.y stable branch. All 107 existing patches replay onto
+    v6.18.65 unchanged.
+  * Extend the series from 0001-0107 to 0001-0108:
+    - RKVENC2: sync the source frame for the device before each H.264 and
+      HEVC encode. The session import cache cleans the CPU cache for a
+      buffer only on first import, so frames a program wrote into reused
+      cached dma-buf memory reached the encoder stale. On the 6.18.64
+      package 10 of 12 fixed-QP encodes of the same input scored below
+      35 dB; with the frames synced all 12 are byte-identical.
+  * Runtime basis: the previous 6.18.64 / 0001-0107 package is installed and
+    booted on the ROCK 5B and passes the standard production conformance set
+    except the encode corruption this upload addresses. Patch 0108 and the
+    6.18.65 base are strict-checkpatch and production-config W=1 compile
+    verified only; neither has been booted.
+
+ -- Yi Ding <yi.s.ding@gmail.com>  Sat, 28 Nov 2026 12:00:00 -0800
+
 linux-rockchip64-ysp (6.18.64+rk3588av1fwport20261122-0ubuntu1~rk1) resolute; urgency=medium
 
   * Rebase the package from Linux 6.18.51 to longterm Linux 6.18.64 commit

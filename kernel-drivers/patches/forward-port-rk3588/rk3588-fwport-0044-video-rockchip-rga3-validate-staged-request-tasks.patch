@@ -1,7 +1,7 @@
-From 7753241cae8d4bb4ff3adf97477733ea6cb63368 Mon Sep 17 00:00:00 2001
+From 6f478d814c43cfabde3b20b8dcde9dfa0cc9ec05 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 02:34:48 -0700
-Subject: [PATCH 044/107] video: rockchip: rga3: validate staged request tasks
+Subject: [PATCH 044/108] video: rockchip: rga3: validate staged request tasks
 
 RGA_IOC_REQUEST_CONFIG currently accepts malformed or unsupported task descriptors because it only copies the array. Validate the channel requirements used later by the mapping path before replacing the staged task list, and reject reconfiguration while a request is running.
 

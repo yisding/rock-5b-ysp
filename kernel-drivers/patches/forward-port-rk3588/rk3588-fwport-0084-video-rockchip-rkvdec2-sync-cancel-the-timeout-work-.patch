@@ -1,7 +1,7 @@
-From 6f2a6c8b457faba3a76bf28c7a063700468ce5b6 Mon Sep 17 00:00:00 2001
+From 9e30629f32a2885cdde160da291e424ca6a04b56 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 1 Aug 2026 21:40:12 -0700
-Subject: [PATCH 084/107] video: rockchip: rkvdec2: sync-cancel the timeout
+Subject: [PATCH 084/108] video: rockchip: rkvdec2: sync-cancel the timeout
  work and clear cur_task
 
 rkvdec2_soft_ccu_dequeue() frees the task a few lines after cancelling

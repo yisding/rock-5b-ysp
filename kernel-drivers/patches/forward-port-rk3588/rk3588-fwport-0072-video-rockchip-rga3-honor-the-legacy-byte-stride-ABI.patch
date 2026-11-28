@@ -1,7 +1,7 @@
-From 723da68494b19a3cbdd52c989f832fecf5f44e7d Mon Sep 17 00:00:00 2001
+From d72d5898eaee1b65d54d04f816dc6bfbb76fe745 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 24 Jul 2026 05:08:10 -0700
-Subject: [PATCH 072/107] video: rockchip: rga3: honor the legacy byte-stride
+Subject: [PATCH 072/108] video: rockchip: rga3: honor the legacy byte-stride
  ABI for 10-bit rasters
 
 The legacy RGA_BLIT ABI passes rga_req.img.vir_w as a BYTE stride for

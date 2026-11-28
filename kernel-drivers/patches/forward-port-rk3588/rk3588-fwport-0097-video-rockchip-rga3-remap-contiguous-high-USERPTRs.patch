@@ -1,7 +1,7 @@
-From 099be4230613ed92d8253fff9f3e6e2c1f1da3c8 Mon Sep 17 00:00:00 2001
+From 397a3db6a02be133e6aee5a55fc7d5c94d8bdb81 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 11 Aug 2026 14:21:33 -0700
-Subject: [PATCH 097/107] video: rockchip: rga3: remap contiguous high USERPTRs
+Subject: [PATCH 097/108] video: rockchip: rga3: remap contiguous high USERPTRs
 
 A high virtual import can still be physically contiguous when its pages
 come from a transparent huge page. Do not classify that generic property as

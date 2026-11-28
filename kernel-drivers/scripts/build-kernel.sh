@@ -242,9 +242,15 @@ SKIP_COMMITS="${SKIP_COMMITS:-e059aad8d68b}"
 SKIP_SUBJECTS="${SKIP_SUBJECTS:-tools: libbpf: make kallsyms helpers const-correct}"
 
 # Armbian core patches that collide with the trees' self-contained DT.
+# media-0010 (VDPU381 VP9, new at Armbian dff8ebe2) builds on media-0001 and
+# cannot apply without it. The per-device-ops backport (same Armbian revision)
+# rewrites rockchip-iommu.c under the trees' own provider hooks; it exists for
+# RK3566's mixed v1/v2 MMUs, and every RK3588 MMU is v2.
 DISABLE_PATCHES=(
 	"media-0001-Add-rkvdec-Support-v5.patch"
 	"media-0007-add-verisilicon-AV1-iommu-driver.patch"
+	"media-0010-rk3588-rkvdec-vp9-vdpu381.patch"
+	"iommu-rockchip-drop-global-rk-ops-per-device-ops.patch"
 )
 
 UP_DIR="$ARMBIAN_BUILD/userpatches/kernel/archive/$KBRANCH"
@@ -923,6 +929,7 @@ PATCH_ONLY_ARG=()
 # it. Keep -e disabled around compile.sh for compatibility with older Armbian
 # revisions that do not honor the non-artifact controls; every real build still
 # requires a zero exit status below.
+COMPILE_LOG="$WORKSPACE/.ysp-compile-${FLAVOR}${KERNEL_EXTRA_DIR:+-$KERNEL_EXTRA_DIR}.log"
 set +e
 if [ "$FLAVOR_IS_DEBUG" = 1 ]; then
 	check_debug_build_deps
@@ -941,7 +948,8 @@ if [ "$FLAVOR_IS_DEBUG" = 1 ]; then
 		${ARMBIAN_KERNELBRANCH:+KERNELBRANCH="$ARMBIAN_KERNELBRANCH"} \
 		${ARMBIAN_CLEAN_LEVEL:+CLEAN_LEVEL="$ARMBIAN_CLEAN_LEVEL"} \
 		${PATCH_ONLY_ARG[@]+"${PATCH_ONLY_ARG[@]}"} \
-		${PASSTHROUGH[@]+"${PASSTHROUGH[@]}"}
+		${PASSTHROUGH[@]+"${PASSTHROUGH[@]}"} 2>&1 | tee "$COMPILE_LOG"
+	COMPILE_RC=${PIPESTATUS[0]}
 else
 	# Enable our debug extension only for IOMMU_DEBUG=yes builds; the extension
 	# manager loads userpatches/extensions/$DEBUG_EXT_NAME.sh and runs its
@@ -967,10 +975,19 @@ else
 		USE_TMPFS="$ARMBIAN_USE_TMPFS" \
 		${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} \
 		${PATCH_ONLY_ARG[@]+"${PATCH_ONLY_ARG[@]}"} \
-		${PASSTHROUGH[@]+"${PASSTHROUGH[@]}"}
+		${PASSTHROUGH[@]+"${PASSTHROUGH[@]}"} 2>&1 | tee "$COMPILE_LOG"
+	COMPILE_RC=${PIPESTATUS[0]}
 fi
-COMPILE_RC=$?
 set -e
+# Armbian logs a core or user patch that does not apply and carries on, with a
+# zero exit status. On 2026-11-28 that staged a 6.18.65 source cut with one
+# HDMI 2.0 patch only partly applied, and nothing here noticed. Fail closed.
+if grep -aqE 'Failed to apply [0-9]+ patches' "$COMPILE_LOG" &&
+	[ "${YSP_ALLOW_FAILED_PATCHES:-0}" != 1 ]; then
+	grep -aE 'Failed to apply [0-9]+ patches' "$COMPILE_LOG" |
+		sed 's/\x1b\[[0-9;]*m//g' >&2
+	die "Armbian reported patches that did not apply (see $COMPILE_LOG); refusing the result. YSP_ALLOW_FAILED_PATCHES=1 overrides."
+fi
 if [ "$MODE" = "patch-only" ]; then
 	[ "$COMPILE_RC" -eq 0 ] || say "  note: compile.sh exited $COMPILE_RC;"\
 		" expected under PATCH_ONLY once patching succeeds. The staged"\

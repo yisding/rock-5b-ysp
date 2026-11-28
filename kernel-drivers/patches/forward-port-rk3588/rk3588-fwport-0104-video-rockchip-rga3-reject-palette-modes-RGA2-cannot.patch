@@ -1,7 +1,7 @@
-From ee5c04a5dd55894a7c21b224346293150e8900ec Mon Sep 17 00:00:00 2001
+From 6b936a5b77dedf7a8f43b5697329d4cac8f8ed3d Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:57 -0800
-Subject: [PATCH 104/107] video: rockchip: rga3: reject palette modes RGA2
+Subject: [PATCH 104/108] video: rockchip: rga3: reject palette modes RGA2
  cannot encode
 
 RGA2_set_reg_color_palette() derives the source byte stride as

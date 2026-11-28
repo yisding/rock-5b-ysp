@@ -1,7 +1,7 @@
-From 25509519d567706646c41948ab0c0b072d22cd21 Mon Sep 17 00:00:00 2001
+From 3e6965ae894dbc2a5eef3a23281e7517ad06af80 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:13:16 -0700
-Subject: [PATCH 063/107] video: rockchip: rga: balance acquire-fence
+Subject: [PATCH 063/108] video: rockchip: rga: balance acquire-fence
  references
 
 sync_file_get_fence() returns a referenced fence, but every completion

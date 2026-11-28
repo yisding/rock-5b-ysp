@@ -1,7 +1,7 @@
-From 4f2fc65fe96bdb8b6b69f3dc27e8f9975342b479 Mon Sep 17 00:00:00 2001
+From 497e5d869b1103d84ac63175924f6f83ead41059 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 29 Jul 2026 09:57:26 -0700
-Subject: [PATCH 076/107] video: rockchip: mpp: bound user register requests
+Subject: [PATCH 076/108] video: rockchip: mpp: bound user register requests
  and translations
 
 Four unprivileged-reachable memory-safety defects in the MPP core, all

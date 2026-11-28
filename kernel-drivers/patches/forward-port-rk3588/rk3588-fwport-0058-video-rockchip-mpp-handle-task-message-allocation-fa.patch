@@ -1,7 +1,7 @@
-From f76903f0b574bda78c1a6992e54e97e3600443c5 Mon Sep 17 00:00:00 2001
+From 991a5ada26b46457f21b521afd86c99a3d99c46e Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:11:21 -0700
-Subject: [PATCH 058/107] video: rockchip: mpp: handle task message allocation
+Subject: [PATCH 058/108] video: rockchip: mpp: handle task message allocation
  failure
 
 get_task_msgs() dereferenced a failed kzalloc before its caller

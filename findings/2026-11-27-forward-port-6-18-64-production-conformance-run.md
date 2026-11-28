@@ -75,8 +75,10 @@ that had been wiped, could not have produced a verdict:
 - **Identity:** ROCK 5B, SPI → NVMe, `6.18.64-ysp-rockchip64` (Launchpad
   build), booted 2026-11-22 10:24 PST. Userspace: `librockchip-mpp1` and
   `rockchip-mpp-demos` `1.5.0+git20260805.a8b19653+ds-0ubuntu1~rk1`, `librga2`
-  `2.2.0+git20260725.26a50ef-0ubuntu1~rk1`, FFmpeg `ffmpeg-rockchip-81` at
-  `463f542c32`. Conformance sources at the `MANIFEST.tsv` pins.
+  `2.2.0+git20260725.26a50ef-0ubuntu1~rk1`, FFmpeg binary
+  `git-2026-07-11-844d95e047` in the `ffmpeg-rockchip-81` checkout (corrected
+  2026-11-28: the checkout's HEAD is `463f542c32`, but the binary the suite
+  ran predates it). Conformance sources at the `MANIFEST.tsv` pins.
 - **Setup:** `bootstrap-sources.sh bootstrap` run from a copy of
   `kernel-drivers/tests/conformance/{scripts,MANIFEST.tsv,patches}` placed in
   `../rock-5b/build/rockchip-conformance`. The script fetches next to itself,

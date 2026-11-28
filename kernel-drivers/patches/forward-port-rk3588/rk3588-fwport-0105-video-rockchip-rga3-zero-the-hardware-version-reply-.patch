@@ -1,7 +1,7 @@
-From 61f14842809f2c7882384e60d20f34ec62072d89 Mon Sep 17 00:00:00 2001
+From b07d23d65e9c9d4b789de8b1366ac0443ca33c8b Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:58 -0800
-Subject: [PATCH 105/107] video: rockchip: rga3: zero the hardware-version
+Subject: [PATCH 105/108] video: rockchip: rga3: zero the hardware-version
  reply before copying it out
 
 RGA_IOC_GET_HW_VERSION fills only the first num_of_scheduler entries of

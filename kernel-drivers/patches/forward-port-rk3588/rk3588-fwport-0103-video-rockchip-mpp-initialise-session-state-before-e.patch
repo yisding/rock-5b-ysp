@@ -1,7 +1,7 @@
-From f47b1f0fe5624a47941b5fc6dc3c3a69e59d3b37 Mon Sep 17 00:00:00 2001
+From a5f473ae84b8ba6bef5affb9fe3ead40445369a3 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:32 -0800
-Subject: [PATCH 103/107] video: rockchip: mpp: initialise session state before
+Subject: [PATCH 103/108] video: rockchip: mpp: initialise session state before
  exposing the node
 
 mpp_register_service() calls cdev_add(), which makes /dev/mpp_service

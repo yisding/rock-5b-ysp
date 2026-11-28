@@ -1,7 +1,7 @@
-From 9b25db4995e8eb04c9a09db40beab0f8a330e180 Mon Sep 17 00:00:00 2001
+From e21c78f5773327fc0aed99640af0267e82334ed3 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Tue, 30 Dec 2025 11:37:22 +0800
-Subject: [PATCH 022/107] video: rockchip: rga3: fix page fault caused by IOMMU
+Subject: [PATCH 022/108] video: rockchip: rga3: fix page fault caused by IOMMU
  prefetch
 
 1. IOMMU prefetch requires configuring min/max limits based on the prefetch

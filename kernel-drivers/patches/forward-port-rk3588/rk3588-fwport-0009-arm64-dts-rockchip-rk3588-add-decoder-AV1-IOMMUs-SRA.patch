@@ -1,7 +1,7 @@
-From 6943ec0f3c79f1f1786d885c10bbc5bad647b1af Mon Sep 17 00:00:00 2001
+From 1d9dc0e1ecf987fa0c69d5dab55f6a6849d74dc3 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 3 Jul 2026 19:43:41 -0700
-Subject: [PATCH 009/107] arm64: dts: rockchip: rk3588: add decoder/AV1 IOMMUs,
+Subject: [PATCH 009/108] arm64: dts: rockchip: rk3588: add decoder/AV1 IOMMUs,
  SRAM and node wiring
 
 Wire up the IOMMU topology and fixed SRAM windows for the RK3588 media
@@ -20,7 +20,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
  2 files changed, 122 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/rockchip/rk3588-base.dtsi b/arch/arm64/boot/dts/rockchip/rk3588-base.dtsi
-index 9d96fdc8f152..6735467027bb 100644
+index 581da6a5a099..9b156b3f40b3 100644
 --- a/arch/arm64/boot/dts/rockchip/rk3588-base.dtsi
 +++ b/arch/arm64/boot/dts/rockchip/rk3588-base.dtsi
 @@ -1418,6 +1418,80 @@ vepu121_3_mmu: iommu@fdbac800 {

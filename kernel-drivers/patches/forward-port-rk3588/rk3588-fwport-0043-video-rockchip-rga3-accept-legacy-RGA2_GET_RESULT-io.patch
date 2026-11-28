@@ -1,7 +1,7 @@
-From 8e271ce26afd905db761b2dd1506bb80cab685d6 Mon Sep 17 00:00:00 2001
+From c03eeca05ee14ed84c30c736ca0ab9d1c28bd76b Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 02:32:36 -0700
-Subject: [PATCH 043/107] video: rockchip: rga3: accept legacy RGA2_GET_RESULT
+Subject: [PATCH 043/108] video: rockchip: rga3: accept legacy RGA2_GET_RESULT
  ioctl
 
 Signed-off-by: rkvenc forward-port <forward-port@local>

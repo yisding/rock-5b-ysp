@@ -1,7 +1,7 @@
-From ae8736a83b9f8038bc9943f25639023a064d697c Mon Sep 17 00:00:00 2001
+From 1164dbd5faa16b6b195d800745ad16714cfd7100 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 18 Jul 2026 09:42:03 -0700
-Subject: [PATCH 042/107] video: rockchip: rkvenc2: sample abort flag before
+Subject: [PATCH 042/108] video: rockchip: rkvenc2: sample abort flag before
  task is freed
 
 The forward-port added abort-status propagation to rkvenc2_wait_result():

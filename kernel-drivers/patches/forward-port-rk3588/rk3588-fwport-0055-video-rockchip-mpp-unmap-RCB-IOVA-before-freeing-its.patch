@@ -1,7 +1,7 @@
-From 1669cd94ea1759561a9b002f4399d4cdf159709a Mon Sep 17 00:00:00 2001
+From 755382264528ade8bbf3fbf74dba66a24fa820a7 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 18:04:34 -0700
-Subject: [PATCH 055/107] video: rockchip: mpp: unmap RCB IOVA before freeing
+Subject: [PATCH 055/108] video: rockchip: mpp: unmap RCB IOVA before freeing
  its pages
 
 rkvdec2_free_rcbbuf() and rkvenc2_free_rcbbuf() called __free_pages() on

@@ -1,7 +1,7 @@
-From c195150dbdafba8822d62682a27ef2d58a251793 Mon Sep 17 00:00:00 2001
+From 8b242ddba9eaefaf90a9ceea968cd2f8fd5499c0 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 8 Aug 2026 16:48:38 -0700
-Subject: [PATCH 095/107] video: rockchip: rga3: harden request and DMA-BUF
+Subject: [PATCH 095/108] video: rockchip: rga3: harden request and DMA-BUF
  ownership
 
 Canonicalize every high-address RGA2 DMA-BUF through a bounded job-shared DMA32 staging object so aliases share one image even when a direct SWIOTLB mapping would succeed. Copy staged output back once only after successful quiesced completion, and account job, session, and global staging limits.

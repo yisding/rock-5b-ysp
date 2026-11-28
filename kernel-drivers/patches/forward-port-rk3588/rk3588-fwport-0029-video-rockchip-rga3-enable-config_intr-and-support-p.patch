@@ -1,7 +1,7 @@
-From b8eb33cb3d4bd5d638fe545df04b4cbe37ccaa99 Mon Sep 17 00:00:00 2001
+From 24c88ef27122cc1cf78ade71cc7bfa65c90233b6 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Fri, 10 Oct 2025 19:14:54 +0800
-Subject: [PATCH 029/107] video: rockchip: rga3: enable config_intr and support
+Subject: [PATCH 029/108] video: rockchip: rga3: enable config_intr and support
  parse error status
 
 Change-Id: I00030dd532f417914183b1654fdc0b1aad8cd271

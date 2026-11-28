@@ -1,7 +1,7 @@
-From b0b4a83553dbc38879af6cff37bc405f1795f76f Mon Sep 17 00:00:00 2001
+From a23bf562ad6b719fff27bc32cb03591bfabe5809 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:06 -0800
-Subject: [PATCH 100/107] video: rockchip: mpp: release a failed task's core
+Subject: [PATCH 100/108] video: rockchip: mpp: release a failed task's core
  and keep draining
 
 When mpp_task_run() fails, the default worker failed the task and then

@@ -1,7 +1,7 @@
-From d6cadcdf80d308e96001fc10f33af1499ca474ab Mon Sep 17 00:00:00 2001
+From cd606554c6173e606e24403172f3603ed4c720c8 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 4 Jul 2026 12:19:30 -0700
-Subject: [PATCH 012/107] iommu: rockchip: restore large DMA segment support
+Subject: [PATCH 012/108] iommu: rockchip: restore large DMA segment support
 
 ---
  drivers/iommu/rockchip-iommu.c | 12 ++++++++++++

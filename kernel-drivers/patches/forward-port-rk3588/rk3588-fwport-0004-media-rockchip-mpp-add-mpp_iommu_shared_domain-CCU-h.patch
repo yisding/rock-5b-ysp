@@ -1,7 +1,7 @@
-From ba16214c75f59203a6d3c377ea70c46b32ad7290 Mon Sep 17 00:00:00 2001
+From 05c4d325bec54bf01c534f7dd21ab1f77960f5f4 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 3 Jul 2026 19:18:33 -0700
-Subject: [PATCH 004/107] media: rockchip: mpp: add mpp_iommu_shared_domain CCU
+Subject: [PATCH 004/108] media: rockchip: mpp: add mpp_iommu_shared_domain CCU
  helper
 
 A multicore CCU cluster (rkvdec2/rkvenc2) shares one IOVA address space

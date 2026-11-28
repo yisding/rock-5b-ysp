@@ -1,7 +1,7 @@
-From 96dc2d20ae160e8d3832d145c57ef0dadf260276 Mon Sep 17 00:00:00 2001
+From 02128e36362467a0ed4882b74c8f030320ada5f0 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 17:27:13 -0700
-Subject: [PATCH 053/107] video: rockchip: mpp: guard the wait-result path
+Subject: [PATCH 053/108] video: rockchip: mpp: guard the wait-result path
  against a device-less session
 
 mpp_wait_result_default() fetches the task's device with
