@@ -205,10 +205,11 @@ The `/dev/rga` driver — session lifetime, userptr/dma-buf imports, and the 10-
 - [`2026-07-20`](2026-07-20-rga2-unmapped-page-table-dma-sync.md) — RGA2 syncs page-table memory through an unmapped DMA address
 - [`2026-07-17`](2026-07-17-rga-session-close-uaf.md) — RGA session-close force-free ignores refcounts; a leaked test handle exposed it as a kernel Oops
 
-### Clean-room rewrite drivers (56)
+### Clean-room rewrite drivers (57)
 
 The from-scratch MPP/RGA replacement: reviews, soft-CCU wedges, and reset/lifecycle races.
 
+- [`2026-11-30`](2026-11-30-rewrite-6-18-debug-kernel-built-from-current-tip.md) — Rewrite 6.18 tip builds as a KASAN/lockdep debug package; not installed
 - [`2026-11-24`](2026-11-24-rewrite-kunit-kvm-gate-and-shared-hw-fixture-constructor.md) — Rewrite KUnit suites run under KVM in the build gate, and MPP hardware fixtures share probe's constructor
 - [`2026-11-23`](2026-11-23-rewrite-kunit-first-execution-fixture-repair-and-case-audit.md) — Rewrite KUnit suites executed for the first time: seventeen fixture failures repaired and five cases removed
 - [`2026-11-22`](2026-11-22-rewrite-6-18-64-7-4-rc3-rebase-and-driver-review.md) — Rewrite lines rebased to Linux 6.18.64 and 7.4-rc3 with twenty driver-review fix commits
@@ -373,6 +374,7 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 `status.md` always uses current numbers.
 
 <!-- findings-index:start -->
+- [`2026-11-30-rewrite-6-18-debug-kernel-built-from-current-tip.md`](2026-11-30-rewrite-6-18-debug-kernel-built-from-current-tip.md) — Rewrite 6.18 tip builds as a KASAN/lockdep debug package; not installed
 - [`2026-11-30-forward-port-6-18-65-production-conformance-run.md`](2026-11-30-forward-port-6-18-65-production-conformance-run.md) — Forward-port 6.18.65 passes the full production conformance set
 - [`2026-11-27-forward-port-6-18-64-production-conformance-run.md`](2026-11-27-forward-port-6-18-64-production-conformance-run.md) — Forward-port 6.18.64 production conformance passes except the known H.264 encode corruption
 - [`2026-11-24-rewrite-kunit-kvm-gate-and-shared-hw-fixture-constructor.md`](2026-11-24-rewrite-kunit-kvm-gate-and-shared-hw-fixture-constructor.md) — Rewrite KUnit suites run under KVM in the build gate, and MPP hardware fixtures share probe's constructor
