@@ -235,10 +235,10 @@ the driver fix; it has not been booted.
 Both sides now flush, so neither depends on the other:
 
 - **FFmpeg** (`yisding/ffmpeg-rockchip-81`, branch `fix/rkmpp-output-timeout`,
-  local commit `52244650d8` on top of the packaged `c9428bedaa`).
+  commit `52244650d8` on top of the packaged `c9428bedaa`; pushed 2026-11-30).
   `rkmpp_map_frame()` and `rkmpp_unmap_frame()` in `hwcontext_rkmpp.c` issue
   `DMA_BUF_IOCTL_SYNC` unconditionally instead of only for a
-  `MPP_BUFFER_FLAGS_CACHABLE` request. Not pushed and not packaged.
+  `MPP_BUFFER_FLAGS_CACHABLE` request. Not packaged.
 - **Driver** (forward-port `0108`, `cf2247ae9d59`). `rkvenc_alloc_task()` syncs
   each distinct buffer behind the source-address registers (`adr_src0..2`, at
   `0x280` on every VEPU generation the driver serves) for the device on every
@@ -277,7 +277,8 @@ Still open after this:
 
 - Board verification of `0108`: boot the 6.18.65 package and run the loop
   with the **unfixed** system FFmpeg. All modes should then pass.
-- The FFmpeg fix is a local commit. The system FFmpeg package is unchanged.
+- The FFmpeg fix is on the fork branch only. The system FFmpeg package is
+  unchanged.
 - The rewrite's ~47 dB and the BSP-origin question above are unchanged.
 - Artifacts: `../rock-5b/build/rkvenc-encode-loop/20261128-ffmpeg-*` (local,
   disposable).
