@@ -288,8 +288,10 @@ was the only fix in play. Twelve runs per mode:
 
 All 96 encodes pass, at the same PSNR the FFmpeg-side fix gives. The same
 system FFmpeg failed 6 of 12 `plain` H.264 runs on 6.18.64 two days earlier.
-The kernel log has no oops, warning or MPP error line. The FFmpeg conformance
-stage was not re-run.
+The kernel log has no oops, warning or MPP error line. The standard
+conformance set then passed every stage on the same boot, including both
+encode-options cases at 47.0 and 46.7 dB; see the
+[6.18.65 conformance run](2026-11-30-forward-port-6-18-65-production-conformance-run.md).
 
 Still open after this:
 
