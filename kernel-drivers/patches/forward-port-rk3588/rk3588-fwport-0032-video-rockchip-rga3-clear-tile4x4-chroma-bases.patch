@@ -1,7 +1,7 @@
-From 0e86b3bfa8f57b785397bf9d113c58b279645008 Mon Sep 17 00:00:00 2001
+From 26247a2a9c2e5872a7a3bc9411ea9e065c311723 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Thu, 16 Jul 2026 15:19:45 -0700
-Subject: [PATCH 032/108] video: rockchip: rga3: clear tile4x4 chroma bases
+Subject: [PATCH 032/109] video: rockchip: rga3: clear tile4x4 chroma bases
 
 RGA2 requires tile4x4 input base1 and base2 to be zero. Adapt Rockchip develop-5.10 commit c2df109b01ad without importing its unrelated AFBC32x8 refactor context.
 ---

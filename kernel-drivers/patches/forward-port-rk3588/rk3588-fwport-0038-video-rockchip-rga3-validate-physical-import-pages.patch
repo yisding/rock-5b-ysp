@@ -1,7 +1,7 @@
-From 2d1464f26728343cbc2f1ee727c7a3e6ef4abfeb Mon Sep 17 00:00:00 2001
+From 9d2a6fa56c2c58aa26c6fb1e37c9a3a36ada17b5 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Thu, 16 Jul 2026 20:20:08 -0700
-Subject: [PATCH 038/108] video: rockchip: rga3: validate physical import pages
+Subject: [PATCH 038/109] video: rockchip: rga3: validate physical import pages
 
 RGA physical-address imports currently accept any pfn_valid() base.
 They pass the resulting pages to dma_map_sg(). On arm64, pfn_valid()

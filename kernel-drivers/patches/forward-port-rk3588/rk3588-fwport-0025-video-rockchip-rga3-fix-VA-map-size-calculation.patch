@@ -1,7 +1,7 @@
-From 62646060f894033b17d2b301c63a84349da99526 Mon Sep 17 00:00:00 2001
+From ece23f6f9f4d0f8233b90640bea59eab367394b2 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Thu, 30 Apr 2026 10:30:46 +0800
-Subject: [PATCH 025/108] video: rockchip: rga3: fix VA map size calculation
+Subject: [PATCH 025/109] video: rockchip: rga3: fix VA map size calculation
 
 When shadow_page is active, the map size calculation did not account for
 the case where the offset is 0.

@@ -1,7 +1,7 @@
-From dc043a9dc37c6cf5d4fc0edcf29f41a599e64c76 Mon Sep 17 00:00:00 2001
+From 4b33006a090c3aea78e7ce780344921ada0d5a34 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 25 Jul 2026 00:52:40 -0700
-Subject: [PATCH 075/108] video: rockchip: rkvenc2: reserve a slice fifo slot
+Subject: [PATCH 075/109] video: rockchip: rkvenc2: reserve a slice fifo slot
  for the terminal record
 
 rkvenc2_read_slice_len() feeds the 256-entry per-task kfifo declared in

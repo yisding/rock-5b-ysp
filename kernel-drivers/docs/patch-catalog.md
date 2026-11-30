@@ -389,6 +389,15 @@ owns the mechanism and measurements. Not booted.
 |---|--------------|-------|--------------|----------|
 | 0108 | RKVENC2: clean the CPU cache for the H.264/HEVC source frame (`adr_src0..2`) on every task, not only on a buffer's first import. | `PORT-FIX` | The BSP import cache and `rkvenc_alloc_task()` have the same no-sync shape, but libmpp allocates from `system-uncached` heaps there, which mainline lacks. Whether the BSP corrupts when forced onto cached heaps is untested. | Optional — only matters to a BSP user feeding cached buffers |
 
+## `0109` — 2026-11-30 RGA error-log rate limit
+
+Current numbering. BSP presence was checked against `rockchip-kernel@b4ef083dc0c3`.
+Not booted.
+
+| # | What it does | Class | BSP evidence | Backport |
+|---|--------------|-------|--------------|----------|
+| 0109 | RGA: switch `rga_err()`, `rga_job_err()`, `rga_req_err()` and `rga_buf_err()` to `pr_err_ratelimited()`, so a client that retries a rejected request per frame cannot flood the kernel log. | `HARDEN` | The BSP macros are plain `pr_err()` with the same eight-to-nine-line chain per rejected request, reachable by any `/dev/rga` user. | Optional |
+
 ## The BSP backport set
 
 What should go back to Rockchip's `develop-6.1`, in priority order:

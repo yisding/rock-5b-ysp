@@ -1,7 +1,7 @@
-From 65636d98eee2d80cc80787fea4e0276d9dee3b09 Mon Sep 17 00:00:00 2001
+From 957ecf1b1cfcc9b29f3e490576b9e5820c932b3b Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Fri, 17 Apr 2026 18:23:01 +0800
-Subject: [PATCH 034/108] video: rockchip: rga3: mpi_commit: fix operator typo
+Subject: [PATCH 034/109] video: rockchip: rga3: mpi_commit: fix operator typo
  (| to ||) in rotate_mode check
 
 Change-Id: I4f74f0848d4acfad3b43ee989ad491ad58ffbe0d

@@ -1,7 +1,7 @@
-From ffc9354530cfb8b5add07ed58aa8595547a16f60 Mon Sep 17 00:00:00 2001
+From 12178a22f1bd48b67a70f38fd73b1a0c9a9eb66f Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 24 Jul 2026 19:06:57 -0700
-Subject: [PATCH 074/108] video: rockchip: rga: derive 10-bit UV plane offsets
+Subject: [PATCH 074/109] video: rockchip: rga: derive 10-bit UV plane offsets
  byte-literally
 
 Commit 138f0de2c972 ("video: rockchip: rga3: honor the legacy byte-stride

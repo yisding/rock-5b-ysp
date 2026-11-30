@@ -1,7 +1,7 @@
-From 36c6606ef1f1b4b7f114f2bbd307fddf8fbc3d60 Mon Sep 17 00:00:00 2001
+From 17ebc3e9e22a5dfffac30d302bef505f08071ab1 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:06 -0800
-Subject: [PATCH 099/108] video: rockchip: mpp: do not report a stale IRQ
+Subject: [PATCH 099/109] video: rockchip: mpp: do not report a stale IRQ
  status for a timed-out task
 
 mpp->irq_status is written only by the codec hard-IRQ callbacks and is

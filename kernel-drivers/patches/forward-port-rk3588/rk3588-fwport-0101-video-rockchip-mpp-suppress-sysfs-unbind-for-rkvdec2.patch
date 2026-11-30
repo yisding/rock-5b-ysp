@@ -1,7 +1,7 @@
-From 63936c26210ac6071be87f4b1e5003e4cc684c10 Mon Sep 17 00:00:00 2001
+From 7738e484e7331d84636751692c6b15e82139441d Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:20 -0800
-Subject: [PATCH 101/108] video: rockchip: mpp: suppress sysfs unbind for
+Subject: [PATCH 101/109] video: rockchip: mpp: suppress sysfs unbind for
  rkvdec2, rkvenc2 and av1dec
 
 Unbinding a codec through sysfs runs its remove callback while sessions

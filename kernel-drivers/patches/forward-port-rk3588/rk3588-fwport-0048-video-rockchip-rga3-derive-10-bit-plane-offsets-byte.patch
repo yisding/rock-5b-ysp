@@ -1,7 +1,7 @@
-From bd9223c231a0122e2ba63f44fc0ab15e0ac88762 Mon Sep 17 00:00:00 2001
+From 674970c9ea169f90128045709a4167a6a32d6a93 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 08:09:27 -0700
-Subject: [PATCH 048/108] video: rockchip: rga3: derive 10-bit plane offsets
+Subject: [PATCH 048/109] video: rockchip: rga3: derive 10-bit plane offsets
  byte-literally
 
 rga_convert_addr() places the UV plane at yrgb_addr + vir_w * vir_h,

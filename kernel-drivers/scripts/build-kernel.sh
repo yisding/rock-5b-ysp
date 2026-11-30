@@ -242,15 +242,15 @@ SKIP_COMMITS="${SKIP_COMMITS:-e059aad8d68b}"
 SKIP_SUBJECTS="${SKIP_SUBJECTS:-tools: libbpf: make kallsyms helpers const-correct}"
 
 # Armbian core patches that collide with the trees' self-contained DT.
-# media-0010 (VDPU381 VP9, new at Armbian dff8ebe2) builds on media-0001 and
-# cannot apply without it. The per-device-ops backport (same Armbian revision)
-# rewrites rockchip-iommu.c under the trees' own provider hooks; it exists for
-# RK3566's mixed v1/v2 MMUs, and every RK3588 MMU is v2.
+# media-0010 (VDPU381 VP9) needs the disabled media-0001. The per-device-ops
+# backport rewrites rockchip-iommu.c under our provider hooks; it is for
+# RK3566. Stable 6.18.66 carries the CAN echo-skb change. Upstreamed.
 DISABLE_PATCHES=(
 	"media-0001-Add-rkvdec-Support-v5.patch"
 	"media-0007-add-verisilicon-AV1-iommu-driver.patch"
 	"media-0010-rk3588-rkvdec-vp9-vdpu381.patch"
 	"iommu-rockchip-drop-global-rk-ops-per-device-ops.patch"
+	"general-can-1-skb-make-echo-skb-freeing-safe-in-any-IRQ-contex.patch"
 )
 
 UP_DIR="$ARMBIAN_BUILD/userpatches/kernel/archive/$KBRANCH"

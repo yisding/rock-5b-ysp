@@ -1,7 +1,7 @@
-From 14105d51da3db8560c1bb41462d6962cde0e293e Mon Sep 17 00:00:00 2001
+From 51b916c348e53a046f428dbe64196a4e922b3f84 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:11:53 -0700
-Subject: [PATCH 059/108] video: rockchip: mpp: validate session fds before
+Subject: [PATCH 059/109] video: rockchip: mpp: validate session fds before
  switching
 
 MPP_CMD_SET_SESSION_FD compared private_data with the value just

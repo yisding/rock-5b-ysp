@@ -1,0 +1,71 @@
+From ecbd2182813518a531aecd9ec68bb48de3a71b96 Mon Sep 17 00:00:00 2001
+From: rkvenc forward-port <forward-port@local>
+Date: Mon, 30 Nov 2026 11:00:36 -0800
+Subject: [PATCH 109/109] video: rockchip: rga3: rate-limit the error messages
+
+Every rga_err(), rga_job_err(), rga_req_err() and rga_buf_err() call can
+be reached by any /dev/rga user, and a single rejected request walks a
+chain of eight or nine of them. A client that retries on every frame
+therefore floods the kernel log: the GStreamer encoder plugin, handed
+system-memory frames whose pointer is not 16-byte aligned, retries the
+rejected blit per frame and produced 2,160 lines for two 60-frame
+streams, about 540 lines a second per 60 fps stream.
+
+Switch those four macros to pr_err_ratelimited(). The limit is per call
+site, so the first failures still print the whole chain and only the
+repeats are dropped, with the usual "callbacks suppressed" note.
+
+Assisted-by: Claude:claude-fable-5-2
+---
+ .../video/rockchip/rga3/include/rga_common.h    | 17 +++++++++++++----
+ 1 file changed, 13 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/video/rockchip/rga3/include/rga_common.h b/drivers/video/rockchip/rga3/include/rga_common.h
+index 80014ff09e7c..16a4badbe2a8 100644
+--- a/drivers/video/rockchip/rga3/include/rga_common.h
++++ b/drivers/video/rockchip/rga3/include/rga_common.h
+@@ -20,8 +20,15 @@
+ 
+ #define rga_log(fmt, args...) \
+ 	pr_info("%-6d %-6d: " fmt, get_current()->tgid, get_current()->pid, ##args)
++/*
++ * Every error below can be reached by any /dev/rga user, and one rejected
++ * request walks a chain of eight or nine of them.  A client that retries per
++ * frame (the GStreamer plugin does, for an unaligned userptr source) logged
++ * about 540 lines a second per 60 fps stream.  Limit each call site on its
++ * own, so the first failures still print the whole chain.
++ */
+ #define rga_err(fmt, args...) \
+-	pr_err("%-6d %-6d: " fmt, get_current()->tgid, get_current()->pid, ##args)
++	pr_err_ratelimited("%-6d %-6d: " fmt, get_current()->tgid, get_current()->pid, ##args)
+ 
+ #define rga_dev_log(dev, fmt, args...) \
+ 	dev_info(dev, "%-6d %-6d: " fmt, current->tgid, current->pid, ##args)
+@@ -31,19 +38,21 @@
+ #define rga_job_log(job, fmt, args...) \
+ 	pr_info("%-6d %-6d: ID[%d]: " fmt, job->session->tgid, job->pid, job->request_id, ##args)
+ #define rga_job_err(job, fmt, args...) \
+-	pr_err("%-6d %-6d: ID[%d]: " fmt, job->session->tgid, job->pid, job->request_id, ##args)
++	pr_err_ratelimited("%-6d %-6d: ID[%d]: " fmt, \
++	job->session->tgid, job->pid, job->request_id, ##args)
+ 
+ #define rga_req_log(request, fmt, args...) \
+ 	pr_info("%-6d %-6d: ID[%d]: " fmt, \
+ 	request->session->tgid, request->pid, request->id, ##args)
+ #define rga_req_err(request, fmt, args...) \
+-	pr_err("%-6d %-6d: ID[%d]: " fmt, request->session->tgid, request->pid, request->id, ##args)
++	pr_err_ratelimited("%-6d %-6d: ID[%d]: " fmt, \
++	request->session->tgid, request->pid, request->id, ##args)
+ 
+ #define rga_buf_log(buf, fmt, args...) \
+ 	pr_info("%-6d %-6d: handle[%d]: " fmt, \
+ 	buf->session ? buf->session->tgid : -1, current->pid, buf->handle, ##args)
+ #define rga_buf_err(buf, fmt, args...) \
+-	pr_err("%-6d %-6d: handle[%d]: " fmt, \
++	pr_err_ratelimited("%-6d %-6d: handle[%d]: " fmt, \
+ 	buf->session ? buf->session->tgid : -1, current->pid, buf->handle, ##args)
+ 
+ #define RGA_GET_PAGE_COUNT(size) (((size) >> PAGE_SHIFT) + (((size) & (~PAGE_MASK)) ? 1 : 0))
+-- 
+2.56.1
+

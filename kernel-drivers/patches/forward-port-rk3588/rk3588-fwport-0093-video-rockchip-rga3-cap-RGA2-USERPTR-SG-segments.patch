@@ -1,7 +1,7 @@
-From 77b94da555f4588065d1c0ae1c6d9cbca1092c5e Mon Sep 17 00:00:00 2001
+From 73e994a43cf196a98de38fa2e91e2697b32f2320 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 8 Aug 2026 11:48:02 -0700
-Subject: [PATCH 093/108] video: rockchip: rga3: cap RGA2 USERPTR SG segments
+Subject: [PATCH 093/109] video: rockchip: rga3: cap RGA2 USERPTR SG segments
 
 RGA2 has a 32-bit DMA mask, so high USERPTR pages are bounced through
 SWIOTLB. The backend can map at most 256 KiB per entry on RK3588, while

@@ -1,7 +1,7 @@
-From bb31046a3afdb8b2c7e5c96e50e826cc05b4e41b Mon Sep 17 00:00:00 2001
+From c283a87ee6044920a5eeb3e814cb0ba0cd67bf91 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 4 Aug 2026 16:16:35 -0700
-Subject: [PATCH 090/108] video: rockchip: rga: snapshot job task lists
+Subject: [PATCH 090/109] video: rockchip: rga: snapshot job task lists
 
 ---
  drivers/video/rockchip/rga3/include/rga_drv.h |  1 +

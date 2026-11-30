@@ -1,7 +1,7 @@
-From f6153451f27c7d9cf22014eb11e2d94cd00b8c9e Mon Sep 17 00:00:00 2001
+From be360b54a3ab78f86f397ac37c36f65c9fdafc6d Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Mon, 11 May 2026 20:28:29 +0800
-Subject: [PATCH 036/108] video: rockchip: rga3: skip full_csc check for
+Subject: [PATCH 036/109] video: rockchip: rga3: skip full_csc check for
  R2Y-709L
 
 User-space task submit does not provide per-core config, which means

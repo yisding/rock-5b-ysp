@@ -1,7 +1,7 @@
-From 7798ab78237796dff4a5edb2c8c254bee5252f54 Mon Sep 17 00:00:00 2001
+From 057e20ad1f6bf30bf030b9dd64644c1c8f7d682a Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 4 Aug 2026 16:17:13 -0700
-Subject: [PATCH 092/108] video: rockchip: rkvdec2: quiesce failed tasks before
+Subject: [PATCH 092/109] video: rockchip: rkvdec2: quiesce failed tasks before
  retire
 
 Do not remove or free a soft-CCU task merely because its timeout or abort bit is set. The core can still fetch task registers and DMA buffers at that point. Keep the task on the running list and its core busy, allow completed siblings to retire, reset after no healthy task remains, and retire failed tasks only after reset has stopped the hardware.

@@ -1,7 +1,7 @@
-From 65e099b98b950746c79b43fed85b8c179507650b Mon Sep 17 00:00:00 2001
+From b368d60b3ec98045d231de6495b3dadd178af466 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 8 Aug 2026 16:48:55 -0700
-Subject: [PATCH 096/108] video: rockchip: mpp: serialize task and fault
+Subject: [PATCH 096/109] video: rockchip: mpp: serialize task and fault
  ownership
 
 Serialize session control, result collection, and DMA cache lookup so reset, poll, import, release, and task construction cannot race their owned state. Balance static translation references, preserve interrupted link waits, and force unsafe hard CCU requests onto the soft worker before hook selection.

@@ -1,7 +1,7 @@
-From c3bea507089840992057bb0345f00c1cdaf6f4a0 Mon Sep 17 00:00:00 2001
+From a38181ce6ed39b8196674734bdacaa8ead47b987 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:16:21 -0700
-Subject: [PATCH 066/108] video: rockchip: rga: balance get-buffer error paths
+Subject: [PATCH 066/109] video: rockchip: rga: balance get-buffer error paths
 
 After taking an internal-buffer reference, every error must drop
 it and clear the caller output pointer. Route buffer-info failures

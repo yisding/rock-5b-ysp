@@ -1,7 +1,7 @@
-From 46b32081e2cdb80c3e83080650a0002227bd6afb Mon Sep 17 00:00:00 2001
+From 808a613e0cbcbb00aa7bfa76e3f9e623e11239e3 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 4 Aug 2026 16:16:58 -0700
-Subject: [PATCH 091/108] iommu: rockchip: quiesce MPP fault callbacks on clear
+Subject: [PATCH 091/109] iommu: rockchip: quiesce MPP fault callbacks on clear
 
 Keep provider fault callbacks under the same spinlock used to replace or clear their handler and token. Clearing a callback is therefore a non-sleeping quiescence barrier instead of leaving an IRQ with a borrowed token that teardown can free.
 

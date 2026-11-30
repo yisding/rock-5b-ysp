@@ -1,7 +1,7 @@
-From 04e1693a9fda57f48e42ccfc5e6908ac1099566c Mon Sep 17 00:00:00 2001
+From 79f2135d07c44e8991065c5bc0773e802c452f64 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:01:35 -0800
-Subject: [PATCH 098/108] video: rockchip: mpp: parse 32-bit requests with the
+Subject: [PATCH 098/109] video: rockchip: mpp: parse 32-bit requests with the
  real record size
 
 libmpp declares MppReqV1.data_ptr as RK_U64 on every ABI, so a 32-bit

@@ -1,7 +1,7 @@
-From 0403c434c9e066706b622095671b349dc9861a6c Mon Sep 17 00:00:00 2001
+From 17643de73c29c7840c983f513f70ff5ae850587a Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Mon, 26 Jan 2026 20:03:59 +0800
-Subject: [PATCH 027/108] video: rockchip: rga3: fix bi-linear scale-down
+Subject: [PATCH 027/109] video: rockchip: rga3: fix bi-linear scale-down
  coefficient check
 
 Ensure src/dst last point mapping is confirmed after recalculating

@@ -1,7 +1,7 @@
-From 8cb8df564cbbe236c6e2bac884ceb4c5aa08c62b Mon Sep 17 00:00:00 2001
+From 671a7f4c281381b3ec23cf1be287bf95e080e54a Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 31 Jul 2026 08:17:39 -0700
-Subject: [PATCH 080/108] media: rockchip: rga: honor mapped SG contracts
+Subject: [PATCH 080/109] media: rockchip: rga: honor mapped SG contracts
 
 ---
  drivers/video/rockchip/rga3/rga_dma_buf.c |  45 +++++--

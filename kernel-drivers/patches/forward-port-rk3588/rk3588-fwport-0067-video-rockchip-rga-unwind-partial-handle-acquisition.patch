@@ -1,7 +1,7 @@
-From 6acaaab828ad65d84a3276802884bde2f6f6eba5 Mon Sep 17 00:00:00 2001
+From 37678294dd1fa545a0b0b3bd66ac4f6f42bd1958 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:18:02 -0700
-Subject: [PATCH 067/108] video: rockchip: rga: unwind partial handle
+Subject: [PATCH 067/109] video: rockchip: rga: unwind partial handle
  acquisition
 
 Make per-channel release idempotent, including current RGA2 bounce

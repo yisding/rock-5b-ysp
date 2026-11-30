@@ -1,7 +1,7 @@
-From b6936a7669cede55af2ae3c2d33e02a8b3ba0222 Mon Sep 17 00:00:00 2001
+From 85fbcc6337a47516b068b85e9c86ffb11e2a2803 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:10:52 -0800
-Subject: [PATCH 107/108] video: rockchip: mpp: refuse tasks while the MMU is
+Subject: [PATCH 107/109] video: rockchip: mpp: refuse tasks while the MMU is
  not translating
 
 mpp_iommu_refresh() disables and re-enables the codec MMU after a reset.

@@ -3,6 +3,55 @@
 This directory owns the source-package path for the co-installable ROCK 5B
 forward-port kernel.
 
+**Uploaded 2026-11-30:**
+`6.18.66+rk3588av1fwport20261130-0ubuntu1~rk1` — the `0001`–`0109`
+forward-port tip `ecbd21828135` (local `rk3588-video-6.18`; the fork's branch
+still holds the 6.18.65 tip `cf2247ae9d59`), rebased onto longterm Linux
+6.18.66 (`2c7bb1d0212c2`). All 108 existing patches replayed with identical
+diffs. New patch `0109` rate-limits the RGA driver's error messages per call
+site. `0109` and the 6.18.66 base are strict-checkpatch and production-config
+`W=1` compile verified (`drivers/iommu/` and `drivers/video/rockchip/`, zero
+warnings); neither is booted.
+
+The lane stayed on Armbian build input `dff8ebe2`. Stable 6.18.66 carries the
+change in Armbian's
+`general-can-1-skb-make-echo-skb-freeing-safe-in-any-IRQ-contex` patch, so
+`build-kernel.sh` now disables it with the other four; Armbian itself dropped
+it at `ac838784`. With that, all 109 patches and every enabled core patch
+applied, and the unapplied-patch gate added on 2026-11-28 passed. Armbian's
+own 6.18.66 patch refresh (`f7679733`) was not taken, because another build
+was using the shared Armbian checkout at the time.
+
+The generated `.dsc` passed `dscverify --nosigcheck` and extracted as Linux
+6.18.66. 79 of the 80 files the series touches are byte-identical to
+`ecbd21828135`; `rk3588-base.dtsi` differs only by Armbian's own layer. The
+packaged config is the unchanged tracked file, and the tree has no
+`*-rewrite` driver paths. Direct GPG verification reports good signatures on
+the `.dsc`, `.buildinfo`, and source `.changes` from
+`0FDDE6BC55FF095DF2A92BB78F3025C4AA2228E6`. Final signed-artifact SHA-256
+values are:
+
+- orig: `e0d40f1f12f3f6c8d91fa047ad021ef974ff781658ee2628b695c7a90184a42f`;
+- Debian tar: `79f8936cb2ef5f2a9c219d5c6e9a6b807474fa78f1ffbdd4c39d03ab1e4035f0`;
+- `.dsc`: `e2bb4e393aee97b0931020ea190a88889d997574312b7c0a2e5bf55a40e6a078`;
+- `.buildinfo`: `2de668cf48b9ae913167421b217db83fa4559fc20ca0840914b9f6ff05ac9765`;
+- source `.changes`: `b201715d3a148555feecd9fac781c3f6b6e019be5e970f90e8e6126ecfddbceb`.
+
+`dput --check-only` passed. The first `dput` timed out while sending the orig
+tarball and left nothing Launchpad could process; the retry transferred all
+five artifacts at 20:05 UTC and wrote
+`linux-rockchip64-ysp_6.18.66+rk3588av1fwport20261130-0ubuntu1~rk1_source.ppa.upload`
+(SHA-256
+`cabca68d4bbf4cb0618665674dec4890f9534192c3e6a71edf3a13cefb047c12`).
+Launchpad accepted it as source publication
+[`18995101`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+sourcepub/18995101/+listing-archive-extra)
+(created 20:06 UTC, `Pending`), and arm64 build
+[`34036733`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+build/34036733)
+was `Needs building` at 20:13 UTC. Until it builds and Publishes, 6.18.65
+remains the install candidate and the booted kernel.
+[W05](../../../status.md#watch-w05) and [W16](../../../status.md#watch-w16)
+own later observations.
+
 **Uploaded 2026-11-28:**
 `6.18.65+rk3588av1fwport20261128-0ubuntu1~rk1` — the `0001`–`0108`
 forward-port tip `cf2247ae9d59` (`linux-rock5b:rk3588-video-6.18`,

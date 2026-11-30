@@ -1,7 +1,7 @@
-From c232f7a1f3775057bb162db538b45097212505cb Mon Sep 17 00:00:00 2001
+From 2ba2b01f9889e93995970421f9c46e161eb75201 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 15:56:38 -0700
-Subject: [PATCH 051/108] video: rockchip: rga3: drop the request initial
+Subject: [PATCH 051/109] video: rockchip: rga3: drop the request initial
  reference exactly once
 
 A request carries a single initial reference from rga_request_alloc()

@@ -1,7 +1,7 @@
-From 7c571cf36f68739ab9e926b7e813f47d9cfbf8b5 Mon Sep 17 00:00:00 2001
+From 02086f4d095c8ec9c7270bd671c47cb35368e9eb Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Mon, 13 Oct 2025 21:05:08 +0800
-Subject: [PATCH 030/108] video: rockchip: rga3: fix incorrect check in
+Subject: [PATCH 030/109] video: rockchip: rga3: fix incorrect check in
  update_LUT mode
 
 Change-Id: I72d9a8ee5a85e435671d47c206ff8675a8a1f706

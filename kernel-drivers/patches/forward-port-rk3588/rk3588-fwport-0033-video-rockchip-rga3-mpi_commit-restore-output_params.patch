@@ -1,7 +1,7 @@
-From 710af3515eca6a47f6dfc9bd1ea7f36432941287 Mon Sep 17 00:00:00 2001
+From 3c49d4c846bc8457a281bd1e6c4473b93dba7bfb Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Mon, 9 Mar 2026 19:46:15 +0800
-Subject: [PATCH 033/108] video: rockchip: rga3: mpi_commit: restore
+Subject: [PATCH 033/109] video: rockchip: rga3: mpi_commit: restore
  output_params in rotate 90/270
 
 Change-Id: I0fbdb0721a5e0bd52881b9383997e142a7a85c24

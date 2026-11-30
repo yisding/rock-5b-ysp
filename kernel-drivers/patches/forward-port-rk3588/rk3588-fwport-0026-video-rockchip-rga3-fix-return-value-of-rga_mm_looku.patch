@@ -1,7 +1,7 @@
-From f47b42a4be7e688fe32f1b9a36bef4d69471f19e Mon Sep 17 00:00:00 2001
+From b46abffb23e1e628d8cee94cfd53831658da262e Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Mon, 16 Mar 2026 21:03:19 +0800
-Subject: [PATCH 026/108] video: rockchip: rga3: fix return value of
+Subject: [PATCH 026/109] video: rockchip: rga3: fix return value of
  rga_mm_lookup_iova() on error
 
 Change-Id: I2c5d066fffb2e72e9b5ba3affa44160758b3069e

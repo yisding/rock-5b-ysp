@@ -1,7 +1,7 @@
-From 0f56f2a103947a216e41651b12e0dd740c16c969 Mon Sep 17 00:00:00 2001
+From 3a0152d858d0e485ca30b5fabca342b1065e47a3 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:10:51 -0800
-Subject: [PATCH 106/108] iommu/rockchip: report a paging domain that is not
+Subject: [PATCH 106/109] iommu/rockchip: report a paging domain that is not
  translating
 
 rk_iommu_enable() sets iommu_enabled only once paging is actually on, and

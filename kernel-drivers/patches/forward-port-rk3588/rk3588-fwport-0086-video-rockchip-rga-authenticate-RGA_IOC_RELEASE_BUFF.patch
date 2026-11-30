@@ -1,7 +1,7 @@
-From a8d15ec191d2a8e7ec484dfa3f9ceca34a8b46bc Mon Sep 17 00:00:00 2001
+From bf9f8c61e9cb06af5060e6756c574b5376ea529b Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 1 Aug 2026 21:53:17 -0700
-Subject: [PATCH 086/108] video: rockchip: rga: authenticate
+Subject: [PATCH 086/109] video: rockchip: rga: authenticate
  RGA_IOC_RELEASE_BUFFER
 
 rga_mm_release_buffer() took only a handle and dropped an import

@@ -1,7 +1,7 @@
-From 23da7459417ed19cac2cf4e80aa469183f3d5cee Mon Sep 17 00:00:00 2001
+From ae732c4d7736aff3f848ea34b7a52dbac72d233c Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 18 Jul 2026 05:59:58 -0700
-Subject: [PATCH 041/108] video: rockchip: mpp: clear session->dma after reset
+Subject: [PATCH 041/109] video: rockchip: mpp: clear session->dma after reset
  destroy
 
 MPP_CMD_RESET_SESSION destroys session->dma via mpp_dma_session_destroy()

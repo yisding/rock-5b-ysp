@@ -1,7 +1,7 @@
-From 668c9b315aa795604c7ef7dcf51930b2a3a63857 Mon Sep 17 00:00:00 2001
+From a541b818a3e550aceb3d77582b77a0997b16ffe2 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Mon, 11 May 2026 20:17:49 +0800
-Subject: [PATCH 035/108] video: rockchip: rga3: fix R2Y CSC mode bit shift
+Subject: [PATCH 035/109] video: rockchip: rga3: fix R2Y CSC mode bit shift
  definition
 
 Fixes: dd79e039dca5 ("video: rockchip: rga3: fix check err when enable R2Y & Y2R")

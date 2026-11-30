@@ -1,7 +1,7 @@
-From a656c1b857a9606400181a77858e2fe48321cd3a Mon Sep 17 00:00:00 2001
+From 391702b90cdbab591d18b0ca918f88ac9af5161c Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 17 Jul 2026 17:00:14 -0700
-Subject: [PATCH 040/108] video: rockchip: mpp: unlink sessions before private
+Subject: [PATCH 040/109] video: rockchip: mpp: unlink sessions before private
  teardown
 
 The mpp_service procfs readers walk srv->session_list while holding

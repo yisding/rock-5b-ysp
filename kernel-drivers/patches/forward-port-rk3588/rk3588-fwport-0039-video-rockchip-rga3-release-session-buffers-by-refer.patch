@@ -1,7 +1,7 @@
-From bd0fd81d8027478a36ba2da2bb35f80311fa36eb Mon Sep 17 00:00:00 2001
+From d74f40878fcec2be47c3da0d8b6b89d632b59880 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 17 Jul 2026 12:16:44 -0700
-Subject: [PATCH 039/108] video: rockchip: rga3: release session buffers by
+Subject: [PATCH 039/109] video: rockchip: rga3: release session buffers by
  reference on close
 
 When a client closes /dev/rga, rga_mm_session_release_buffer() walked the

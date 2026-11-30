@@ -129,3 +129,35 @@ pixel-aligned-but-not-16 subset via a 16-aligned base + `WIN_ACT_OFF` x-offset
 `offset % 16 != 0` necessarily also misses cache-line alignment, so it always
 coincides with an unowned shadow head — the reject set equals the corrupt set, so
 no previously-working caller is broken.
+
+## Update 2026-11-30: a real client hits the reject, and the vendor trees share the defect
+
+Trust for this section: MEASURED on `6.18.65-ysp-rockchip64` (`0001`–`0108`)
+for the GStreamer behaviour; SOURCE-INSPECTED for the vendor comparison.
+
+- **Who triggers it.** In the standard conformance set only the two GStreamer
+  `tee` cases do (`parallel_enc_h264`, `parallel_roundtrip_h264`): 60 rejected
+  blits per encoder branch. Behind a `tee`, `mpph264enc` receives
+  system-memory frames and passes RGA the mapped pointer, which sat 8 bytes
+  off a 16-byte boundary. A direct `videotestsrc ! mpph264enc` produced no
+  rejection. Why the direct case differs was not traced.
+- **What the plugin does next.** `gst_mpp_enc_convert()` falls back to a
+  software copy only when the format already matches and no rotation is set,
+  so those cases still pass. With `rotation=90` behind a `tee` the first blit
+  is rejected and the pipeline hangs until killed
+  (`gst_mpp_rga_do_convert: failed to blit`); the same rotation without the
+  `tee` works.
+- **Log volume.** Each rejection wrote eight or nine error lines: 2,160 lines
+  for the two cases. Forward-port `0109` rate-limits the RGA error macros per
+  call site. It is not booted.
+- **Vendor trees, correcting the comparison above.** The shadow-page commits
+  are Rockchip's own, from `develop-5.10` (`a4afb82d881c`, `6a74aeec3409`,
+  `31aa12084e3b`); they are absent only from `develop-6.1`. Neither vendor
+  tree has a 16-byte alignment check, and both write `iova + offset` to the
+  window base, so both should misread an unaligned userptr source with no
+  error: `develop-5.10` from the shadow page's unfilled head, `develop-6.1`
+  from the caller's bytes before the buffer. So the defect is inherited
+  vendor behaviour that `0072` guards against, not something the port
+  introduced. Neither vendor kernel was run.
+- Not fixed: the plugin's missing fallback, and accepting whole-pixel
+  unaligned offsets in the driver.

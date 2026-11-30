@@ -1,7 +1,7 @@
-From bccd5932cac06a537331664e8562b7e25b05ad44 Mon Sep 17 00:00:00 2001
+From d8c86a4b0f1980e62f6f0250b5206e7213aecd7f Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 1 Aug 2026 22:03:37 -0700
-Subject: [PATCH 087/108] video: rockchip: fix defects found reviewing the
+Subject: [PATCH 087/109] video: rockchip: fix defects found reviewing the
  previous five commits
 
 Adversarial review of the audit fixes found that three of them were

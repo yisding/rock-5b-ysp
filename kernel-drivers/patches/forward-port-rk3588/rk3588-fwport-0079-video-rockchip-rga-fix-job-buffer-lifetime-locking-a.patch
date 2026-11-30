@@ -1,7 +1,7 @@
-From 8fc80bf7674aa900c0fd6346be915b78ecd964f0 Mon Sep 17 00:00:00 2001
+From f07545382ea0bbe3e2182d3e2795b68d443ccbc0 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 29 Jul 2026 09:58:53 -0700
-Subject: [PATCH 079/108] video: rockchip: rga: fix job/buffer lifetime,
+Subject: [PATCH 079/109] video: rockchip: rga: fix job/buffer lifetime,
  locking and import validation
 
 Six defects in the RGA driver, all found by source audit of the 6.18

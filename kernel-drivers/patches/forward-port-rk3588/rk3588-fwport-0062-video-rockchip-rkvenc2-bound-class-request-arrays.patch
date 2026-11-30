@@ -1,7 +1,7 @@
-From 7dd6a0b16ed295c7e8443833541abb3346fce0bc Mon Sep 17 00:00:00 2001
+From 065b2ad1f7b9892b28e95b03f2b1c0548fbb6593 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:12:34 -0700
-Subject: [PATCH 062/108] video: rockchip: rkvenc2: bound class request arrays
+Subject: [PATCH 062/109] video: rockchip: rkvenc2: bound class request arrays
 
 One user request can fan out across several register classes. Bound
 the read and write request counters before indexing their fixed

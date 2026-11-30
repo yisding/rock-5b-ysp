@@ -1,3 +1,24 @@
+linux-rockchip64-ysp (6.18.66+rk3588av1fwport20261130-0ubuntu1~rk1) resolute; urgency=medium
+
+  * Rebase the package from Linux 6.18.65 to longterm Linux 6.18.66 commit
+    2c7bb1d0212c2, selected by Armbian build input dff8ebe2 from the
+    linux-6.18.y stable branch. All 108 existing patches replay onto
+    v6.18.66 unchanged. Armbian's CAN echo-skb patch is disabled in this
+    lane because 6.18.66 carries the same change.
+  * Extend the series from 0001-0108 to 0001-0109:
+    - RGA: rate-limit the driver's error messages per call site. One
+      rejected request logs eight or nine lines, and a client that retries
+      per frame (the GStreamer encoder plugin does, for a system-memory
+      source that is not 16-byte aligned) wrote 2,160 kernel-log lines for
+      two 60-frame streams.
+  * Runtime basis: the previous 6.18.65 / 0001-0108 package is installed and
+    booted on the ROCK 5B, passes the full standard production conformance
+    set, and verifies the 0108 encoder fix. Patch 0109 and the 6.18.66 base
+    are strict-checkpatch and production-config W=1 compile verified only;
+    neither has been booted.
+
+ -- Yi Ding <yi.s.ding@gmail.com>  Mon, 30 Nov 2026 13:00:00 -0800
+
 linux-rockchip64-ysp (6.18.65+rk3588av1fwport20261128-0ubuntu1~rk1) resolute; urgency=medium
 
   * Rebase the package from Linux 6.18.64 to longterm Linux 6.18.65 commit

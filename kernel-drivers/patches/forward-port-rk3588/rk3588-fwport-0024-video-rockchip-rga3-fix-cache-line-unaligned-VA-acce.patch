@@ -1,7 +1,7 @@
-From 1f8d4af3f43620a95613371900288ab4e1371924 Mon Sep 17 00:00:00 2001
+From ec4ae445ff669fbdff920eff71649cf6c885c620 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Tue, 17 Mar 2026 16:10:45 +0800
-Subject: [PATCH 024/108] video: rockchip: rga3: fix cache-line unaligned VA
+Subject: [PATCH 024/109] video: rockchip: rga3: fix cache-line unaligned VA
  access fault
 
 When CONFIG_DMA_BOUNCE_UNALIGNED_KMALLOC is enabled, non-cache-line

@@ -1,7 +1,7 @@
-From 0b48595167efbb73e654b17a80bd07c2af1ebbab Mon Sep 17 00:00:00 2001
+From 92eea55fba0cd16c34a5b457e2cd8ae43dad3590 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Thu, 16 Jul 2026 15:18:50 -0700
-Subject: [PATCH 031/108] video: rockchip: rga3: keep hardware tables
+Subject: [PATCH 031/109] video: rockchip: rga3: keep hardware tables
  file-local
 
 Adapt Rockchip develop-5.10 commit d90086843793 without importing its unrelated RK3572 and newer-format table context.
