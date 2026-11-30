@@ -61,8 +61,10 @@ Launchpad accepted it as source publication
 [`34030725`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+build/34030725)
 completed `Successfully built` at 20:07 UTC. Its image binary Published at
 20:31 UTC and the 6.18.64 one is `Superseded`, so 6.18.65 is the archive's
-install candidate (checked 2026-11-30). The board has not installed it: it
-still runs `6.18.64-ysp-rockchip64`.
+install candidate (checked 2026-11-30). The board installed it and booted
+`6.18.65-ysp-rockchip64` at 10:18 PST on 2026-11-30. On that boot the encode
+loop passed 96 of 96 runs with unfixed FFmpeg, which is the runtime result
+for `0108`; the "not booted" statements above describe the upload day.
 This is the first full-tree compile of the series on Armbian `dff8ebe2`'s
 patch layer. [W05](../../../status.md#watch-w05) and
 [W16](../../../status.md#watch-w16) own later observations.

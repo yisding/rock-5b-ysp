@@ -12,8 +12,8 @@
 > Date: 2026-08-16
 > Trust: MEASURED, BOARD-REPRODUCED, SOURCE-INSPECTED, BOOT-VERIFIED, PARTIAL.
 > The cache-maintenance mechanism is MEASURED on 6.18.64 (2026-11-27). The
-> FFmpeg fix is FIX-RUNTIME-VERIFIED (2026-11-28); the driver fix `0108` is
-> COMPILE-VERIFIED only
+> FFmpeg fix is FIX-RUNTIME-VERIFIED (2026-11-28) and the driver fix `0108` is
+> FIX-RUNTIME-VERIFIED (2026-11-30), each without the other
 
 ## Result
 
@@ -229,8 +229,8 @@ Still open:
 ## Fixed in FFmpeg and in the driver (2026-11-28)
 
 Trust for this section: FIX-RUNTIME-VERIFIED for FFmpeg, on
-`6.18.64-ysp-rockchip64` without the driver fix. COMPILE-VERIFIED only for
-the driver fix; it has not been booted.
+`6.18.64-ysp-rockchip64` without the driver fix. FIX-RUNTIME-VERIFIED for the
+driver fix, on `6.18.65-ysp-rockchip64` with unfixed FFmpeg (2026-11-30).
 
 Both sides now flush, so neither depends on the other:
 
@@ -275,10 +275,24 @@ most the flush cost above. It would make CPU reads of decoded frames slow,
 would not cover buffers imported from other allocators, and would mean
 carrying a heap driver mainline does not have.
 
+**Driver result (2026-11-30).** The board booted the Launchpad-built
+`6.18.65+rk3588av1fwport20261128-0ubuntu1~rk1` (`0001`–`0108`). The installed
+system FFmpeg was still the unfixed `c9428bedaa` package, so the driver sync
+was the only fix in play. Twelve runs per mode:
+
+| FFmpeg (unfixed) | Codec | Modes | Distinct bitstreams | Runs below 35 dB | PSNR average |
+|------------------|-------|-------|--------------------:|-----------------:|--------------|
+| system `c9428bedaa` | H.264 | `plain`, `device0`, `device1` | 1 / 12 each | 0 | 48.53 dB |
+| system `c9428bedaa` | HEVC | `plain`, `device0`, `device1` | 1 / 12 each | 0 | 46.22 dB |
+| suite binary `844d95e047` | H.264 | `plain`, `device0` | 1 / 12 each | 0 | 48.53 dB |
+
+All 96 encodes pass, at the same PSNR the FFmpeg-side fix gives. The same
+system FFmpeg failed 6 of 12 `plain` H.264 runs on 6.18.64 two days earlier.
+The kernel log has no oops, warning or MPP error line. The FFmpeg conformance
+stage was not re-run.
+
 Still open after this:
 
-- Board verification of `0108`: boot the 6.18.65 package and run the loop
-  with the **unfixed** system FFmpeg. All modes should then pass.
 - The installed system FFmpeg is still the unfixed `c9428bedaa` package until
   the `52244650d8` upload builds, Publishes and is installed.
 - The rewrite's ~47 dB and the BSP-origin question above are unchanged.
