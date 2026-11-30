@@ -1,3 +1,16 @@
+ffmpeg (7:8.0.3+rockchip+git20261130.52244650d8-0ubuntu1~rk1) resolute; urgency=medium
+
+  * hwcontext_rkmpp: issue DMA_BUF_IOCTL_SYNC around every CPU mapping of an
+    RKMPP frame, not only when the frames context asked for a cacheable
+    buffer. On kernels without an uncached dma-heap MPP hands back cached
+    memory regardless, and CPU uploads into reused pool buffers reached the
+    hardware encoder stale: with a fixed QP, twelve H.264 encodes of the same
+    input gave twelve different bitstreams, six of them below 35 dB. With the
+    sync, 12 of 12 H.264 and HEVC encodes are byte-identical at 48.5 dB and
+    46.2 dB. The ioctl does nothing on an uncached buffer.
+
+ -- Yi Ding <yi.s.ding@gmail.com>  Mon, 30 Nov 2026 12:00:00 -0800
+
 ffmpeg (7:8.0.3+rockchip+git20260730.c9428bedaa-0ubuntu1~rk1) resolute; urgency=medium
 
   * rkmppenc: fix ownership of asynchronous input frames across encoder reset
