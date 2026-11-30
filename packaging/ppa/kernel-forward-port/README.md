@@ -5,8 +5,8 @@ forward-port kernel.
 
 **Uploaded 2026-11-28:**
 `6.18.65+rk3588av1fwport20261128-0ubuntu1~rk1` — the `0001`–`0108`
-forward-port tip `cf2247ae9d59` (local `rk3588-video-6.18`; the fork's branch
-still holds the 6.18.64 tip `9fb65e963624`), rebased onto longterm Linux
+forward-port tip `cf2247ae9d59` (`linux-rock5b:rk3588-video-6.18`,
+force-updated 2026-11-30), rebased onto longterm Linux
 6.18.65 (`4700e3adf3b24`). All 107 existing patches replayed with identical
 diffs. New patch `0108` makes RKVENC2 sync the source frame before every
 H.264 and HEVC encode; the
@@ -59,9 +59,10 @@ Launchpad accepted it as source publication
 [`18990365`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+sourcepub/18990365/+listing-archive-extra)
 (created 19:18 UTC, `Pending`), and arm64 build
 [`34030725`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+build/34030725)
-was `Currently building` at 19:20 UTC. Until it builds and its binaries
-Publish, 6.18.64 remains the archive's install candidate and the booted
-kernel.
+completed `Successfully built` at 20:07 UTC. Its image binary Published at
+20:31 UTC and the 6.18.64 one is `Superseded`, so 6.18.65 is the archive's
+install candidate (checked 2026-11-30). The board has not installed it: it
+still runs `6.18.64-ysp-rockchip64`.
 This is the first full-tree compile of the series on Armbian `dff8ebe2`'s
 patch layer. [W05](../../../status.md#watch-w05) and
 [W16](../../../status.md#watch-w16) own later observations.

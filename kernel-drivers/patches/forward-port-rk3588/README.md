@@ -42,15 +42,15 @@ were written — resolve any older number through the **renumber map** at the en
 Exported with `git format-patch v6.18.65..rk3588-video-6.18` from the kernel
 worktree at `../rock-5b/kernel/linux-6.18-rkvenc-av1-fwport` (branch
 `rk3588-video-6.18`). This checked-in export is the contiguous `0001`–`0108`
-snapshot ending at `cf2247ae9d59`. That is the local branch tip. The fork's
-`rk3588-video-6.18` branch still points at the 6.18.64 tip `9fb65e963624`
-until it is force-updated.
+snapshot ending at `cf2247ae9d59`, which the fork's `rk3588-video-6.18`
+branch points at (force-updated 2026-11-30).
 
 On 2026-11-28 the branch was rebased from `v6.18.64` onto `v6.18.65`
 (`4700e3adf3b24`), so every commit ID below changed again. All 107 patches
 replayed with identical diffs, and the rows were remapped in order. The
-pre-rebase tip `9fb65e963624` is kept locally as
-`ysp-backup/rk3588-video-6.18-before-6.18.65-20261128`.
+pre-rebase tip `9fb65e963624` is kept as
+`ysp-backup/rk3588-video-6.18-before-6.18.65-20261128`, locally and on the
+`linux-rock5b` fork.
 
 The 2026-11-22 paragraph below is history; the commit IDs it names are the
 6.18.64-era ones.
