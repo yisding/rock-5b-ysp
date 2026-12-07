@@ -1,4 +1,4 @@
-From 7fb36065e374b93833adbd7c639ddd90b3bb06d5 Mon Sep 17 00:00:00 2001
+From 4dc98a4c7a8a09c7f0da163d9bd9b8a640b458de Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 4 Jul 2026 19:27:34 -0700
 Subject: [PATCH 013/109] video: rockchip: rga: keep IOVAs below 32-bit wrap

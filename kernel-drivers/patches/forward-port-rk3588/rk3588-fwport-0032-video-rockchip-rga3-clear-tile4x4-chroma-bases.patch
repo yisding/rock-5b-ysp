@@ -1,4 +1,4 @@
-From 26247a2a9c2e5872a7a3bc9411ea9e065c311723 Mon Sep 17 00:00:00 2001
+From ff69044db5a3522c4b92dde37a9a2ca6d2563f5d Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Thu, 16 Jul 2026 15:19:45 -0700
 Subject: [PATCH 032/109] video: rockchip: rga3: clear tile4x4 chroma bases

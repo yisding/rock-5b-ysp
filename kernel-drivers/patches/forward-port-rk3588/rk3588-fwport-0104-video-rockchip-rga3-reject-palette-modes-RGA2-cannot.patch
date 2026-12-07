@@ -1,4 +1,4 @@
-From 241a9cc99931788ed47cb5d4f38be7c994106441 Mon Sep 17 00:00:00 2001
+From 67aae463a3978db295dacfc9779d0f18518ae010 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:57 -0800
 Subject: [PATCH 104/109] video: rockchip: rga3: reject palette modes RGA2

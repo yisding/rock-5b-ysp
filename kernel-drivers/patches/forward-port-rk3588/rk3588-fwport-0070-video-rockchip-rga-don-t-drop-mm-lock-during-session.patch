@@ -1,4 +1,4 @@
-From f6b3e8351f0dafb7c8ed4ef8461bab34b158d192 Mon Sep 17 00:00:00 2001
+From b90846cb074ad80ef70fe098cd5061fd36a86438 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 22:59:30 -0700
 Subject: [PATCH 070/109] video: rockchip: rga: don't drop mm->lock during

@@ -1,4 +1,4 @@
-From ce596a2f39dd5d7471a088e76477b39e532b3c38 Mon Sep 17 00:00:00 2001
+From 9e9e2a9cdd90898382131e96f718ecd953582a2a Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 02:34:48 -0700
 Subject: [PATCH 044/109] video: rockchip: rga3: validate staged request tasks

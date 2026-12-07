@@ -1,4 +1,4 @@
-From a541b818a3e550aceb3d77582b77a0997b16ffe2 Mon Sep 17 00:00:00 2001
+From 996965266405b04d28a167b507fa15d0d10a84d6 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Mon, 11 May 2026 20:17:49 +0800
 Subject: [PATCH 035/109] video: rockchip: rga3: fix R2Y CSC mode bit shift

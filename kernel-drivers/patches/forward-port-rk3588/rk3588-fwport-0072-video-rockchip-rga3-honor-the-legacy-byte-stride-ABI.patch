@@ -1,4 +1,4 @@
-From d21ab3b55a16f59a94ac94fdc423ddaa0fd33b64 Mon Sep 17 00:00:00 2001
+From f60ffde6f1b0e768d5de10a84afb3086310179d1 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 24 Jul 2026 05:08:10 -0700
 Subject: [PATCH 072/109] video: rockchip: rga3: honor the legacy byte-stride

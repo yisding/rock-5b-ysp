@@ -1,4 +1,4 @@
-From 4faf72d3fde3aad13781e0a181257cd479c18755 Mon Sep 17 00:00:00 2001
+From 7dfc4bb0cc2325808aca863829587ccc73268575 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 1 Aug 2026 21:39:42 -0700
 Subject: [PATCH 083/109] video: rockchip: rkvenc2: don't write through an

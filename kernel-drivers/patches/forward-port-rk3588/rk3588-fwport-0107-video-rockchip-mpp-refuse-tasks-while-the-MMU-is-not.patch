@@ -1,4 +1,4 @@
-From 85fbcc6337a47516b068b85e9c86ffb11e2a2803 Mon Sep 17 00:00:00 2001
+From 34ef7b87238caec9f46e2dc49bceb5217ac5171c Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:10:52 -0800
 Subject: [PATCH 107/109] video: rockchip: mpp: refuse tasks while the MMU is

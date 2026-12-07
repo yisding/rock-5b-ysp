@@ -1,4 +1,4 @@
-From bc7b0dd2941df335061c2b0eea7d2bfaa5822a03 Mon Sep 17 00:00:00 2001
+From a8051ed024debe446ae70b71381baa69a6fe7e11 Mon Sep 17 00:00:00 2001
 From: Yandong Lin <yandong.lin@rock-chips.com>
 Date: Fri, 24 Apr 2026 10:11:14 +0800
 Subject: [PATCH 037/109] video: rockchip: mpp: rkvenc2: Fix multi slice err

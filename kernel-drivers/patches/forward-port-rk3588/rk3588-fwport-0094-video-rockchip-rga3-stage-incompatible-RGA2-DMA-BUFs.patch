@@ -1,4 +1,4 @@
-From a0fd6a7a415e16e741244924b0ea366534d90d14 Mon Sep 17 00:00:00 2001
+From ad1cbebc1cf1db8c142a9e1e49014b6afbd6045d Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 8 Aug 2026 12:51:06 -0700
 Subject: [PATCH 094/109] video: rockchip: rga3: stage incompatible RGA2

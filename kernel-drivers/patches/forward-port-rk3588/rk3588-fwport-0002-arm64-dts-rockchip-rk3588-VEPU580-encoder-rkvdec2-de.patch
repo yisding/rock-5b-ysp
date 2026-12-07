@@ -1,4 +1,4 @@
-From abe17ef75d1aa7b4ff6ba8c39724e6ac3f583bf2 Mon Sep 17 00:00:00 2001
+From 3e854096a6dc280d7e611a40db005fef1cf1af0a Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 28 Jun 2026 08:34:01 -0700
 Subject: [PATCH 002/109] arm64: dts: rockchip: rk3588: VEPU580 encoder,

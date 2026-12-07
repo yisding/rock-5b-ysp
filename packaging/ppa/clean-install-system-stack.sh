@@ -7,7 +7,7 @@ export LC_ALL=C
 PPA="ppa:yi-ding/ubuntu-rock-5b"
 EXPECTED_CODENAME="resolute"
 
-FFMPEG_VERSION="7:8.0.3+rockchip+git20260730.c9428bedaa-0ubuntu1~rk1"
+FFMPEG_VERSION="7:8.0.3+rockchip+git20261130.52244650d8-0ubuntu1~rk1"
 GRD_VERSION="50.2+rkmpp+git20260729.15.c4ef3c9-0ubuntu1~rk2"
 MPP_VERSION="1.5.0+git20260805.a8b19653+ds-0ubuntu1~rk1"
 CODEC_UDEV_VERSION="1.1"
@@ -216,7 +216,7 @@ version_is_available() {
     local package=$1
     local version=$2
 
-    apt-cache madison "$package" | awk '{print $3}' | grep -Fqx -- "$version"
+    grep -Fqx -- "$version" < <(apt-cache madison "$package" | awk '{print $3}')
 }
 
 candidate_is_available() {
@@ -243,8 +243,8 @@ running_kernel_uses_package() {
     local package=$1
     local running_kernel=$2
 
-    dpkg-query -L "$package" 2>/dev/null |
-        grep -Eq "^/boot/(vmlinuz|Image)-${running_kernel}$|^/lib/modules/${running_kernel}(/|$)"
+    grep -Eq "^/boot/(vmlinuz|Image)-${running_kernel}$|^/lib/modules/${running_kernel}(/|$)" \
+        < <(dpkg-query -L "$package" 2>/dev/null)
 }
 
 echo "Adding $PPA and checking the complete target set..."
@@ -457,8 +457,8 @@ done
 ((verification_failed == 0)) || exit 1
 
 [[ -x /usr/bin/ffmpeg ]] || die "the PPA ffmpeg executable is missing from /usr/bin"
-if ! /usr/bin/ffmpeg -hide_banner -encoders 2>/dev/null |
-    grep -Eq '[[:space:]]h264_rkmpp([[:space:]]|$)'; then
+if ! grep -Eq '[[:space:]]h264_rkmpp([[:space:]]|$)' \
+    < <(/usr/bin/ffmpeg -hide_banner -encoders 2>/dev/null); then
     die "the PPA /usr/bin/ffmpeg does not advertise the h264_rkmpp encoder"
 fi
 
@@ -467,7 +467,7 @@ if [[ -z "$login_user" ]] && ((EUID != 0)); then
     login_user="${USER:-}"
 fi
 if [[ -n "$login_user" ]] &&
-    ! id -nG "$login_user" | tr ' ' '\n' | grep -qx video; then
+    ! grep -qx video < <(id -nG "$login_user" | tr ' ' '\n'); then
     "${SUDO[@]}" usermod -aG video "$login_user"
     echo "Added $login_user to the video group."
 fi

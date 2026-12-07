@@ -1,4 +1,4 @@
-From b368d60b3ec98045d231de6495b3dadd178af466 Mon Sep 17 00:00:00 2001
+From f1de9c9d9b30c639774c4a1f65bcebebaa82f25e Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 8 Aug 2026 16:48:55 -0700
 Subject: [PATCH 096/109] video: rockchip: mpp: serialize task and fault

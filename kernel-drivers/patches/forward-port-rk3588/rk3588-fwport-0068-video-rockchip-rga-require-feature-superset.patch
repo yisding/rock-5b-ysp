@@ -1,4 +1,4 @@
-From 94949500468b5a775d7f4bfe3466bfa857438fd8 Mon Sep 17 00:00:00 2001
+From 53b1c5c6eed7b2eaca5e45debfe472475bb6388f Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:18:23 -0700
 Subject: [PATCH 068/109] video: rockchip: rga: require feature superset

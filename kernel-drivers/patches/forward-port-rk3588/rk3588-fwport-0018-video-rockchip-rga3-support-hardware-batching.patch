@@ -1,4 +1,4 @@
-From e38859d1e0c1d7bb8ffb080b0edf1506be9bcf63 Mon Sep 17 00:00:00 2001
+From b9f8691d29237563678cb4fb5bf884c5b1ed962e Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Wed, 8 Apr 2026 20:22:45 +0800
 Subject: [PATCH 018/109] video: rockchip: rga3: support hardware batching

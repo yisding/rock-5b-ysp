@@ -1,4 +1,4 @@
-From 17643de73c29c7840c983f513f70ff5ae850587a Mon Sep 17 00:00:00 2001
+From 83c6ee78a67d7812b65402e054bbe444a7b0940a Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Mon, 26 Jan 2026 20:03:59 +0800
 Subject: [PATCH 027/109] video: rockchip: rga3: fix bi-linear scale-down

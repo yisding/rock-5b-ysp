@@ -1,4 +1,4 @@
-From f897f0192843d16509d992e159a8f38c0fa47bb3 Mon Sep 17 00:00:00 2001
+From f6033f5329bc3290863e16b4f097eb9b50b59784 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 08:50:22 -0700
 Subject: [PATCH 050/109] video: rockchip: rga3: serve over-4G memory on RGA2

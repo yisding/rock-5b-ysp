@@ -1,4 +1,4 @@
-From a38181ce6ed39b8196674734bdacaa8ead47b987 Mon Sep 17 00:00:00 2001
+From 3b160528d4cd52a627aa327235f3aaa53da80fff Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:16:21 -0700
 Subject: [PATCH 066/109] video: rockchip: rga: balance get-buffer error paths

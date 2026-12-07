@@ -1,4 +1,4 @@
-From eca3f30acd649a92d9f363e58c02fd2ee1d4c62c Mon Sep 17 00:00:00 2001
+From 6ad925486302eb77cc32aab723d37081fc3a01b4 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 3 Jul 2026 20:39:20 -0700
 Subject: [PATCH 011/109] video: rockchip: mpp: harden CCU shared-domain RCB

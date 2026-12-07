@@ -1,4 +1,4 @@
-From a4691bcec3bc07f1249b545611d419791ebe7383 Mon Sep 17 00:00:00 2001
+From 141b77907c6b59d2e5ae16324a6966b0ec2b69a3 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Thu, 9 Apr 2026 20:44:30 +0800
 Subject: [PATCH 019/109] video: rockchip: rga3: fix RGA2/RGA3 slave_mode

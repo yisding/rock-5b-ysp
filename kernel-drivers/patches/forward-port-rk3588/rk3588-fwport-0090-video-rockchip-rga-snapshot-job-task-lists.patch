@@ -1,4 +1,4 @@
-From c283a87ee6044920a5eeb3e814cb0ba0cd67bf91 Mon Sep 17 00:00:00 2001
+From a5a4c0b9680e792376bc1ac61a0a2324c463e9d1 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 4 Aug 2026 16:16:35 -0700
 Subject: [PATCH 090/109] video: rockchip: rga: snapshot job task lists

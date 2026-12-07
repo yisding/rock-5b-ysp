@@ -1,4 +1,4 @@
-From 3191e3f2abec5bc78ea471516e1b3853abb778db Mon Sep 17 00:00:00 2001
+From 9adc735d199a65c6d43bd94c78de0206c61c0b66 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 24 Jul 2026 05:07:50 -0700
 Subject: [PATCH 073/109] video: rockchip: rga: reject above-4G RGA2 MMU

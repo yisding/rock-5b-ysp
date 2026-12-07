@@ -1,4 +1,4 @@
-From 00f48928ad5a18627bc06012834a37abfed0c63a Mon Sep 17 00:00:00 2001
+From b8549282f0a8f46b88696d85d4e26bd8ff92a15d Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 06:12:44 -0700
 Subject: [PATCH 045/109] video: rockchip: rga3: accept legacy virtual

@@ -1,4 +1,4 @@
-From 3c49d4c846bc8457a281bd1e6c4473b93dba7bfb Mon Sep 17 00:00:00 2001
+From eeee1f525b2701607e24732f284a3e7e180f111b Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Mon, 9 Mar 2026 19:46:15 +0800
 Subject: [PATCH 033/109] video: rockchip: rga3: mpi_commit: restore

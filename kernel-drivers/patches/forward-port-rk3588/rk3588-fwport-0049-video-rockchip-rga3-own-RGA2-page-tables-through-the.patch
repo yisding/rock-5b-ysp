@@ -1,4 +1,4 @@
-From 20a86557715b65189f55c6fb8663a3530be81e86 Mon Sep 17 00:00:00 2001
+From 80804fa114eebf5a57749483f3c0afe8cc5c4f5a Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 08:35:08 -0700
 Subject: [PATCH 049/109] video: rockchip: rga3: own RGA2 page tables through

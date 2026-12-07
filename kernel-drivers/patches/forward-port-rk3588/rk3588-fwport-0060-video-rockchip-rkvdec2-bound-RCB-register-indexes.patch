@@ -1,4 +1,4 @@
-From cd62a4525a6a953d0486715427d7301febd53312 Mon Sep 17 00:00:00 2001
+From b2ccb8a163c0fd746143bb0a20e4d443b0f6c187 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:12:19 -0700
 Subject: [PATCH 060/109] video: rockchip: rkvdec2: bound RCB register indexes

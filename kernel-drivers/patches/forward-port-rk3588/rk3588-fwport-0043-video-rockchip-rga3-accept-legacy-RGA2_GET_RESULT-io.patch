@@ -1,4 +1,4 @@
-From 33b5dc09219c103000871c7a6636a409ad7426f8 Mon Sep 17 00:00:00 2001
+From a70e56d427359ff22cc40a1d6635e727afe5d444 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 02:32:36 -0700
 Subject: [PATCH 043/109] video: rockchip: rga3: accept legacy RGA2_GET_RESULT

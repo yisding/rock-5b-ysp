@@ -1,4 +1,4 @@
-From 3b1e2b786d58dbb24353f9182bb7a48cac07b737 Mon Sep 17 00:00:00 2001
+From bbbe35ab33f9108344c045ea16b83e631f50cc77 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:12:29 -0700
 Subject: [PATCH 061/109] video: rockchip: rkvdec2-link: test per-core disable

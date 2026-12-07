@@ -1,4 +1,4 @@
-From 7738e484e7331d84636751692c6b15e82139441d Mon Sep 17 00:00:00 2001
+From cbc46880d9f893e8eb4f270359546ddb69f03475 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:20 -0800
 Subject: [PATCH 101/109] video: rockchip: mpp: suppress sysfs unbind for

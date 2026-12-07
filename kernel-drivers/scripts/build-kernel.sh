@@ -244,13 +244,12 @@ SKIP_SUBJECTS="${SKIP_SUBJECTS:-tools: libbpf: make kallsyms helpers const-corre
 # Armbian core patches that collide with the trees' self-contained DT.
 # media-0010 (VDPU381 VP9) needs the disabled media-0001. The per-device-ops
 # backport rewrites rockchip-iommu.c under our provider hooks; it is for
-# RK3566. Stable 6.18.66 carries the CAN echo-skb change. Upstreamed.
+# RK3566.
 DISABLE_PATCHES=(
 	"media-0001-Add-rkvdec-Support-v5.patch"
 	"media-0007-add-verisilicon-AV1-iommu-driver.patch"
 	"media-0010-rk3588-rkvdec-vp9-vdpu381.patch"
 	"iommu-rockchip-drop-global-rk-ops-per-device-ops.patch"
-	"general-can-1-skb-make-echo-skb-freeing-safe-in-any-IRQ-contex.patch"
 )
 
 UP_DIR="$ARMBIAN_BUILD/userpatches/kernel/archive/$KBRANCH"
@@ -674,7 +673,7 @@ check_debug_build_deps() {
 	for pkg in \
 		build-essential bc bison flex libssl-dev libelf-dev fakeroot rsync git pahole \
 		device-tree-compiler python3 python3-pip python3-setuptools swig libncurses-dev; do
-		if ! dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q '^install ok installed$'; then
+		if ! grep -q '^install ok installed$' < <(dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null); then
 			missing+=("$pkg")
 		fi
 	done

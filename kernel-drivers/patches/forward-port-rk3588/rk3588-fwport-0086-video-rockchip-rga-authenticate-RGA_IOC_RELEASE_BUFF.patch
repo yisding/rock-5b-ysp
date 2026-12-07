@@ -1,4 +1,4 @@
-From bf9f8c61e9cb06af5060e6756c574b5376ea529b Mon Sep 17 00:00:00 2001
+From ccef0d56d283f7e704185a5315b22a61dfacd2ed Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 1 Aug 2026 21:53:17 -0700
 Subject: [PATCH 086/109] video: rockchip: rga: authenticate

@@ -1,4 +1,4 @@
-From b46abffb23e1e628d8cee94cfd53831658da262e Mon Sep 17 00:00:00 2001
+From 5573e68d644af383037da1e253c1575d2f44586b Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Mon, 16 Mar 2026 21:03:19 +0800
 Subject: [PATCH 026/109] video: rockchip: rga3: fix return value of

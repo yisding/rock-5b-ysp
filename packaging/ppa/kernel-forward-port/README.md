@@ -3,6 +3,58 @@
 This directory owns the source-package path for the co-installable ROCK 5B
 forward-port kernel.
 
+**Uploaded 2026-12-07:**
+`6.18.67+rk3588av1fwport20261207-0ubuntu1~rk1` — the unchanged `0001`–`0109`
+forward-port series, rebased onto longterm Linux 6.18.67 (`18432203ad73e`) as
+local tip `a2aa2f11515c` (the fork's branch still holds the 6.18.65 tip
+`cf2247ae9d59`). All 109 patches replayed with identical `git patch-id
+--stable` diffs, and 6.18.67 changes none of the files the series touches.
+The production-config `W=1` build of `drivers/iommu/` and
+`drivers/video/rockchip/` is warning-free. The kernel is not booted.
+
+The lane moved from Armbian build input `dff8ebe2` to current main
+`bb94f01e`, which carries Armbian's patch rewrite against 6.18.67
+(`442ef291`). Armbian dropped its CAN echo-skb patch itself at `ac838784`, so
+`build-kernel.sh` no longer lists it; the other four core patches stay
+disabled. The move also brings in Armbian's partial revert of the HDMI 2.0
+scrambling patch (`36046de0`), a dw-hdmi-qp attach-encoder fix (`1f300f00`),
+and opt-in RK3588 dual-core VEPU580 overlays (`02d7dfc6`, not loaded by
+default). All 109 patches and every enabled core patch applied, and the
+unapplied-patch gate passed.
+
+The uploaded `debian/changelog` entry's runtime basis wrongly names the
+6.18.65 package as the booted kernel; the board had been running 6.18.66
+since 2026-12-01. The package content is unaffected.
+
+The generated `.dsc` passed `dscverify --nosigcheck` and extracted as Linux
+6.18.67. 79 of the 80 files the series touches are byte-identical to
+`a2aa2f11515c`; `rk3588-base.dtsi` differs only by Armbian's own layer (the
+CAN-FD nodes and the VPU121 compatible override). The packaged config is the
+unchanged tracked file, and the tree has no `*-rewrite` paths. Direct GPG
+verification reports good signatures on the `.dsc`, `.buildinfo`, and source
+`.changes` from `0FDDE6BC55FF095DF2A92BB78F3025C4AA2228E6`. Final
+signed-artifact SHA-256 values are:
+
+- orig: `fe1a8332da86f7f2dca917d0ccec9feb18c4a70c25a1700083199edebea781fe`;
+- Debian tar: `d2fbe00ada02a4a778aa382db4a7a6c18e6483dbb7f97e9962bde91fc46b326e`;
+- `.dsc`: `5b6b9c0b2e82ca37f564a9457ea887a1aa30091487c91a6230db868a8dffc1ef`;
+- `.buildinfo`: `11e12b01c2b461330a5e9037c2cf753412d1d530dc1d0d88e8a9f098b0375d1f`;
+- source `.changes`: `85af5e4a1711e1276427ea5e2dc012b9b6bface96ee0135c571481fdb3a20bfe`.
+
+`dput --check-only` passed, and `dput` transferred all five artifacts in one
+attempt at 19:23 UTC, writing
+`linux-rockchip64-ysp_6.18.67+rk3588av1fwport20261207-0ubuntu1~rk1_source.ppa.upload`
+(SHA-256
+`348f2051cb38a5bde2a8f209698091d8ee2ed3c78d19cfe20942095f896b8781`).
+Launchpad accepted it as source publication
+[`19020366`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+sourcepub/19020366/+listing-archive-extra)
+(created 19:25 UTC, `Pending`), and arm64 build
+[`34086457`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+build/34086457)
+was `Currently building` at commit time. Until it Publishes, 6.18.66 remains
+the install candidate and the booted kernel.
+[W05](../../../status.md#watch-w05) and [W16](../../../status.md#watch-w16)
+own later observations.
+
 **Uploaded 2026-11-30:**
 `6.18.66+rk3588av1fwport20261130-0ubuntu1~rk1` — the `0001`–`0109`
 forward-port tip `ecbd21828135` (local `rk3588-video-6.18`; the fork's branch
@@ -47,8 +99,14 @@ Launchpad accepted it as source publication
 [`18995101`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+sourcepub/18995101/+listing-archive-extra)
 (created 20:06 UTC, `Pending`), and arm64 build
 [`34036733`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+build/34036733)
-was `Needs building` at 20:13 UTC. Until it builds and Publishes, 6.18.65
-remains the install candidate and the booted kernel.
+was `Needs building` at 20:13 UTC. The source Published at 21:18 UTC and
+the build completed `Successfully built` at 22:21 UTC, superseding 6.18.65. The
+board installed the image from the PPA at 07:54 PST on 2026-12-01 and booted
+`6.18.66-ysp-rockchip64` at 08:03 PST. That boot ran six days with no oops,
+`WARNING`, or MPP, RGA or IOMMU fault in the kernel log and shut down cleanly
+(checked 2026-12-07). No conformance run exists for 6.18.66, so `0109`'s
+runtime effect is unmeasured; the "neither is booted" statement above
+describes the upload day.
 [W05](../../../status.md#watch-w05) and [W16](../../../status.md#watch-w16)
 own later observations.
 

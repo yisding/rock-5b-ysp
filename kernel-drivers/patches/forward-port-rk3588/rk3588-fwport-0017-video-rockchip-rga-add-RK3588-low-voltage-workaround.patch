@@ -1,4 +1,4 @@
-From 0b4b2e802941b5fc8a83b8a08dddf130076136d0 Mon Sep 17 00:00:00 2001
+From ea3a20ec639bdd12c3cc7503a8bc5f457728da84 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Thu, 16 Jul 2026 14:49:27 -0700
 Subject: [PATCH 017/109] video: rockchip: rga: add RK3588 low-voltage

@@ -1,4 +1,4 @@
-From 057e20ad1f6bf30bf030b9dd64644c1c8f7d682a Mon Sep 17 00:00:00 2001
+From 11641a5cbd2c3cf78fbe590e44d76aef198c99e5 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 4 Aug 2026 16:17:13 -0700
 Subject: [PATCH 092/109] video: rockchip: rkvdec2: quiesce failed tasks before

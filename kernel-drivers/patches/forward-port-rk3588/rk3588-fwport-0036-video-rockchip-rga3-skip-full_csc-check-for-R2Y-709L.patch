@@ -1,4 +1,4 @@
-From be360b54a3ab78f86f397ac37c36f65c9fdafc6d Mon Sep 17 00:00:00 2001
+From f9931df98bf75ed437cca72e3df1ef43e5a2a7cf Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Mon, 11 May 2026 20:28:29 +0800
 Subject: [PATCH 036/109] video: rockchip: rga3: skip full_csc check for

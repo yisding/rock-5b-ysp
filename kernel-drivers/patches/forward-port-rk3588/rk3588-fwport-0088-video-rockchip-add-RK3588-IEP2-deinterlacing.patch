@@ -1,4 +1,4 @@
-From 6df21521c0de17ee162d92af84c222da904de0d1 Mon Sep 17 00:00:00 2001
+From 3985d147caef9ad20c6a8e430cd09a8e1cb82a43 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 2 Aug 2026 17:17:20 -0700
 Subject: [PATCH 088/109] video: rockchip: add RK3588 IEP2 deinterlacing

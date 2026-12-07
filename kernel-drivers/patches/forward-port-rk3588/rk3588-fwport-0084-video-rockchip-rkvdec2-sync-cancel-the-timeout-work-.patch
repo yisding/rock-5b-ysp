@@ -1,4 +1,4 @@
-From b3effe77db041158505aabcf4f4ca570b98e726f Mon Sep 17 00:00:00 2001
+From 13b25dc0f5f4d0e5de8d89dc9ad9c9b0e37de7ef Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 1 Aug 2026 21:40:12 -0700
 Subject: [PATCH 084/109] video: rockchip: rkvdec2: sync-cancel the timeout

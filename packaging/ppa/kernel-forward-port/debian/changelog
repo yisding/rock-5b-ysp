@@ -1,3 +1,19 @@
+linux-rockchip64-ysp (6.18.67+rk3588av1fwport20261207-0ubuntu1~rk1) resolute; urgency=medium
+
+  * Rebase the package from Linux 6.18.66 to longterm Linux 6.18.67 commit
+    18432203ad73e, selected by Armbian build input bb94f01e from the
+    linux-6.18.y stable branch. All 109 patches replay onto v6.18.67 with
+    identical diffs; 6.18.67 changes none of the files the series touches.
+  * Move the Armbian build input from dff8ebe2 to bb94f01e, which carries
+    Armbian's patch rewrite against 6.18.67. Armbian dropped its CAN
+    echo-skb patch itself, so this lane no longer disables it.
+  * Runtime basis: the 6.18.65 / 0001-0108 package is installed and booted
+    on the ROCK 5B and passes the full standard production conformance set.
+    The 6.18.67 base is production-config W=1 compile verified only; it has
+    not been booted.
+
+ -- Yi Ding <yi.s.ding@gmail.com>  Mon, 07 Dec 2026 12:00:00 -0800
+
 linux-rockchip64-ysp (6.18.66+rk3588av1fwport20261130-0ubuntu1~rk1) resolute; urgency=medium
 
   * Rebase the package from Linux 6.18.65 to longterm Linux 6.18.66 commit

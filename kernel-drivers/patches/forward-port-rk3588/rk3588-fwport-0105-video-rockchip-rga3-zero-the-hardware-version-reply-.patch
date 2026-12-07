@@ -1,4 +1,4 @@
-From ea6a6db7d6a81efb25e6ef2b5a62ec9f9e8f18a6 Mon Sep 17 00:00:00 2001
+From c81c599b234b39924a8a5838d17d571cd731144a Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:58 -0800
 Subject: [PATCH 105/109] video: rockchip: rga3: zero the hardware-version

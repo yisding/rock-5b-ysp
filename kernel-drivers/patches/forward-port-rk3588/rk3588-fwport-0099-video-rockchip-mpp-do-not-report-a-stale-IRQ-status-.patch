@@ -1,4 +1,4 @@
-From 17ebc3e9e22a5dfffac30d302bef505f08071ab1 Mon Sep 17 00:00:00 2001
+From 18787a6f0d7fb4ad11d7797faad849ff8f163899 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:06 -0800
 Subject: [PATCH 099/109] video: rockchip: mpp: do not report a stale IRQ

@@ -1,4 +1,4 @@
-From 4b33006a090c3aea78e7ce780344921ada0d5a34 Mon Sep 17 00:00:00 2001
+From 18bbb9bf97cbfff6d234ca5d68fb474eff830de0 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 25 Jul 2026 00:52:40 -0700
 Subject: [PATCH 075/109] video: rockchip: rkvenc2: reserve a slice fifo slot

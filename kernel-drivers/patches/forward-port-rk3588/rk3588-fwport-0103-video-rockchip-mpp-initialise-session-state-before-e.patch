@@ -1,4 +1,4 @@
-From f0c43515990e1ec42312c347d8948eac03c6edb4 Mon Sep 17 00:00:00 2001
+From 2b11d1ca8dbfa75c33aeaa77afa05d3100668389 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:32 -0800
 Subject: [PATCH 103/109] video: rockchip: mpp: initialise session state before

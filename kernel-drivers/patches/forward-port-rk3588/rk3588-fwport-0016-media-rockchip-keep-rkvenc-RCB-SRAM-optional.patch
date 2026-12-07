@@ -1,4 +1,4 @@
-From 34664c95b8033c81a528a1698a66824feaa849d5 Mon Sep 17 00:00:00 2001
+From 3283ff67524415c4745e2ffc4872c3f699d5b73a Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 5 Jul 2026 19:42:03 -0700
 Subject: [PATCH 016/109] media: rockchip: keep rkvenc RCB SRAM optional

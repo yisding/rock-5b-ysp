@@ -1,4 +1,4 @@
-From ae732c4d7736aff3f848ea34b7a52dbac72d233c Mon Sep 17 00:00:00 2001
+From 6c46acafc278bca8a76b2b2ec307f6c0c3b7ba10 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 18 Jul 2026 05:59:58 -0700
 Subject: [PATCH 041/109] video: rockchip: mpp: clear session->dma after reset

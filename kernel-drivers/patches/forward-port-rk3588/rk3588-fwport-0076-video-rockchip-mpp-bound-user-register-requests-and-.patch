@@ -1,4 +1,4 @@
-From 53c43f68a622431df8334e0ad66e9a34f47efd36 Mon Sep 17 00:00:00 2001
+From f246d7675b106d847fa8a0b6cc067049265cd8fc Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 29 Jul 2026 09:57:26 -0700
 Subject: [PATCH 076/109] video: rockchip: mpp: bound user register requests

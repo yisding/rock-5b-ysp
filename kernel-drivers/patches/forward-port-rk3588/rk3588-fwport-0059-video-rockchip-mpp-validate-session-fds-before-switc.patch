@@ -1,4 +1,4 @@
-From 51b916c348e53a046f428dbe64196a4e922b3f84 Mon Sep 17 00:00:00 2001
+From da31a13f4d8df54b292aac51aea978be5c58f65a Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:11:53 -0700
 Subject: [PATCH 059/109] video: rockchip: mpp: validate session fds before

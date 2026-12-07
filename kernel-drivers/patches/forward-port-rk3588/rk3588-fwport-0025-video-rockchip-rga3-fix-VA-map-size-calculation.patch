@@ -1,4 +1,4 @@
-From ece23f6f9f4d0f8233b90640bea59eab367394b2 Mon Sep 17 00:00:00 2001
+From 8c2b2c75c6a6fa493b298b9f129d629f92edfabb Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Thu, 30 Apr 2026 10:30:46 +0800
 Subject: [PATCH 025/109] video: rockchip: rga3: fix VA map size calculation

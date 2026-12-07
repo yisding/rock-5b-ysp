@@ -1,4 +1,4 @@
-From 79160b7f0ac9494d3a0b6297b98431b2ca960456 Mon Sep 17 00:00:00 2001
+From 3fbab7443633771849233691eb3a4a73f381b2f1 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 20:05:18 -0700
 Subject: [PATCH 069/109] video: rockchip: mpp: reject re-init of an

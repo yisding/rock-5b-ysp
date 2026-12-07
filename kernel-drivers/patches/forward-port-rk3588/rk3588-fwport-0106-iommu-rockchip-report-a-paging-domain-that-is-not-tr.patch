@@ -1,4 +1,4 @@
-From 3a0152d858d0e485ca30b5fabca342b1065e47a3 Mon Sep 17 00:00:00 2001
+From 55b60b423b0d2f2900425c1f77e7eb12caf0c24d Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:10:51 -0800
 Subject: [PATCH 106/109] iommu/rockchip: report a paging domain that is not

@@ -1,4 +1,4 @@
-From c42db339f7504dd91c1d445935eb1764f7e9a721 Mon Sep 17 00:00:00 2001
+From 9dfe4e0838eeec9e45fcd778b63fa08a9569e55d Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 4 Jul 2026 12:19:30 -0700
 Subject: [PATCH 012/109] iommu: rockchip: restore large DMA segment support

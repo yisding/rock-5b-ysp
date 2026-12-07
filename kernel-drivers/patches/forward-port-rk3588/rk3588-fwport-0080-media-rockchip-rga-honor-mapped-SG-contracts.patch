@@ -1,4 +1,4 @@
-From 671a7f4c281381b3ec23cf1be287bf95e080e54a Mon Sep 17 00:00:00 2001
+From e91faf032c12a13e591522d9b6084a89e07cefdb Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 31 Jul 2026 08:17:39 -0700
 Subject: [PATCH 080/109] media: rockchip: rga: honor mapped SG contracts

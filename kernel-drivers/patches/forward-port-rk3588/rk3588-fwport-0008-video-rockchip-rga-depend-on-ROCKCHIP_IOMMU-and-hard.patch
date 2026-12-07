@@ -1,4 +1,4 @@
-From baaa9cb143d51a20ab419fda3a176cfcd1df48db Mon Sep 17 00:00:00 2001
+From a3efd7f81dd90f01f979e17b79a86746d92abfd3 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 3 Jul 2026 19:43:41 -0700
 Subject: [PATCH 008/109] video: rockchip: rga: depend on ROCKCHIP_IOMMU and
