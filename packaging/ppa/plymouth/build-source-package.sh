@@ -9,8 +9,8 @@ WORK="$OUT/work"
 ARTIFACTS="$OUT/artifacts"
 DOWNLOADS="$OUT/downloads/plymouth"
 
-UBUNTU_VERSION="24.004.60+git20250831.4a3c171d-0ubuntu8"
-PPA_VERSION="24.004.60+git20250831.4a3c171d-0ubuntu8.1~rk1"
+UBUNTU_VERSION="24.004.60+git20250831.4a3c171d-0ubuntu8.2"
+PPA_VERSION="24.004.60+git20250831.4a3c171d-0ubuntu8.3~rk1"
 UPSTREAM_VERSION="24.004.60+git20250831.4a3c171d"
 SOURCE="plymouth"
 BASE_URL="https://launchpad.net/ubuntu/+archive/primary/+sourcefiles/$SOURCE/$UBUNTU_VERSION"
@@ -44,8 +44,8 @@ download "$(basename "$DSC")" "$DSC"
     cd "$DOWNLOADS"
     sha256sum --check <<'CHECKSUMS'
 1ebcbc43814c21e6a9a5f2e6508b7cb7d8fe5a85c422040e87d5c426184d6a42  plymouth_24.004.60+git20250831.4a3c171d.orig.tar.xz
-1fd72f180df41b008b114fd4b156e892bef09de0acb4a139be5a680465df209b  plymouth_24.004.60+git20250831.4a3c171d-0ubuntu8.debian.tar.xz
-5f3f5e9b84f838427e924ce01e49399c6e30a545f7ceded2b430b92b451d0b43  plymouth_24.004.60+git20250831.4a3c171d-0ubuntu8.dsc
+1a237280780c459d4b2773b5474dccc419b14bc41e4938d30d802f24da779fa6  plymouth_24.004.60+git20250831.4a3c171d-0ubuntu8.2.debian.tar.xz
+1e40958918ca809c47e5a2ec12fa6de13d114c62b995f8760d5a407e200d44ba  plymouth_24.004.60+git20250831.4a3c171d-0ubuntu8.2.dsc
 CHECKSUMS
 )
 
@@ -67,9 +67,8 @@ mv "$changelog_tmp" "$SOURCE_DIR/debian/changelog"
 dpkg-source --before-build "$SOURCE_DIR"
 
 grep -Fq "plymouth ($PPA_VERSION) resolute" "$SOURCE_DIR/debian/changelog"
-if sed -n '/if (csi_seq_size == 0)/,+1p' \
-        "$SOURCE_DIR/src/libply-splash-core/ply-keyboard.c" |
-        grep -Fq 'continue;'; then
+if grep -Fq 'continue;' < <(sed -n '/if (csi_seq_size == 0)/,+1p' \
+        "$SOURCE_DIR/src/libply-splash-core/ply-keyboard.c"); then
     echo "incomplete-CSI fix was not applied" >&2
     exit 1
 fi

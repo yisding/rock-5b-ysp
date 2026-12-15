@@ -1,7 +1,10 @@
-plymouth (24.004.60+git20250831.4a3c171d-0ubuntu8.1~rk1) resolute; urgency=medium
+plymouth (24.004.60+git20250831.4a3c171d-0ubuntu8.3~rk1) resolute; urgency=medium
 
+  * Rebase the ROCK 5B PPA backport onto Ubuntu's 0ubuntu8.2 (currently in
+    resolute-proposed), which adds the early-reload fix (LP: #2144770) and
+    tiled-display support (LP: #2167376).
   * Backport upstream 45655f12 to stop plymouthd looping forever when a
     terminal read ends in the middle of a CSI control sequence. This prevents
     timing-sensitive boot hangs on systems using a serial console.
 
- -- Yi Ding <yi.s.ding@gmail.com>  Wed, 22 Jul 2026 23:15:23 -0700
+ -- Yi Ding <yi.s.ding@gmail.com>  Tue, 15 Dec 2026 14:00:00 -0800

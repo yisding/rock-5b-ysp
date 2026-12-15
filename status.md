@@ -95,7 +95,7 @@ state observed on its last-checked date.
 | W01 | [Armbian media-patch drift](#watch-w01) | 2026-12-07 | Forward-port lane moved to Armbian main `bb94f01e` (6.18.67 patch rewrite); four core patches disabled, the CAN echo-skb patch gone upstream. All 109 patches applied to 6.18.67. The DT anchors are unaudited. |
 | W02 | [Armbian patcher precedence](#watch-w02) | 2026-08-04 | Core-wins behavior unchanged; rename workaround still required. |
 | W04 | [Ubuntu FFmpeg version](#watch-w04) | 2026-08-04 | Resolute still publishes `7:8.0.1-3ubuntu2`. |
-| W05 | [Launchpad PPA publication](#watch-w05) | 2026-12-15 | Forward-port 6.18.68 / `0001`–`0109` accepted as source `19089753`; build `34168696` needs building. 6.18.67 Published 2026-12-07 and is installed, never booted. |
+| W05 | [Launchpad PPA publication](#watch-w05) | 2026-12-15 | Forward-port 6.18.68 / `0001`–`0109` accepted as source `19089753`; build `34168696` needs building. Plymouth `-0ubuntu8.3~rk1` (on Ubuntu `-0ubuntu8.2`) accepted as source `19089871`. 6.18.67 Published 2026-12-07 and is installed, never booted. |
 | W06 | [Mesa MR stack](#watch-w06) | 2026-08-04 | Four MRs still open; the rebase need moved from !42679 to !42614. |
 | W07 | [`ffmpeg-rockchip-81` tips](#watch-w07) | 2026-08-04 | `main` unchanged, but `ffmpeg-80` and `ffmpeg-81` both moved; their replay evidence is stale. |
 | W10 | [GRD release and recovery branches](#watch-w10) | 2026-08-04 | Release remains `c4ef3c9`; the unshipped forced-IDR recovery branch remains `100da72`. Package/board state routes to W05 and track 7. |
@@ -232,6 +232,15 @@ state observed on its last-checked date.
 - **Why recheck:** Acceptance, build state, and binary publication can change
   after upload without a local repository edit.
 - **Last checked:** 2026-12-15
+- **State 2026-12-15 (Plymouth):** `plymouth`
+  `24.004.60+git20250831.4a3c171d-0ubuntu8.3~rk1` (Ubuntu `-0ubuntu8.2` plus
+  upstream `45655f12`) was signed and uploaded at 21:35 UTC and accepted as
+  source publication
+  [`19089871`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+sourcepub/19089871)
+  (`Pending`); arm64 build
+  [`34263099`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+build/34263099)
+  was `Needs building`. It supersedes `-0ubuntu8.1~rk1`, which Ubuntu's
+  `-0ubuntu8.1` and `-0ubuntu8.2` in `resolute-proposed` already outranked.
 - **State 2026-12-15 (6.18.68):** forward-port
   `6.18.68+rk3588av1fwport20261215-0ubuntu1~rk1` (`0001`–`0109`) was signed and
   uploaded at 20:03 UTC in one attempt and accepted as source publication
@@ -815,6 +824,11 @@ state observed on its last-checked date.
   Stays live until the internal wedge is captured live (the parser fix alone
   did **not** stop it), or Plymouth is disabled for an exclusion boot.
 - **Last checked:** 2026-07-23
+- **Package 2026-12-15:** the PPA backport was re-cut on Ubuntu's
+  `-0ubuntu8.2` (then in `resolute-proposed`) as `-0ubuntu8.3~rk1`, carrying
+  the same CSI fix; uploaded, not installed. This changes the package, not
+  the stall's state: the stall itself was last checked on 2026-07-23. See the
+  [Plymouth package record](./packaging/ppa/plymouth/README.md).
 - **State 2026-07-23:** The stall recurred with the patched `~rk1` Plymouth
   verified in the booted initramfs, so the incomplete-CSI parser loop is not
   the sole cause. `plymouth.enable=0` remains the mitigation and exclusion
