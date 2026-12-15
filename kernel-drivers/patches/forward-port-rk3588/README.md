@@ -39,12 +39,19 @@ were written — resolve any older number through the **renumber map** at the en
 
 ## Source
 
-Exported with `git format-patch v6.18.67..rk3588-video-6.18` from the kernel
+Exported with `git format-patch v6.18.68..rk3588-video-6.18` from the kernel
 worktree at `../rock-5b/kernel/linux-6.18-rkvenc-av1-fwport` (branch
 `rk3588-video-6.18`). This checked-in export is the contiguous `0001`–`0109`
-snapshot ending at `a2aa2f11515c`. That is the local branch tip; the fork's
-`rk3588-video-6.18` branch still points at the 6.18.65 tip `cf2247ae9d59`
-until it is force-updated.
+snapshot ending at `a19115942524`, which is also the fork's
+`rk3588-video-6.18` branch tip.
+
+On 2026-12-15 the branch was rebased from `v6.18.67` onto `v6.18.68`
+(`a3c82e3f4eda`), so every commit ID below changed again. All 109 patches
+replayed with identical diffs (`git patch-id --stable`), and the rows were
+remapped in order. Stable 6.18.68 changes 581 files, none of which the series
+touches. The pre-rebase tip `a2aa2f11515c` is kept as
+`ysp-backup/rk3588-video-6.18-before-6.18.68-20261215`, locally and on the
+`linux-rock5b` fork.
 
 On 2026-12-07 the branch was rebased from `v6.18.66` onto `v6.18.67`
 (`18432203ad73e`), so every commit ID below changed again. All 109 patches
@@ -92,8 +99,8 @@ Vendor RK3588 MPP/RGA driver import + RK3588 device tree.
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0001` | video: rockchip: RK3588 vendor MPP (rkvenc2/rkvdec2) + RGA3/RGA2 drivers | `6877856b28b4` | — |
-| `0002` | arm64: dts: rockchip: rk3588: VEPU580 encoder, rkvdec2 decoder, RGA3 nodes | `3e854096a6dc` | — |
+| `0001` | video: rockchip: RK3588 vendor MPP (rkvenc2/rkvdec2) + RGA3/RGA2 drivers | `2d773fe2f489` | — |
+| `0002` | arm64: dts: rockchip: rk3588: VEPU580 encoder, rkvdec2 decoder, RGA3 nodes | `c6031bf9dea1` | — |
 
 ### 0003–0016 — Mainline forward-port integration
 
@@ -101,20 +108,20 @@ Everything that exists only because the target is mainline 6.18 (IOMMU/DMA provi
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0003` | media: rockchip: mpp: route iommu fault handling through provider hooks | `7945e617fe49` | — |
-| `0004` | media: rockchip: mpp: add mpp_iommu_shared_domain CCU helper | `94960b98e55e` | — |
-| `0005` | iommu: add Verisilicon IOMMU provider and Rockchip provider media hooks | `7629d0184f93` | — |
-| `0006` | video: rockchip: mpp: forward-port MPP core and rkvdec2/rkvenc2 to 6.18 | `fce27ad5d020` | — |
-| `0007` | video: rockchip: mpp: add RKMPP AV1 decoder | `3ce7584a780f` | — |
-| `0008` | video: rockchip: rga: depend on ROCKCHIP_IOMMU and harden version string | `a3efd7f81dd9` | — |
-| `0009` | arm64: dts: rockchip: rk3588: add decoder/AV1 IOMMUs, SRAM and node wiring | `f1d49b0d44f5` | — |
-| `0010` | video: rockchip: mpp: convert rkvenc2 CCU attach to shared-domain helper | `2ef82b9100c2` | — |
-| `0011` | video: rockchip: mpp: harden CCU shared-domain RCB windows and reset paths | `6ad925486302` | — |
-| `0012` | iommu: rockchip: restore large DMA segment support | `9dfe4e0838ee` | `0013` |
-| `0013` | video: rockchip: rga: keep IOVAs below 32-bit wrap guard | `4dc98a4c7a8a` | `0014` |
-| `0014` | media: rockchip: harden IOMMU forward port | `594228d9e069` | `0015` |
-| `0015` | media: rockchip: rga3: map scattered userptr through IOMMU | `3c4568aa2bad` | `0016` |
-| `0016` | media: rockchip: keep rkvenc RCB SRAM optional | `3283ff675244` | `0017` |
+| `0003` | media: rockchip: mpp: route iommu fault handling through provider hooks | `94b144237845` | — |
+| `0004` | media: rockchip: mpp: add mpp_iommu_shared_domain CCU helper | `75cc280ed2f2` | — |
+| `0005` | iommu: add Verisilicon IOMMU provider and Rockchip provider media hooks | `3a663958f1b1` | — |
+| `0006` | video: rockchip: mpp: forward-port MPP core and rkvdec2/rkvenc2 to 6.18 | `2acfd873d335` | — |
+| `0007` | video: rockchip: mpp: add RKMPP AV1 decoder | `bf361d42e273` | — |
+| `0008` | video: rockchip: rga: depend on ROCKCHIP_IOMMU and harden version string | `2dbe90dd20c7` | — |
+| `0009` | arm64: dts: rockchip: rk3588: add decoder/AV1 IOMMUs, SRAM and node wiring | `ab9debc9af1c` | — |
+| `0010` | video: rockchip: mpp: convert rkvenc2 CCU attach to shared-domain helper | `fdbaa166abfc` | — |
+| `0011` | video: rockchip: mpp: harden CCU shared-domain RCB windows and reset paths | `ca005d929a03` | — |
+| `0012` | iommu: rockchip: restore large DMA segment support | `180e6bb31608` | `0013` |
+| `0013` | video: rockchip: rga: keep IOVAs below 32-bit wrap guard | `c68073b306bd` | `0014` |
+| `0014` | media: rockchip: harden IOMMU forward port | `24c857f0555f` | `0015` |
+| `0015` | media: rockchip: rga3: map scattered userptr through IOMMU | `44a12b169936` | `0016` |
+| `0016` | media: rockchip: keep rkvenc RCB SRAM optional | `30a2058f5949` | `0017` |
 
 ### 0017–0036 — Vendor develop-5.10 RGA reconciliation
 
@@ -122,26 +129,26 @@ Rockchip-authored RGA fixes cherry-picked from develop-5.10 (batching, request l
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0017` | video: rockchip: rga: add RK3588 low-voltage workarounds | `ea3a20ec639b` | `0018` |
-| `0018` | video: rockchip: rga3: support hardware batching | `b9f8691d2923` | `0019` |
-| `0019` | video: rockchip: rga3: fix RGA2/RGA3 slave_mode execution failure after master_mode | `141b77907c6b` | `0020` |
-| `0020` | video: rockchip: rga3: fix request leak when multi-task submit failed | `9effc705299d` | `0021` |
-| `0021` | video: rockchip: rga3: fix request submit failed when acquire_fence is already signaled | `83b4e3e5b612` | `0022` |
-| `0022` | video: rockchip: rga3: fix page fault caused by IOMMU prefetch | `178f4e4aae17` | `0023` |
-| `0023` | video: rockchip: rga3: add shadow_page for cache-line unaligned VA | `31b8c2cbe2fa` | `0024` |
-| `0024` | video: rockchip: rga3: fix cache-line unaligned VA access fault | `d981976d829f` | `0025` |
-| `0025` | video: rockchip: rga3: fix VA map size calculation | `8c2b2c75c6a6` | `0026` |
-| `0026` | video: rockchip: rga3: fix return value of rga_mm_lookup_iova() on error | `5573e68d644a` | `0027` |
-| `0027` | video: rockchip: rga3: fix bi-linear scale-down coefficient check | `83c6ee78a67d` | `0028` |
-| `0028` | video: rockchip: rga3: mpi_commit: add protection when scale-up | `23f88d844a8e` | `0029` |
-| `0029` | video: rockchip: rga3: enable config_intr and support parse error status | `e0ba9e59cd04` | `0030` |
-| `0030` | video: rockchip: rga3: fix incorrect check in update_LUT mode | `cb86db877a70` | `0031` |
-| `0031` | video: rockchip: rga3: keep hardware tables file-local | `c22c338c98a1` | `0032` |
-| `0032` | video: rockchip: rga3: clear tile4x4 chroma bases | `ff69044db5a3` | `0033` |
-| `0033` | video: rockchip: rga3: mpi_commit: restore output_params in rotate 90/270 | `eeee1f525b27` | `0034` |
-| `0034` | video: rockchip: rga3: mpi_commit: fix operator typo (| to ||) in rotate_mode check | `c4f85c6b6dd3` | `0035` |
-| `0035` | video: rockchip: rga3: fix R2Y CSC mode bit shift definition | `996965266405` | `0036` |
-| `0036` | video: rockchip: rga3: skip full_csc check for R2Y-709L | `f9931df98bf7` | `0037` |
+| `0017` | video: rockchip: rga: add RK3588 low-voltage workarounds | `744403967d9a` | `0018` |
+| `0018` | video: rockchip: rga3: support hardware batching | `6d253938a4c9` | `0019` |
+| `0019` | video: rockchip: rga3: fix RGA2/RGA3 slave_mode execution failure after master_mode | `b7c4c995f996` | `0020` |
+| `0020` | video: rockchip: rga3: fix request leak when multi-task submit failed | `efaac5689a6e` | `0021` |
+| `0021` | video: rockchip: rga3: fix request submit failed when acquire_fence is already signaled | `0591511cf813` | `0022` |
+| `0022` | video: rockchip: rga3: fix page fault caused by IOMMU prefetch | `46c8ee26ee27` | `0023` |
+| `0023` | video: rockchip: rga3: add shadow_page for cache-line unaligned VA | `2f2705f4bfc1` | `0024` |
+| `0024` | video: rockchip: rga3: fix cache-line unaligned VA access fault | `16fd8adc7056` | `0025` |
+| `0025` | video: rockchip: rga3: fix VA map size calculation | `ebc2c9e2f14e` | `0026` |
+| `0026` | video: rockchip: rga3: fix return value of rga_mm_lookup_iova() on error | `fdf464a193b1` | `0027` |
+| `0027` | video: rockchip: rga3: fix bi-linear scale-down coefficient check | `4f945bcaac87` | `0028` |
+| `0028` | video: rockchip: rga3: mpi_commit: add protection when scale-up | `fe15767e6c39` | `0029` |
+| `0029` | video: rockchip: rga3: enable config_intr and support parse error status | `f37434e409e0` | `0030` |
+| `0030` | video: rockchip: rga3: fix incorrect check in update_LUT mode | `f528cde1e9e8` | `0031` |
+| `0031` | video: rockchip: rga3: keep hardware tables file-local | `4794d6fd4446` | `0032` |
+| `0032` | video: rockchip: rga3: clear tile4x4 chroma bases | `1df4a07d91a7` | `0033` |
+| `0033` | video: rockchip: rga3: mpi_commit: restore output_params in rotate 90/270 | `dc852c3f4f37` | `0034` |
+| `0034` | video: rockchip: rga3: mpi_commit: fix operator typo (| to ||) in rotate_mode check | `f6ae437859fd` | `0035` |
+| `0035` | video: rockchip: rga3: fix R2Y CSC mode bit shift definition | `36be86b7855b` | `0036` |
+| `0036` | video: rockchip: rga3: skip full_csc check for R2Y-709L | `02f6d99f0eeb` | `0037` |
 
 ### 0037–0057 — Locally-found fixes on the validated tip
 
@@ -152,27 +159,27 @@ regressions; current `0072`/`0074` restore the BSP byte-stride ABI.
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0037` | video: rockchip: mpp: rkvenc2: Fix multi slice err hang issue | `a8051ed024de` | `0038` |
-| `0038` | video: rockchip: rga3: validate physical import pages | `59c393c7af40` | `0039` |
-| `0039` | video: rockchip: rga3: release session buffers by reference on close | `77adaddafea2` | `0040` |
-| `0040` | video: rockchip: mpp: unlink sessions before private teardown | `d3424ee9c9ea` | `0041` |
-| `0041` | video: rockchip: mpp: clear session->dma after reset destroy | `6c46acafc278` | `0042` |
-| `0042` | video: rockchip: rkvenc2: sample abort flag before task is freed | `352bec806a8d` | `0043` |
-| `0043` | video: rockchip: rga3: accept legacy RGA2_GET_RESULT ioctl | `a70e56d42735` | `0044` |
-| `0044` | video: rockchip: rga3: validate staged request tasks | `9e9e2a9cdd90` | `0045` |
-| `0045` | video: rockchip: rga3: accept legacy virtual addresses in task check | `b8549282f0a8` | `0046` |
-| `0046` | video: rockchip: rga3: report under-4G memory exclusion distinctly | `aa3c56dd569b` | `0047` |
-| `0047` | video: rockchip: rga3: program byte-literal strides for 10-bit rasters | `7173eeedbdfc` | `0048` |
-| `0048` | video: rockchip: rga3: derive 10-bit plane offsets byte-literally | `1176b9ba9b89` | `0049` |
-| `0049` | video: rockchip: rga3: own RGA2 page tables through the DMA API | `80804fa114ee` | `0050` |
-| `0050` | video: rockchip: rga3: serve over-4G memory on RGA2 via DMA-API mapping | `f6033f5329bc` | `0051` |
-| `0051` | video: rockchip: rga3: drop the request initial reference exactly once | `221b8d764e7c` | `0052` |
-| `0052` | video: rockchip: mpp: don't oops when a task's session has no device | `5f2311cc1240` | `0053` |
-| `0053` | video: rockchip: mpp: guard the wait-result path against a device-less session | `d4127aca6cce` | `0054` |
-| `0054` | video: rockchip: mpp: bounds-check register-translation imports | `ec41ecbfd409` | `0055` |
-| `0055` | video: rockchip: mpp: unmap RCB IOVA before freeing its pages | `abe117ea3939` | `0056` |
-| `0056` | rga: 0057 — job holds a session reference across its lifetime | `6dc5e71ffb43` | `0057` |
-| `0057` | mpp: 0058 — reject RELEASE_FD on a session with no DMA (client-less NULL deref) | `6283be1c5719` | `0058` |
+| `0037` | video: rockchip: mpp: rkvenc2: Fix multi slice err hang issue | `b4b6f6818995` | `0038` |
+| `0038` | video: rockchip: rga3: validate physical import pages | `0a0ac8652cc4` | `0039` |
+| `0039` | video: rockchip: rga3: release session buffers by reference on close | `2e1540c3399b` | `0040` |
+| `0040` | video: rockchip: mpp: unlink sessions before private teardown | `db722d5b5d62` | `0041` |
+| `0041` | video: rockchip: mpp: clear session->dma after reset destroy | `f166478953c4` | `0042` |
+| `0042` | video: rockchip: rkvenc2: sample abort flag before task is freed | `204084cd63ed` | `0043` |
+| `0043` | video: rockchip: rga3: accept legacy RGA2_GET_RESULT ioctl | `165cf5f50077` | `0044` |
+| `0044` | video: rockchip: rga3: validate staged request tasks | `7ad222920c4a` | `0045` |
+| `0045` | video: rockchip: rga3: accept legacy virtual addresses in task check | `ec4b016aa597` | `0046` |
+| `0046` | video: rockchip: rga3: report under-4G memory exclusion distinctly | `4adc95ea3f8f` | `0047` |
+| `0047` | video: rockchip: rga3: program byte-literal strides for 10-bit rasters | `0fb47f6efd3e` | `0048` |
+| `0048` | video: rockchip: rga3: derive 10-bit plane offsets byte-literally | `4334bcfe0c34` | `0049` |
+| `0049` | video: rockchip: rga3: own RGA2 page tables through the DMA API | `545521d07d07` | `0050` |
+| `0050` | video: rockchip: rga3: serve over-4G memory on RGA2 via DMA-API mapping | `deb06dbc99af` | `0051` |
+| `0051` | video: rockchip: rga3: drop the request initial reference exactly once | `c1da26fb2732` | `0052` |
+| `0052` | video: rockchip: mpp: don't oops when a task's session has no device | `167d704d64b2` | `0053` |
+| `0053` | video: rockchip: mpp: guard the wait-result path against a device-less session | `7b0925af3fe4` | `0054` |
+| `0054` | video: rockchip: mpp: bounds-check register-translation imports | `191989c2cd23` | `0055` |
+| `0055` | video: rockchip: mpp: unmap RCB IOVA before freeing its pages | `0a5937fc4011` | `0056` |
+| `0056` | rga: 0057 — job holds a session reference across its lifetime | `bb37fc1761b0` | `0057` |
+| `0057` | mpp: 0058 — reject RELEASE_FD on a session with no DMA (client-less NULL deref) | `14e22cc6792b` | `0058` |
 
 ### 0058–0068 — BSP-audit HIGH port
 
@@ -180,17 +187,17 @@ Every HIGH finding of the BSP audit still present on the 0057 tip; backport cand
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0058` | video: rockchip: mpp: handle task message allocation failure | `91a8d28cc93b` | `0059` |
-| `0059` | video: rockchip: mpp: validate session fds before switching | `da31a13f4d8d` | `0060` |
-| `0060` | video: rockchip: rkvdec2: bound RCB register indexes | `b2ccb8a163c0` | `0061` |
-| `0061` | video: rockchip: rkvdec2-link: test per-core disable flag | `bbbe35ab33f9` | `0062` |
-| `0062` | video: rockchip: rkvenc2: bound class request arrays | `a11bbe3d90c7` | `0063` |
-| `0063` | video: rockchip: rga: balance acquire-fence references | `2e1ff0869c9d` | `0064` |
-| `0064` | video: rockchip: rga: clean shutdown jobs outside irq lock | `46ce003f647b` | `0065` |
-| `0065` | video: rockchip: rga: reject missing multi-plane handles | `6e055584bedb` | `0066` |
-| `0066` | video: rockchip: rga: balance get-buffer error paths | `3b160528d4cd` | `0067` |
-| `0067` | video: rockchip: rga: unwind partial handle acquisition | `cdbbd92242d4` | `0068` |
-| `0068` | video: rockchip: rga: require feature superset | `53b1c5c6eed7` | `0069` |
+| `0058` | video: rockchip: mpp: handle task message allocation failure | `b4d0fbee7e82` | `0059` |
+| `0059` | video: rockchip: mpp: validate session fds before switching | `3c30c775f0c1` | `0060` |
+| `0060` | video: rockchip: rkvdec2: bound RCB register indexes | `390bb01a6c68` | `0061` |
+| `0061` | video: rockchip: rkvdec2-link: test per-core disable flag | `d6cf261bccde` | `0062` |
+| `0062` | video: rockchip: rkvenc2: bound class request arrays | `b1e597f0dd6f` | `0063` |
+| `0063` | video: rockchip: rga: balance acquire-fence references | `f2b6e91f07c7` | `0064` |
+| `0064` | video: rockchip: rga: clean shutdown jobs outside irq lock | `d13b95672ca8` | `0065` |
+| `0065` | video: rockchip: rga: reject missing multi-plane handles | `3d698e21709c` | `0066` |
+| `0066` | video: rockchip: rga: balance get-buffer error paths | `74861f530a25` | `0067` |
+| `0067` | video: rockchip: rga: unwind partial handle acquisition | `a3b4c1d17961` | `0068` |
+| `0068` | video: rockchip: rga: require feature superset | `8a388ec1b8ef` | `0069` |
 
 ### 0069 — Full-exercise follow-up
 
@@ -198,7 +205,7 @@ MPP INIT_CLIENT_TYPE double-init UAF (-EBUSY re-init guard), found by fuzzing th
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0069` | video: rockchip: mpp: reject re-init of an already-bound session | `3fbab7443633` | `0070` |
+| `0069` | video: rockchip: mpp: reject re-init of an already-bound session | `5016526f2794` | `0070` |
 
 ### 0070–0071 — Forward-port regression / robustness
 
@@ -206,8 +213,8 @@ Our own port's issues found by the root-gate ladder: the mm_session debugfs UAF 
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0070` | video: rockchip: rga: don't drop mm->lock during session-release teardown | `b90846cb074a` | `0071` |
-| `0071` | video: rockchip: rga3: reject 16-misaligned IOMMU window base | `035c41a66865` | `0072` |
+| `0070` | video: rockchip: rga: don't drop mm->lock during session-release teardown | `ed2f61ed71df` | `0071` |
+| `0071` | video: rockchip: rga3: reject 16-misaligned IOMMU window base | `405671d632b0` | `0072` |
 
 ### 0072–0073 — 10-bit stride convention / RGA2 page-table hardening (2026-07-24)
 
@@ -223,8 +230,8 @@ owns the dated validation and decision boundary.
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0072` | video: rockchip: rga3: honor the legacy byte-stride ABI for 10-bit rasters | `f60ffde6f1b0` | — |
-| `0073` | video: rockchip: rga: reject above-4G RGA2 MMU page-table entries | `9adc735d199a` | — |
+| `0072` | video: rockchip: rga3: honor the legacy byte-stride ABI for 10-bit rasters | `858abf6b7f09` | — |
+| `0073` | video: rockchip: rga: reject above-4G RGA2 MMU page-table entries | `cdf5c053e020` | — |
 
 ### 0074 — 10-bit UV plane offset, the site `0072` missed (2026-07-24)
 
@@ -244,7 +251,7 @@ owns the dated hardware evidence.
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0074` | video: rockchip: rga: derive 10-bit UV plane offsets byte-literally | `0c49eec6feea` | — |
+| `0074` | video: rockchip: rga: derive 10-bit UV plane offsets byte-literally | `d8f98e558a71` | — |
 
 ### 0075 — RKVENC2 slice-FIFO terminal record (2026-07-25)
 
@@ -265,7 +272,7 @@ checkpatch-clean; **the split_arg=4 hardware gate is still owed**
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0075` | video: rockchip: rkvenc2: reserve a slice fifo slot for the terminal record | `18bbb9bf97cb` | — |
+| `0075` | video: rockchip: rkvenc2: reserve a slice fifo slot for the terminal record | `d76127cabbab` | — |
 
 ### 0076–0079 — WARN/oops audit sweep (2026-07-29)
 
@@ -294,10 +301,10 @@ Full defect inventory, bounded validation, and gate disposition are in the
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0076` | video: rockchip: mpp: bound user register requests and translations | `f246d7675b10` | — |
-| `0077` | video: rockchip: mpp: fix IOMMU cookie typing and buffer-release ordering | `00b44bac1860` | — |
-| `0078` | video: rockchip: rkvenc2/rkvdec2-link: fix window wrap, atomic clocks, WARN | `aafd0ea27ef5` | — |
-| `0079` | video: rockchip: rga: fix job/buffer lifetime, locking and import validation | `47cf8600d0ee` | — |
+| `0076` | video: rockchip: mpp: bound user register requests and translations | `b28c4850405f` | — |
+| `0077` | video: rockchip: mpp: fix IOMMU cookie typing and buffer-release ordering | `d1d5085f1c78` | — |
+| `0078` | video: rockchip: rkvenc2/rkvdec2-link: fix window wrap, atomic clocks, WARN | `145c4a9517b4` | — |
+| `0079` | video: rockchip: rga: fix job/buffer lifetime, locking and import validation | `0b05d66ad0e9` | — |
 
 ### 0080 — RGA mapped-SG contract repair (2026-07-31)
 
@@ -311,7 +318,7 @@ evidence boundary.
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0080` | media: rockchip: rga: honor mapped SG contracts | `e91faf032c12` | — |
+| `0080` | media: rockchip: rga: honor mapped SG contracts | `78499f6fa9c5` | — |
 
 ### 0081–0087 — ioctl/lifetime audit round 2 and review repairs (2026-08-01)
 
@@ -330,13 +337,13 @@ owns the dated validation boundary and missing discriminators.
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0081` | video: rockchip: mpp: fix session-switch lifetime, index refetch and msgs leak | `9ffae6d01514` | — |
-| `0082` | video: rockchip: mpp: make MPP_CMD_RELEASE_FD give back only what it took | `6cc49f7c1a96` | — |
-| `0083` | video: rockchip: rkvenc2: don't write through an unallocated class buffer | `7dfc4bb0cc23` | — |
-| `0084` | video: rockchip: rkvdec2: sync-cancel the timeout work and clear cur_task | `13b25dc0f5f4` | — |
-| `0085` | video: rockchip: rga: authenticate the ioctl boundary and own imports properly | `d8b7d8e328e4` | — |
-| `0086` | video: rockchip: rga: authenticate RGA_IOC_RELEASE_BUFFER | `ccef0d56d283` | — |
-| `0087` | video: rockchip: fix defects found reviewing the previous five commits | `bdb86e1e6cc9` | — |
+| `0081` | video: rockchip: mpp: fix session-switch lifetime, index refetch and msgs leak | `4ea42fd67c7d` | — |
+| `0082` | video: rockchip: mpp: make MPP_CMD_RELEASE_FD give back only what it took | `ed991a587611` | — |
+| `0083` | video: rockchip: rkvenc2: don't write through an unallocated class buffer | `8ff04fd15f18` | — |
+| `0084` | video: rockchip: rkvdec2: sync-cancel the timeout work and clear cur_task | `b9f4ed6b001e` | — |
+| `0085` | video: rockchip: rga: authenticate the ioctl boundary and own imports properly | `8fc2c391bc3e` | — |
+| `0086` | video: rockchip: rga: authenticate RGA_IOC_RELEASE_BUFFER | `7cdb9bad1a11` | — |
+| `0087` | video: rockchip: fix defects found reviewing the previous five commits | `a25ad3757ed7` | — |
 
 ### 0088–0089 — RK3588 IEP2 import and safety review (2026-08-02)
 
@@ -354,8 +361,8 @@ See the
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0088` | video: rockchip: add RK3588 IEP2 deinterlacing | `3985d147caef` | — |
-| `0089` | video: rockchip: harden IEP2 lifetimes and DMA bounds | `48548b8ec426` | — |
+| `0088` | video: rockchip: add RK3588 IEP2 deinterlacing | `4ad9be2cb1cc` | — |
+| `0089` | video: rockchip: harden IEP2 lifetimes and DMA bounds | `6c7a16d8f3ac` | — |
 
 ### 0090–0092 — RGA lifetime and decoder recovery safety (2026-08-04)
 
@@ -374,9 +381,9 @@ See also the earlier
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0090` | video: rockchip: rga: snapshot job task lists | `a5a4c0b9680e` | — |
-| `0091` | iommu: rockchip: quiesce MPP fault callbacks on clear | `65986e4a5720` | — |
-| `0092` | video: rockchip: rkvdec2: quiesce failed tasks before retire | `11641a5cbd2c` | — |
+| `0090` | video: rockchip: rga: snapshot job task lists | `bb2133700a89` | — |
+| `0091` | iommu: rockchip: quiesce MPP fault callbacks on clear | `9d9ac7d3a929` | — |
+| `0092` | video: rockchip: rkvdec2: quiesce failed tasks before retire | `6deab6c30930` | — |
 
 ### 0093 — RGA2 USERPTR SWIOTLB segment sizing (2026-08-08)
 
@@ -394,7 +401,7 @@ owns the original result and correction route.
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0093` | video: rockchip: rga3: cap RGA2 USERPTR SG segments | `fa7bf53cb4ba` | — |
+| `0093` | video: rockchip: rga3: cap RGA2 USERPTR SG segments | `4915bfdf568a` | — |
 
 ### 0094 — RGA2 high DMA-BUF staging (2026-08-08)
 
@@ -413,7 +420,7 @@ owns the design boundary and hardware gate.
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0094` | video: rockchip: rga3: stage incompatible RGA2 DMA-BUFs | `ad1cbebc1cf1` | — |
+| `0094` | video: rockchip: rga3: stage incompatible RGA2 DMA-BUFs | `f625423c0516` | — |
 
 ### 0095 — RGA ownership and high DMA-BUF alias closure (2026-08-08)
 
@@ -431,7 +438,7 @@ owns the complete boundary and verification gate.
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0095` | video: rockchip: rga3: harden request and DMA-BUF ownership | `c1e530b3df26` | — |
+| `0095` | video: rockchip: rga3: harden request and DMA-BUF ownership | `206615deac80` | — |
 
 ### 0096 — MPP session and provider fault ownership (2026-08-08)
 
@@ -447,7 +454,7 @@ remain pending.
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0096` | video: rockchip: mpp: serialize task and fault ownership | `f1de9c9d9b30` | — |
+| `0096` | video: rockchip: mpp: serialize task and fault ownership | `00dd0a9f62be` | — |
 
 ### 0097 — RGA2 high contiguous USERPTR admission (2026-08-11)
 
@@ -472,7 +479,7 @@ owns the measured `0096` failure, root cause, and verification gate.
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0097` | video: rockchip: rga3: remap contiguous high USERPTRs | `44e3e153d7cd` | — |
+| `0097` | video: rockchip: rga3: remap contiguous high USERPTRs | `8cfe9290679e` | — |
 
 ### 0098–0107 — Full driver review on Linux 6.18.64 (2026-11-22)
 
@@ -488,16 +495,16 @@ changed.
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0098` | video: rockchip: mpp: parse 32-bit requests with the real record size | `187018e07ffa` | — |
-| `0099` | video: rockchip: mpp: do not report a stale IRQ status for a timed-out task | `18787a6f0d7f` | — |
-| `0100` | video: rockchip: mpp: release a failed task's core and keep draining | `183e7efa5d41` | — |
-| `0101` | video: rockchip: mpp: suppress sysfs unbind for rkvdec2, rkvenc2 and av1dec | `cbc46880d9f8` | — |
-| `0102` | video: rockchip: rkvenc2: free class buffers when the task format is missing | `ca3210caef6f` | — |
-| `0103` | video: rockchip: mpp: initialise session state before exposing the node | `2b11d1ca8dbf` | — |
-| `0104` | video: rockchip: rga3: reject palette modes RGA2 cannot encode | `67aae463a397` | — |
-| `0105` | video: rockchip: rga3: zero the hardware-version reply before copying it out | `c81c599b234b` | — |
-| `0106` | iommu/rockchip: report a paging domain that is not translating | `55b60b423b0d` | — |
-| `0107` | video: rockchip: mpp: refuse tasks while the MMU is not translating | `34ef7b87238c` | — |
+| `0098` | video: rockchip: mpp: parse 32-bit requests with the real record size | `55957869085b` | — |
+| `0099` | video: rockchip: mpp: do not report a stale IRQ status for a timed-out task | `5ed8b78d2c35` | — |
+| `0100` | video: rockchip: mpp: release a failed task's core and keep draining | `4a5b5a516171` | — |
+| `0101` | video: rockchip: mpp: suppress sysfs unbind for rkvdec2, rkvenc2 and av1dec | `7ef71ef4a8b4` | — |
+| `0102` | video: rockchip: rkvenc2: free class buffers when the task format is missing | `2e6cb61bf889` | — |
+| `0103` | video: rockchip: mpp: initialise session state before exposing the node | `6479bf88da08` | — |
+| `0104` | video: rockchip: rga3: reject palette modes RGA2 cannot encode | `e3684ec51af8` | — |
+| `0105` | video: rockchip: rga3: zero the hardware-version reply before copying it out | `0a28d2f76a22` | — |
+| `0106` | iommu/rockchip: report a paging domain that is not translating | `66028e32263e` | — |
+| `0107` | video: rockchip: mpp: refuse tasks while the MMU is not translating | `305577355b3f` | — |
 
 ### 0108 — Encoder source-frame cache sync (2026-11-28)
 
@@ -509,7 +516,7 @@ Runtime-verified on the booted 6.18.65 package (2026-11-30).
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0108` | video: rockchip: rkvenc2: sync the source frame before each encode | `239e4fcce4fb` | — |
+| `0108` | video: rockchip: rkvenc2: sync the source frame before each encode | `9330cc8f7857` | — |
 
 ### 0109 — RGA error-log rate limit (2026-11-30)
 
@@ -521,7 +528,7 @@ Strict-checkpatch and production-config `W=1` compile verified; not booted.
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|
-| `0109` | video: rockchip: rga3: rate-limit the error messages | `a2aa2f11515c` | — |
+| `0109` | video: rockchip: rga3: rate-limit the error messages | `a19115942524` | — |
 
 ## Renumber map (2026-07-23)
 

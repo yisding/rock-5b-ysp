@@ -93,10 +93,10 @@ interval with the fix gives zero fatal lines.
 
 ## Boundary
 
-- Which check rejects rotation is not yet identified. The RGA driver has over
-  two hundred `-EOPNOTSUPP` sites. The next step is one rotate demo with the
-  driver's debug trace enabled, then the matching check in
-  `drivers/video/rockchip/rga-rewrite/rga_rewrite.c`.
+- Identified on 2026-12-15: the request-validation gate refused the clip
+  window librga always sends. It is fixed in source and KVM-guest KUnit only;
+  see the [clip-gate finding](2026-12-15-rewrite-rga-clip-gate-rejected-librga-rotate-and-fill.md).
+  These failures stand until a kernel carrying the fix is rerun on the board.
 - One run per suite. The decode PSNR result supports, but does not prove, the
   dispatch serialization fix.
 - Default set only. `rkmppenc`, `ioctl-fuzz-kasan`, `iommu-stress` and

@@ -1,4 +1,4 @@
-From 83b4e3e5b612689f0f76a197c1921962faaf39cf Mon Sep 17 00:00:00 2001
+From 0591511cf81350c1759fe98238ecbe43de7468e4 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Fri, 20 Mar 2026 16:04:46 +0800
 Subject: [PATCH 021/109] video: rockchip: rga3: fix request submit failed when

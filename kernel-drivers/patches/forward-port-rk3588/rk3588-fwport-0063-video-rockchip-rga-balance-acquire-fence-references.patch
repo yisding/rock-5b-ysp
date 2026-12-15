@@ -1,4 +1,4 @@
-From 2e1ff0869c9d85e28a05d6e4d179e4dfdf4ce901 Mon Sep 17 00:00:00 2001
+From f2b6e91f07c75831df1001299e78c78d209d2a8f Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:13:16 -0700
 Subject: [PATCH 063/109] video: rockchip: rga: balance acquire-fence

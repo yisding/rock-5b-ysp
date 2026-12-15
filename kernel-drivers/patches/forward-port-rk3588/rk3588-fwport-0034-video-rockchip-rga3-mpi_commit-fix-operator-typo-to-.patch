@@ -1,4 +1,4 @@
-From c4f85c6b6dd35bc1140bf9ac675bc0f50eaa561b Mon Sep 17 00:00:00 2001
+From f6ae437859fd28be824242e4d3c5fc37ba502d82 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Fri, 17 Apr 2026 18:23:01 +0800
 Subject: [PATCH 034/109] video: rockchip: rga3: mpi_commit: fix operator typo

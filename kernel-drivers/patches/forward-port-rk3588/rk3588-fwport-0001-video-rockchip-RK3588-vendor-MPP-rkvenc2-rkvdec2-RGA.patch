@@ -1,4 +1,4 @@
-From 6877856b28b4e75e7d317dd8222793d8744159ef Mon Sep 17 00:00:00 2001
+From 2d773fe2f489705bfbeb8c79d341db9a66a181f3 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 28 Jun 2026 08:34:01 -0700
 Subject: [PATCH 001/109] video: rockchip: RK3588 vendor MPP (rkvenc2/rkvdec2)

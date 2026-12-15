@@ -1,4 +1,4 @@
-From 035c41a66865c6c1f4ce53c81e6db527570c90df Mon Sep 17 00:00:00 2001
+From 405671d632b072b64ee3d9656d3bb4ceea0d25a6 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Thu, 23 Jul 2026 06:57:49 -0700
 Subject: [PATCH 071/109] video: rockchip: rga3: reject 16-misaligned IOMMU

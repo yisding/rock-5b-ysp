@@ -1,4 +1,4 @@
-From 91a8d28cc93b6d58b37e6f600f7476cd4ac58026 Mon Sep 17 00:00:00 2001
+From b4d0fbee7e82900c891e285f18f94837e69b61a7 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:11:21 -0700
 Subject: [PATCH 058/109] video: rockchip: mpp: handle task message allocation

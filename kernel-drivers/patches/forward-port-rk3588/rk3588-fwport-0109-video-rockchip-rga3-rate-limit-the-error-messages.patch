@@ -1,4 +1,4 @@
-From a2aa2f11515c3cf3fbb328928745e8a99b8678d8 Mon Sep 17 00:00:00 2001
+From a1911594252407016117a1baeb51da43863f74ff Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Mon, 30 Nov 2026 11:00:36 -0800
 Subject: [PATCH 109/109] video: rockchip: rga3: rate-limit the error messages

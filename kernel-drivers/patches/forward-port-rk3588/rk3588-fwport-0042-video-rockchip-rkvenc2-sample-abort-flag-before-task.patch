@@ -1,4 +1,4 @@
-From 352bec806a8d4ffac903aec75f5d00636d04de14 Mon Sep 17 00:00:00 2001
+From 204084cd63ed08906c3b5dd293afb91a609198da Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 18 Jul 2026 09:42:03 -0700
 Subject: [PATCH 042/109] video: rockchip: rkvenc2: sample abort flag before

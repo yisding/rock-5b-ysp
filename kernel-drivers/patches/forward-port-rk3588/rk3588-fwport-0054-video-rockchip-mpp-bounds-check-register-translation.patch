@@ -1,4 +1,4 @@
-From ec41ecbfd409a82fef5a8153123d5b3c2d345517 Mon Sep 17 00:00:00 2001
+From 191989c2cd2358c3fe720287de97ed615c5092c3 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 18:04:33 -0700
 Subject: [PATCH 054/109] video: rockchip: mpp: bounds-check

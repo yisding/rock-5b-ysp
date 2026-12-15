@@ -1,4 +1,4 @@
-From d8b7d8e328e4ada3a0f370f12b5044ddc7e6c3db Mon Sep 17 00:00:00 2001
+From 8fc2c391bc3e4017b4d04de56a50ce28c7998f03 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 1 Aug 2026 21:40:15 -0700
 Subject: [PATCH 085/109] video: rockchip: rga: authenticate the ioctl boundary

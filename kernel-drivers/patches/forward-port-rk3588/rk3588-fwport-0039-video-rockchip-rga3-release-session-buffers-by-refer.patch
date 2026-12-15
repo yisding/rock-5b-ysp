@@ -1,4 +1,4 @@
-From 77adaddafea2ac948881bc6faa7ab3c6ade03575 Mon Sep 17 00:00:00 2001
+From 2e1540c3399b119e76191662a02f59710c823948 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 17 Jul 2026 12:16:44 -0700
 Subject: [PATCH 039/109] video: rockchip: rga3: release session buffers by

@@ -1,4 +1,4 @@
-From 5f2311cc12408203707895b42b268bbba20eff6b Mon Sep 17 00:00:00 2001
+From 167d704d64b2b677518095224a5b99906e16aa38 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 17:21:00 -0700
 Subject: [PATCH 052/109] video: rockchip: mpp: don't oops when a task's

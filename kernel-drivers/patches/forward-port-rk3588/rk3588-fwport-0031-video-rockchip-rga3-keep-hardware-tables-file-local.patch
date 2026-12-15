@@ -1,4 +1,4 @@
-From c22c338c98a1330303a1657724adbe4b5dd92adf Mon Sep 17 00:00:00 2001
+From 4794d6fd4446ab05abc0c6966ad0d93a3926fa9d Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Thu, 16 Jul 2026 15:18:50 -0700
 Subject: [PATCH 031/109] video: rockchip: rga3: keep hardware tables

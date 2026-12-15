@@ -1,4 +1,4 @@
-From d4127aca6cce29011df30c892ccddba0ddea8794 Mon Sep 17 00:00:00 2001
+From 7b0925af3fe4b794dec5ac3eeb8958533aa7b356 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 17:27:13 -0700
 Subject: [PATCH 053/109] video: rockchip: mpp: guard the wait-result path

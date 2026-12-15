@@ -57,6 +57,22 @@ The other boot noise comes from outside the rewrite drivers:
 `rockchip-drm` finding no CRTC at that point, and `rtc-hym8563` unable to read
 the clock.
 
+### Lockdep fired later, outside the rewrite drivers
+
+At 52,695 s of uptime (about 10:32 PST on 2026-12-15, long after the
+[conformance run](2026-12-14-rewrite-6-18-kasan-first-conformance-run.md)
+ended) lockdep printed a possible circular locking dependency, so
+`debug_locks` is 0 for the rest of this boot. Every frame in the captured
+part is outside the rewrite drivers. The new edge, `#0`, takes the clock
+framework's `prepare_lock` from the cpufreq `ondemand` worker:
+`od_dbs_update` → `dev_pm_opp_set_rate` → `regulator_set_voltage` →
+`rk8xx_is_enabled_wmsk_regmap` → `rk806_spi_bus_read` → SPI runtime resume →
+`rockchip_spi_runtime_resume` → `clk_prepare`. The recorded chain includes
+`fs_reclaim` (`#1`, taken under `clk_notifier_register` in `dw8250_probe`) and
+an SPI-controller registration from `rockchip_sfc_probe`. The report's header
+and the first lock in the cycle were cut off by the `grep -B70` capture, so
+the exact cycle is not recorded.
+
 ## Boundary
 
 - Idle boot only. No decode, encode or RGA job was submitted, so this closes
@@ -65,6 +81,11 @@ the clock.
   and nothing after it.
 - One boot. The captured `dmesg` ends at 78 s; the 20-minute figure comes
   from the kernel journal.
+- Lockdep is off from 52,695 s onwards, so nothing run later in this boot,
+  including the 2026-12-15 rotation trace, has lockdep coverage. A fresh
+  boot is needed for any lockdep-covered gate. Whether the stock or
+  forward-port kernels hit the same cycle is unknown, because neither enables
+  lockdep.
 
 ## Next gate
 

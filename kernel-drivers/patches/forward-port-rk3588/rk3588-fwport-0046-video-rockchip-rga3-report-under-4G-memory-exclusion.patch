@@ -1,4 +1,4 @@
-From aa3c56dd569b2d906d50d0f06e2211c2f3536f85 Mon Sep 17 00:00:00 2001
+From 4adc95ea3f8f307de220d66e57f021b17f45bfaf Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 06:12:59 -0700
 Subject: [PATCH 046/109] video: rockchip: rga3: report under-4G memory

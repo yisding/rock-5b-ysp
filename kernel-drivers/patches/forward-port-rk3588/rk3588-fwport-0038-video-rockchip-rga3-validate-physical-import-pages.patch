@@ -1,4 +1,4 @@
-From 59c393c7af406302ea57ecaf1f95840f3b403a10 Mon Sep 17 00:00:00 2001
+From 0a0ac8652cc43e4395a131421558689da3037472 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Thu, 16 Jul 2026 20:20:08 -0700
 Subject: [PATCH 038/109] video: rockchip: rga3: validate physical import pages

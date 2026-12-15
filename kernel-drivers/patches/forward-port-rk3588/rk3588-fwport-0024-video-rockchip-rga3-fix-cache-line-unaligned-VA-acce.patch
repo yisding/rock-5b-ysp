@@ -1,4 +1,4 @@
-From d981976d829fbb6efe5ed7b50ba5765388dba6f9 Mon Sep 17 00:00:00 2001
+From 16fd8adc70562004462a4d955ad029cefdf47155 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Tue, 17 Mar 2026 16:10:45 +0800
 Subject: [PATCH 024/109] video: rockchip: rga3: fix cache-line unaligned VA

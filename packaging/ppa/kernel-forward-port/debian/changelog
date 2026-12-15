@@ -1,3 +1,19 @@
+linux-rockchip64-ysp (6.18.68+rk3588av1fwport20261215-0ubuntu1~rk1) resolute; urgency=medium
+
+  * Rebase the package from Linux 6.18.67 to longterm Linux 6.18.68 commit
+    a3c82e3f4eda, selected by Armbian build input bb94f01e from the
+    linux-6.18.y stable branch. All 109 patches replay onto v6.18.68 with
+    identical diffs; 6.18.68 changes none of the files the series touches.
+  * Keep the Armbian build input at bb94f01e; Armbian main has no
+    rockchip64-6.18 change since.
+  * Runtime basis: the 6.18.65 / 0001-0108 package passes the full standard
+    production conformance set; 6.18.66 / 0001-0109 ran on the ROCK 5B
+    from 2026-12-01 to 2026-12-14 with no oops and no MPP, RGA or IOMMU
+    fault in the kernel log. The 6.18.67 package is installed but was
+    never booted, and the 6.18.68 base has not been booted.
+
+ -- Yi Ding <yi.s.ding@gmail.com>  Tue, 15 Dec 2026 12:00:00 -0800
+
 linux-rockchip64-ysp (6.18.67+rk3588av1fwport20261207-0ubuntu1~rk1) resolute; urgency=medium
 
   * Rebase the package from Linux 6.18.66 to longterm Linux 6.18.67 commit

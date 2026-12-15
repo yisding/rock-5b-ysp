@@ -3,6 +3,48 @@
 This directory owns the source-package path for the co-installable ROCK 5B
 forward-port kernel.
 
+**Uploaded 2026-12-15:**
+`6.18.68+rk3588av1fwport20261215-0ubuntu1~rk1` — the unchanged `0001`–`0109`
+forward-port series, rebased onto longterm Linux 6.18.68 (`a3c82e3f4eda`) as
+`a19115942524`, which is also the fork's `rk3588-video-6.18` tip now. All 109
+patches replayed with identical `git patch-id --stable` diffs, and 6.18.68
+changes none of the files the series touches. The Armbian build input stays
+at `bb94f01e`, because Armbian main has no rockchip64-6.18 change since; its
+rolling `linux-6.18.y` selected 6.18.68 and every enabled core patch applied.
+Unlike 6.18.67, no local `W=1` build was run for this cut; Launchpad's build
+is the first compile of this tree. The kernel is not booted.
+
+The generated `.dsc` passed `dscverify --nosigcheck` and extracted as Linux
+6.18.68. 79 of the 80 files the series touches are byte-identical to
+`a19115942524`; `rk3588-base.dtsi` differs only by Armbian's CAN-FD nodes and
+the VPU121 compatible override, as before. The packaged config is the
+unchanged tracked file, and the tree has no `*-rewrite` paths. `debsign`
+signed the `.dsc`, `.buildinfo` and source `.changes` with
+`0FDDE6BC55FF095DF2A92BB78F3025C4AA2228E6`, and `gpg --verify` reports good
+signatures on all three. Signed-artifact SHA-256 values:
+
+- orig: `32c2f32d51bffd70d5100808aa966b8d218c77f4877478d95de3d9cd2941330d`;
+- Debian tar: `f252a4904043ffaaf490b91e52f9e167df1d87c0328b3dd2a0d3f69a38232cff`;
+- `.dsc`: `0978f4bc75b680e59fafdc0d6212889c23f5a2b2b80c6c1385f39188f6816a9b`;
+- `.buildinfo`: `574072b1721fb0a991ee72f58767aabdf1a6d97d5794f53a191a2e1208c743d5`;
+- source `.changes`: `7ba823d8f075b4ab66fce21d7c5d6b65922ea84ed2db188d59659b80e1af1e5e`.
+
+`dput --check-only` passed, and `dput` transferred all five artifacts in one
+attempt at 20:03 UTC, writing the `.ppa.upload` log (SHA-256
+`2085905d92f0edb12abd3637c9df0eeacbdb27f4ae09de8a2dcb2ff4846e22c6`).
+Launchpad accepted it as source publication
+[`19089753`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+sourcepub/19089753/+listing-archive-extra)
+(created 20:04 UTC, `Pending`), and arm64 build
+[`34168696`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+build/34168696)
+was `Needs building` at commit time.
+
+The 6.18.67 package below built successfully at 20:22 UTC and Published at
+20:43 UTC on 2026-12-07, superseding 6.18.66. It is installed on the board
+but was never booted: the board ran 6.18.66 until 2026-12-14 and has since
+booted the rewrite debug kernel.
+[W05](../../../status.md#watch-w05) and [W16](../../../status.md#watch-w16)
+own later observations.
+
 **Uploaded 2026-12-07:**
 `6.18.67+rk3588av1fwport20261207-0ubuntu1~rk1` — the unchanged `0001`–`0109`
 forward-port series, rebased onto longterm Linux 6.18.67 (`18432203ad73e`) as
