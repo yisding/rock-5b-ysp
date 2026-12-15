@@ -50,6 +50,32 @@ SUITE_LOCKDEP_FILE=${SUITE_LOCKDEP_FILE:-/proc/lockdep_stats}
 SUITE_DMESG_BENIGN_RE=${SUITE_DMESG_BENIGN_RE:-"^\\[[ 0-9.]+\\] warning: \`[^']*' uses wireless extensions which will stop working for Wi-Fi 7 hardware; use nl80211\$"}
 SUITE_DMESG_FATAL_RE=${SUITE_DMESG_FATAL_RE:-'KASAN|KCSAN|UBSAN|KFENCE|\bBUG:|kernel BUG|\bOops|Unable to handle kernel|use-after-free|slab-out-of-bounds|out-of-bounds|general protection fault|hung task|blocked for more than|RCU stall|lockdep|DEBUG_LOCKS|trying to register non-static key|turning off the locking correctness validator|WARNING:|DMA-API.*(error|WARNING)|refcount_t:|list_[a-z_]* corruption|scheduling while atomic|sleeping function called|Page fault at|iommu[^[:alnum:]]*(intr|read|write)?[^[:alnum:]]*(fault|panic|oops)|bus error|rga[^[:alnum:]]*(fault|panic)|mpp[^[:alnum:]]*(fault|panic)'}
 
+# The booted kernel's own release string can contain a fatal token: the
+# rewrite debug slot is "6.18.65-video-rewrite-kasan-rockchip64", and the
+# case-insensitive scan read every USB root hub's "Manufacturer: Linux
+# <release> xhci-hcd" line as a KASAN report (rewrite KUnit gate,
+# 2026-12-14). suite_dmesg_mask_release replaces each exact occurrence of the
+# release with "<kernel-release>" before matching. A real report keeps its
+# own "BUG: KASAN:" line, so masking cannot hide one.
+SUITE_DMESG_KERNEL_RELEASE=${SUITE_DMESG_KERNEL_RELEASE:-$(uname -r 2>/dev/null || :)}
+
+suite_dmesg_mask_release()
+{
+	local release=${1-$SUITE_DMESG_KERNEL_RELEASE}
+
+	awk -v r="$release" '
+		r != "" {
+			out = "";
+			while ((i = index($0, r)) > 0) {
+				out = out substr($0, 1, i - 1) "<kernel-release>";
+				$0 = substr($0, i + length(r));
+			}
+			$0 = out $0;
+		}
+		{ print }
+	'
+}
+
 # Wedge-localization markers (2026-07-29): the board can hard-lock with no
 # panic, ramoops, or disk survivors, so the terminal scrollback is the only
 # record of how far a suite got.  Every hardware-touching step announces
@@ -278,7 +304,8 @@ suite_dmesg_scan_snapshots()
 			status=unavailable
 			: > "$fatal"
 		else
-			grep -aiE "$SUITE_DMESG_FATAL_RE" "$new" |
+			suite_dmesg_mask_release < "$new" |
+				grep -aiE "$SUITE_DMESG_FATAL_RE" |
 				{ grep -avE "$SUITE_DMESG_BENIGN_RE" || :; } > "$fatal" || :
 			if [ -s "$fatal" ]; then
 				status=fatal

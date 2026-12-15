@@ -184,8 +184,7 @@ check_identity()
 		KUNIT_SOURCE_COMMIT=$(printf "%s" "$release_commit" |
 			tr 'A-F' 'a-f')
 	fi
-	if ! printf "%s\n" "$KUNIT_SOURCE_COMMIT" |
-		grep -Eq '^[0-9a-f]{12,40}$'; then
+	if ! grep -Eq '^[0-9a-f]{12,40}$' <<< "$KUNIT_SOURCE_COMMIT"; then
 		echo "missing or invalid KUnit source commit identity" >&2
 		return 1
 	fi
@@ -298,7 +297,8 @@ check_boot_log()
 	# WARNING/lockdep report never renders as a version, plan, result, or
 	# "#" diagnostic row. Failed cases are gated by the debugfs KTAP parse.
 	grep -avE '^(\[[^][]*\] ?)?[[:space:]]*(KTAP version [0-9]+|[0-9]+\.\.[0-9]+|(not )?ok [0-9]+([[:space:]]|$)|# )' \
-		"$interval" | grep -aiE "$SUITE_DMESG_FATAL_RE" > "$fatal" || :
+		"$interval" | suite_dmesg_mask_release "$KUNIT_KERNEL_RELEASE" |
+		grep -aiE "$SUITE_DMESG_FATAL_RE" > "$fatal" || :
 	if [ -s "$fatal" ]; then
 		status=fatal
 	fi
@@ -455,6 +455,26 @@ selftest()
 		return 1
 	fi
 	sed -i '/WARNING: fixture poisoned the boot/d' "$KUNIT_DMESG_SOURCE"
+
+	# A release string carrying a fatal token (the KASAN debug slot) must
+	# not trip the scan when a driver prints it, as the USB root hubs do
+	# inside the KUnit interval; a real report beside it still must.
+	sed -i '/ok 1 rk_mpp_rewrite/i [    1.000004] usb usb8: Manufacturer: Linux 6.18.0-rewrite-kasan-g0123456789ab ehci_hcd' \
+		"$KUNIT_DMESG_SOURCE"
+	if ! KUNIT_KERNEL_RELEASE=6.18.0-rewrite-kasan-g0123456789ab \
+		KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+		echo "kernel release string tripped the fatal scan" >&2
+		return 1
+	fi
+	sed -i '/ok 1 rk_mpp_rewrite/i [    1.000004] BUG: KASAN: use-after-free in rk_mpp_selftest' \
+		"$KUNIT_DMESG_SOURCE"
+	if KUNIT_KERNEL_RELEASE=6.18.0-rewrite-kasan-g0123456789ab \
+		KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+		echo "KASAN report beside a masked release unexpectedly passed" >&2
+		return 1
+	fi
+	sed -i '/Manufacturer: Linux 6.18.0-rewrite-kasan/d;/BUG: KASAN: use-after-free in rk_mpp_selftest/d' \
+		"$KUNIT_DMESG_SOURCE"
 
 	# Passing KTAP rows and diagnostics whose case names carry fatal-looking
 	# tokens (the iommu-fault generation/match cases) must not trip the

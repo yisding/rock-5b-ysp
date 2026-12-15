@@ -54,6 +54,18 @@ fi
 grep -q $'^status\tfatal$' "$fatal/dmesg-scan.tsv"
 grep -q 'use-after-free' "$fatal/dmesg-fatal.txt"
 
+release_line="$TMP_ROOT/release-line"
+write_clean_snapshots "$release_line"
+printf "[3.000000] usb usb3: Manufacturer: Linux 6.18.0-video-rewrite-kasan-rockchip64 xhci-hcd\n" \
+	>> "$release_line/dmesg-after.txt"
+if ! SUITE_DMESG_SCAN=1 SUITE_REQUIRE_DMESG=1 \
+	SUITE_DMESG_KERNEL_RELEASE=6.18.0-video-rewrite-kasan-rockchip64 \
+	suite_dmesg_scan_snapshots "$release_line"; then
+	echo "kernel release string tripped the fatal dmesg scan" >&2
+	exit 1
+fi
+grep -q $'^status\tclean$' "$release_line/dmesg-scan.tsv"
+
 benign="$TMP_ROOT/benign"
 write_clean_snapshots "$benign"
 printf "[37995.854358] warning: \`ThreadPoolForeg' uses wireless extensions which will stop working for Wi-Fi 7 hardware; use nl80211\n" \
