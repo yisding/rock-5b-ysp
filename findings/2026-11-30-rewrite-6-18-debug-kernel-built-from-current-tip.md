@@ -64,8 +64,10 @@ back to that path with `git worktree move`, so the defaults work again.
 
 ## Boundary
 
-- Not installed and not booted. The board still runs the forward-port 6.18.65
-  PPA kernel. Every hardware gate for the rewrite remains open.
+- Not installed and not booted at the time of this build. On 2026-12-14 the
+  package was installed and booted, and all 263 KUnit cases passed on the
+  board; see the
+  [first board boot finding](2026-12-14-rewrite-6-18-debug-kernel-first-board-boot.md).
 - This is a local debug package. No PPA composite exists for either tip, and
   nothing was built for the mainline tip.
 - The debs are in the disposable Armbian output directory,
