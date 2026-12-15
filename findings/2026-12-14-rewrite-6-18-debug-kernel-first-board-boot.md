@@ -24,6 +24,7 @@ under QEMU or KVM.
 | `rk_mpp_rewrite` KUnit | pass 111, fail 0, skip 0 |
 | `rockchip-rga-rewrite` KUnit | pass 152, fail 0, skip 0 |
 | Taint | `262144` (TAINT_TEST only, set by KUnit) |
+| `debug_locks` in `/proc/lockdep_stats` | `1` at about 24 minutes of uptime (lockdep still enabled) |
 
 The KUnit pass ran before the initramfs, at 7.6–8.45 s, and did not wedge.
 The suites' "quarantined after recovery failure", "IOMMU restore after
@@ -61,8 +62,6 @@ the clock.
   the board-KUnit step of the
   [first-execution gate](2026-11-23-rewrite-kunit-first-execution-fixture-repair-and-case-audit.md#verification-gate)
   and nothing after it.
-- Lockdep's end state is inferred from the absence of a disable message.
-  `debug_locks` was not read, because `/proc/lockdep_stats` needs root.
 - kmemleak's result is inferred from the absence of a leak message in the
   journal. `/sys/kernel/debug/kmemleak` was not read, because it needs root.
 - One boot. The captured `dmesg` ends at 78 s; the 20-minute figure comes
@@ -70,8 +69,8 @@ the clock.
 
 ## Next gate
 
-Under this same boot, or a fresh one: read `debug_locks` and
-`/sys/kernel/debug/kmemleak` as root, then read the vdec and RGA3 MMU
+Under this same boot, or a fresh one: read `/sys/kernel/debug/kmemleak` as
+root, then read the vdec and RGA3 MMU
 registers after a reset pulse and after the new restore, and run the
 reset-contention, close/`RESET_SESSION`-under-load and suspend-with-async-RGA
 gates from the
