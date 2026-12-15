@@ -21,7 +21,13 @@ and definition of done.
 > counts into this plan; follow the status row into the dated finding and
 > correlated run artifacts.
 
-> **Current source boundary (2026-11-24):** two commits per line moved the
+> **Current source boundary (2026-12-15):** the tips are
+> `rk3588-rewrite-6.18@78374112cfe35e7e8e99765a9c31a5addd84a00c` (rebased onto
+> `v6.18.68`) and `rk3588-rewrite-mainline@c51f2e7c0a91fb35ffe6abfa23b225eca12c31dc` (still
+> `v7.4-rc3`). Both carry the librga clip-window fix that the first
+> `rewrite-kasan` conformance run needed; no board kernel contains it yet.
+
+> **Source boundary (2026-11-24):** two commits per line moved the
 > tips to `rk3588-rewrite-6.18@c7aab336874b70bf311746755a771f80d0cf8da4` (still
 > `v6.18.64`) and
 > `rk3588-rewrite-mainline@8dd8071bbab6b126d26f50e2b7161ab6f0eaf1cf` (still

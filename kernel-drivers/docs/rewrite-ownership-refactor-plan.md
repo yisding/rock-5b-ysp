@@ -18,6 +18,14 @@ The priority is **ownership before convention**:
 4. postpone broad file moves, naming cleanup, and test rationalization until
    the ownership graph has stopped changing.
 
+> **Tip update — 2026-12-15:** the maintained tips are
+> `rk3588-rewrite-6.18@78374112cfe35e7e8e99765a9c31a5addd84a00c` on `v6.18.68`
+> and `rk3588-rewrite-mainline@c51f2e7c0a91fb35ffe6abfa23b225eca12c31dc` on
+> `v7.4-rc3`. The 6.18 line was rebased with identical diffs, and both lines
+> took one request-validation fix that accepts librga's clip windows. No
+> ownership signal changed: the audit still passes at 2,326 signals/tree and
+> the writer inventory at 118; only the baselines' source-head pins moved.
+
 > **Tip update — 2026-11-24:** the maintained tips are now
 > `rk3588-rewrite-6.18@c7aab336874b70bf311746755a771f80d0cf8da4` on `v6.18.64`
 > and `rk3588-rewrite-mainline@8dd8071bbab6b126d26f50e2b7161ab6f0eaf1cf` on

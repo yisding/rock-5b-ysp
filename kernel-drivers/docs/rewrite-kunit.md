@@ -487,7 +487,13 @@ plus a real two-thread fence/abort race. Its named ordered 90/152 manifest and
 source/config/package-bound evidence gate owned result attribution. See the
 [successor attribution and audit](../../findings/2026-07-27-rewrite-reset-import-fixture-lockdep.md).
 
-As of 2026-11-24 the maintained tips are 6.18
+As of 2026-12-15 the maintained tips are 6.18 `78374112cfe35e7e8e99765a9c31a5addd84a00c` on `v6.18.68`
+and mainline `c51f2e7c0a91fb35ffe6abfa23b225eca12c31dc` on `v7.4-rc3`. Both took
+`rk_rga_librga_clip_forms_kunit` with the librga clip-window fix, so the manifest
+is 111/153 (264 cases); fixture debt is unchanged at 310 signals/tree. See the
+[clip-gate finding](../../findings/2026-12-15-rewrite-rga-clip-gate-rejected-librga-rotate-and-fill.md).
+
+On 2026-11-24 the maintained tips were 6.18
 `c7aab336874b70bf311746755a771f80d0cf8da4` on `v6.18.64` and mainline
 `8dd8071bbab6b126d26f50e2b7161ab6f0eaf1cf` on `v7.4-rc3`, with the same exact
 111/152 manifest (263 cases) and fixture debt of 310 signals/tree. Two commits

@@ -87,8 +87,10 @@ identical diffs (`git range-diff`); the pre-rebase tip is kept as
   `imrectangle` go through the same `RgaBlit`/`RgaCollorFill` clip code, but
   no trace was taken for them. The two GStreamer `enc_*_rga_rotate` 120 s
   timeouts are presumed to be the same rejection, but that is not shown.
-- The fix is on the 6.18 tip only. `rk3588-rewrite-mainline` does not carry
-  it yet, so the two tips' driver payloads now differ.
+- Mainline: the fix was cherry-picked to `rk3588-rewrite-mainline` as
+  `c51f2e7c0a91`, leaving `rga_rewrite.c` byte-identical between the two
+  lines (blob `0b8919b07f09`), and 111 + 153 KUnit pass there in the KVM
+  guest too.
 
 ## Next gate
 
