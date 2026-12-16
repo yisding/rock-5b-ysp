@@ -21,11 +21,20 @@ and definition of done.
 > counts into this plan; follow the status row into the dated finding and
 > correlated run artifacts.
 
-> **Current source boundary (2026-12-15):** the tips are
+> **Current source boundary (2026-12-16):** the tips are
+> `rk3588-rewrite-6.18@3ea94dbd2e7294bd20a0dbe5124610c8a3a10b6b` (`v6.18.68`) and
+> `rk3588-rewrite-mainline@a7a0bc318c437c7f145f22e41b3d06be40d97a8c` (`v7.4-rc3`).
+> Both add the direct-fd preflight fix for librga's pre-swapped 90/270-degree
+> destination, which the board's clip-fix conformance run still needed; no
+> board kernel contains it yet. See the
+> [direct-fd preflight finding](../../findings/2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md).
+
+> **Source boundary (2026-12-15):** the tips were
 > `rk3588-rewrite-6.18@78374112cfe35e7e8e99765a9c31a5addd84a00c` (rebased onto
 > `v6.18.68`) and `rk3588-rewrite-mainline@c51f2e7c0a91fb35ffe6abfa23b225eca12c31dc` (still
 > `v7.4-rc3`). Both carry the librga clip-window fix that the first
-> `rewrite-kasan` conformance run needed; no board kernel contains it yet.
+> `rewrite-kasan` conformance run needed; the board ran the 6.18 tip on
+> 2026-12-16 as `P6376-Cad24`.
 
 > **Source boundary (2026-11-24):** two commits per line moved the
 > tips to `rk3588-rewrite-6.18@c7aab336874b70bf311746755a771f80d0cf8da4` (still

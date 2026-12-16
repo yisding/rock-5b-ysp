@@ -8,6 +8,12 @@
 > Trust: MEASURED for the build and the package contents. Nothing was
 > installed or booted, so this is no evidence about runtime behaviour.
 
+> **Gate run 2026-12-16:** installed and booted the same day. KUnit passed
+> 111 + 153 on the board. The conformance run fixed the librga rotate and fill
+> demos, but GStreamer, FFmpeg and the librga smoke test still failed their
+> raw-fd rotates, this time in a different preflight check; see the
+> [direct-fd preflight finding](2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md).
+
 ## Result
 
 The 6.18 rewrite tip that carries the librga clip-window fix now exists as an

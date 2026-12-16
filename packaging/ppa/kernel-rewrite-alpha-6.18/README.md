@@ -61,7 +61,8 @@ twenty driver-review fix commits (then tip `a6fa1f545507`), and on 2026-11-23 it
 four KUnit-only fixture commits (then tip `94b3d97d6a12`), and on 2026-11-24 it took
 a behaviour-neutral MPP constructor refactor and a KUnit fixture commit
 (then tip `c7aab336874b`), and on 2026-12-15 it was rebased onto `v6.18.68` and
-took the librga clip-window fix (branch tip `78374112cfe3`). No
+took the librga clip-window fix (then tip `78374112cfe3`), and on 2026-12-16 it
+took the direct-fd rotate preflight fix (branch tip `3ea94dbd2e72`). No
 package has been built from any of those tips, so this package does not contain those
 changes; see the [rebase and review finding](../../../findings/2026-11-22-rewrite-6-18-64-7-4-rc3-rebase-and-driver-review.md),
 the [KUnit first-execution finding](../../../findings/2026-11-23-rewrite-kunit-first-execution-fixture-repair-and-case-audit.md),

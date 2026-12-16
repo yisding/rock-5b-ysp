@@ -195,6 +195,8 @@ owns the public verdict.
 
 | Snapshot | Pin and base | Historical relationships |
 |----------|--------------|--------------------------|
+| 6.18 rewrite direct-fd rotate preflight fix, 2026-12-16 | `rk3588-rewrite-6.18@3ea94dbd2e7294bd20a0dbe5124610c8a3a10b6b` on `v6.18.68@a3c82e3f4eda` | Clip-fix tip `78374112cfe3` plus one commit that un-swaps librga's 90/270-degree destination in the direct-fd preflight. 474-commit local range |
+| Mainline rewrite direct-fd rotate preflight fix, 2026-12-16 | `rk3588-rewrite-mainline@a7a0bc318c437c7f145f22e41b3d06be40d97a8c` on `v7.4-rc3@aebb72744764` | Clip-fix tip `c51f2e7c0a91` plus the same commit; byte-identical RGA driver file. 398-commit local range |
 | 6.18 rewrite librga clip fix on 6.18.68, 2026-12-15 | `rk3588-rewrite-6.18@78374112cfe35e7e8e99765a9c31a5addd84a00c` on `v6.18.68@a3c82e3f4eda` | Rebased from `c7aab336874b` plus clip fix `b54e909bd14d` (all 473 commits with identical diffs; backup `backup/rk3588-rewrite-6.18-pre-6.18.68`); the tip accepts the clip windows librga sends. 473-commit local range |
 | Mainline rewrite librga clip fix, 2026-12-15 | `rk3588-rewrite-mainline@c51f2e7c0a91fb35ffe6abfa23b225eca12c31dc` on `v7.4-rc3@aebb72744764` | Shared-constructor tip `8dd8071bbab6` plus the same clip fix; byte-identical RGA driver file. 397-commit local range |
 | 6.18 rewrite shared MPP hardware constructor, 2026-11-24 | `rk3588-rewrite-6.18@c7aab336874b70bf311746755a771f80d0cf8da4` on `v6.18.64@fd7cfd39c8859` | Fixture-repair tip `94b3d97d6a12`; adds two commits: `41f6e0eb526f` moves probe's device-independent hardware-object initialisation into `rk_mpp_hw_state_init()` (behaviour-neutral), and the tip builds the MPP KUnit hardware fixtures through it. 472-commit local range |

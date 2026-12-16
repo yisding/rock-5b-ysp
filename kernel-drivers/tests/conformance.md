@@ -193,7 +193,10 @@ mainline `8dd8071bbab6`; the baselines are re-pinned to those heads at the
 same 310 KUnit signals, 2,326 ownership signals, and 118 writer signals. On
 2026-12-15 the baselines were re-pinned to 6.18 `78374112cfe3` (rebased onto
 `v6.18.68`) and mainline `c51f2e7c0a91`, which add the librga clip-window fix,
-at the same signal counts. On
+at the same signal counts. On 2026-12-16 they were re-pinned to 6.18
+`3ea94dbd2e72` and mainline `a7a0bc318c43`, which add the direct-fd rotate
+preflight fix and one KUnit case (265 cases), again at the same signal counts;
+see the [direct-fd preflight finding](../../findings/2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md). On
 those heads the gate's default profiles passed on both lines: `normal`
 warning-free, and `kunit-run` with 263/263 in a KVM guest with four CPUs, a
 quiet console, and lockdep alive at the end. The `test-disabled`, `memory` and

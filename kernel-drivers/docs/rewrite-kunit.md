@@ -487,10 +487,17 @@ plus a real two-thread fence/abort race. Its named ordered 90/152 manifest and
 source/config/package-bound evidence gate owned result attribution. See the
 [successor attribution and audit](../../findings/2026-07-27-rewrite-reset-import-fixture-lockdep.md).
 
-As of 2026-12-15 the maintained tips are 6.18 `78374112cfe35e7e8e99765a9c31a5addd84a00c` on `v6.18.68`
+As of 2026-12-16 the maintained tips are 6.18 `3ea94dbd2e7294bd20a0dbe5124610c8a3a10b6b` on `v6.18.68`
+and mainline `a7a0bc318c437c7f145f22e41b3d06be40d97a8c` on `v7.4-rc3`. Both took
+`rk_rga_direct_rotate_preswapped_dst_kunit` with the direct-fd rotate preflight
+fix, so the manifest is 111/154 (265 cases), all passing in the KVM guest on both
+tips; fixture debt is unchanged at 310 signals/tree. See the
+[direct-fd preflight finding](../../findings/2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md).
+
+On 2026-12-15 the maintained tips were 6.18 `78374112cfe35e7e8e99765a9c31a5addd84a00c` on `v6.18.68`
 and mainline `c51f2e7c0a91fb35ffe6abfa23b225eca12c31dc` on `v7.4-rc3`. Both took
 `rk_rga_librga_clip_forms_kunit` with the librga clip-window fix, so the manifest
-is 111/153 (264 cases); fixture debt is unchanged at 310 signals/tree. See the
+was 111/153 (264 cases); fixture debt was unchanged at 310 signals/tree. See the
 [clip-gate finding](../../findings/2026-12-15-rewrite-rga-clip-gate-rejected-librga-rotate-and-fill.md).
 
 On 2026-11-24 the maintained tips were 6.18
