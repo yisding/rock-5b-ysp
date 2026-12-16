@@ -12,7 +12,14 @@ changes none of the files the series touches. The Armbian build input stays
 at `bb94f01e`, because Armbian main has no rockchip64-6.18 change since; its
 rolling `linux-6.18.y` selected 6.18.68 and every enabled core patch applied.
 Unlike 6.18.67, no local `W=1` build was run for this cut; Launchpad's build
-is the first compile of this tree. The kernel is not booted.
+is the first compile of this tree.
+
+**Booted 2026-12-15:** the arm64 build reached the PPA archive and was
+installed from it at 19:59 PST, replacing the never-booted 6.18.67, and booted
+at 20:14 PST. The `vmlinuz` in the archive deb matches the booted image. On
+2026-12-16 it passed every stage of the standard production conformance set,
+72 of 72 RKVENC encode-loop runs and 150 repeated RGA2 USERPTR sample runs;
+see the [6.18.68 conformance run](../../../findings/2026-12-16-forward-port-6-18-68-production-conformance-run.md).
 
 The generated `.dsc` passed `dscverify --nosigcheck` and extracted as Linux
 6.18.68. 79 of the 80 files the series touches are byte-identical to

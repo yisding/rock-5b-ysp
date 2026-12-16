@@ -150,10 +150,11 @@ RK3588 platform behaviour outside the media path.
 - [`2026-07-26`](2026-07-26-dwc-pcie-pmu-bus-notifier-lockdep-false-positive.md) — DWC PCIe PMU nests distinct same-class bus notifier locks and disables lockdep
 - [`2026-07-25`](2026-07-25-rk3588-cpu-voltage-binning-bsp-vs-mainline.md) — RK3588 per-die voltage binning: the BSP selects voltage from eFuse, mainline ships only the worst-die column
 
-### Kernel forward port: MPP and codec drivers (25)
+### Kernel forward port: MPP and codec drivers (26)
 
 Vendor MPP/rkvenc/rkvdec forward-ported to 6.18 — defects, audits, and whole-tip validation runs.
 
+- [`2026-12-16`](2026-12-16-forward-port-6-18-68-production-conformance-run.md) — Forward-port 6.18.68 passes production conformance, the encode loop and the RGA2 USERPTR repeats
 - [`2026-11-27`](2026-11-27-forward-port-6-18-64-production-conformance-run.md) — Forward-port 6.18.64 production conformance passes except the known H.264 encode corruption
 - [`2026-11-30`](2026-11-30-forward-port-6-18-65-production-conformance-run.md) — Forward-port 6.18.65 passes the full production conformance set
 - [`2026-11-22`](2026-11-22-forward-port-6-18-64-rebase-and-driver-review.md) — Forward-port rebased to Linux 6.18.64 with ten driver-review fixes
@@ -377,6 +378,7 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 `status.md` always uses current numbers.
 
 <!-- findings-index:start -->
+- [`2026-12-16-forward-port-6-18-68-production-conformance-run.md`](2026-12-16-forward-port-6-18-68-production-conformance-run.md) — Forward-port 6.18.68 passes production conformance, the encode loop and the RGA2 USERPTR repeats
 - [`2026-12-15-rewrite-rga-clip-gate-rejected-librga-rotate-and-fill.md`](2026-12-15-rewrite-rga-clip-gate-rejected-librga-rotate-and-fill.md) — Rewrite RGA refused librga's clip window, which rejected every 90/270° rotate and imrectangle
 - [`2026-12-14-rewrite-6-18-kasan-first-conformance-run.md`](2026-12-14-rewrite-6-18-kasan-first-conformance-run.md) — Rewrite 6.18 KASAN conformance: MPP and decode are clean, the RGA driver rejects every rotation
 - [`2026-12-14-rewrite-6-18-debug-kernel-first-board-boot.md`](2026-12-14-rewrite-6-18-debug-kernel-first-board-boot.md) — Rewrite 6.18 debug kernel boots on the board: all 263 KUnit cases pass with no sanitizer report
