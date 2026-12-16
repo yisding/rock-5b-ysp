@@ -43,12 +43,14 @@ Launchpad accepted it as source publication
 [`19089753`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+sourcepub/19089753/+listing-archive-extra)
 (created 20:04 UTC, `Pending`), and arm64 build
 [`34168696`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+build/34168696)
-was `Needs building` at commit time.
+was `Needs building` at commit time. Rechecked 2026-12-16: the build was
+`Successfully built` at 22:03 UTC, the source Published at 21:24 UTC and the
+image, headers and DTB binaries at 22:16 UTC on 2026-12-15.
 
 The 6.18.67 package below built successfully at 20:22 UTC and Published at
-20:43 UTC on 2026-12-07, superseding 6.18.66. It is installed on the board
-but was never booted: the board ran 6.18.66 until 2026-12-14 and has since
-booted the rewrite debug kernel.
+20:43 UTC on 2026-12-07, superseding 6.18.66, and is now Superseded by
+6.18.68. It was never booted: the board ran 6.18.66 until 2026-12-14, then
+the rewrite debug kernel, then 6.18.68.
 [W05](../../../status.md#watch-w05) and [W16](../../../status.md#watch-w16)
 own later observations.
 

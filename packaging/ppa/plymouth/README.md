@@ -70,7 +70,10 @@ accepted it as source publication
 [`19089871`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+sourcepub/19089871)
 (`Pending`, created 21:35 UTC); arm64 build
 [`34263099`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+build/34263099)
-was `Needs building` at commit time. Signed-artifact SHA-256 values:
+was `Needs building` at commit time. Rechecked 2026-12-16: the build was
+`Successfully built` at 21:42 UTC and the source and its arm64 binaries
+Published at 22:16 UTC on 2026-12-15; the board installed it from the PPA
+at 19:59 PST that evening. Signed-artifact SHA-256 values:
 
 - Debian tar: `7f0fd06bcc6af9d7d2a8db92a9c662cc72d447d8949457228d1cb0d65301a1a3`;
 - `.dsc`: `78b08834a5718c4acd13b43e51c7a6334bf801c9e0124dfcb5a92b0b20b34ec8`;
