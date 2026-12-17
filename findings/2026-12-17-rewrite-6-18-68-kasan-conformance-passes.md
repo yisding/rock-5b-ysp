@@ -6,7 +6,8 @@
 > `kernel-drivers/tests/run-conformance.sh` default set
 > Date: 2026-12-17
 > Trust: MEASURED on the board, KASAN/lockdep/kmemleak configuration, one run
-> per suite; BOOT-VERIFIED, KASAN-CLEAN, PARTIAL
+> per suite; SOURCE-INSPECTED and INFERRED for the RGA2 10-bit write refusal; BOOT-VERIFIED,
+> KASAN-CLEAN, PARTIAL
 
 ## Result
 
@@ -90,6 +91,45 @@ About 1 h 45 min after the suites finished, two reports appeared:
   them transient false positives. Their backtraces are lost, so they cannot be
   attributed.
 
+### P010 rotate content check
+
+The [request-gate review](2026-12-17-rewrite-rga-review-gate-mismatches.md#verification-gate)
+asked for a 90° P010 rotate with its content compared. The new probe
+[`rga-p010-rotate-test.cpp`](../kernel-drivers/tests/rga-p010-rotate-test.cpp)
+did that on the same boot, from 14:15. It fills a P010 source with a
+position-unique 10-bit pattern in both planes and compares every output sample
+with a CPU-computed rotation. Each case runs through an imported handle and
+through a raw dma-buf fd. It also copies a 4608×16 P010 image, whose 9216-byte
+`vir_w` is above the 8192 bound the old preflight applied to it as pixels.
+
+| Core set | 90° and 270°, 256×128 | 4608×16 copy |
+|----------|-----------------------|--------------|
+| `auto` (librga sends P010 to RGA3) | bit-exact, both paths | bit-exact, both paths |
+| `rga3` | bit-exact, both paths; also at 1920×1080 | bit-exact, both paths |
+| `rga2` | refused, `EOPNOTSUPP` | refused, `EOPNOTSUPP` |
+
+`strace` shows the RGA2 refusal comes from the kernel: every RGA2 case, handle
+and raw fd, gets `EOPNOTSUPP` from the request-submit ioctl. The rewrite's
+`rk_rga2_format_info()` returns `-EOPNOTSUPP` for every 10-bit format when
+`write` is set, so RGA2 reads 10-bit but never writes it. That refusal has
+been there since the driver's first commit, `ea3d237974c0` (2026-07-01).
+
+The vendor driver is inconsistent on the same point. Its capability table,
+`rga2e_output_raster_format` in `rga_hw_config.c`, lists the four 10-bit
+semiplanar formats as RGA2 outputs. But `RGA2_set_reg_dst_info()` in
+`rga2_reg_info.c` has no 10-bit case in its destination-format switch; its
+only 10-bit cases set tile block sizes. A raster 10-bit destination there would
+leave `dst_format` at 0, which is RGBA8888. The rewrite's refusal therefore
+looks like the safer reading of the hardware, not a missing feature, but that
+is inferred from source only: nothing has measured what the vendor driver or
+the forward port writes for an RGA2 P010 destination. Nothing userspace sends by
+default reaches this case, because librga schedules 10-bit work on RGA3. The
+kernel logged nothing during any of these runs.
+
+The probe's reference was checked without a device first. `--self-test` builds
+each of the four transposing orientations on the CPU and requires the scorer to
+accept exactly that one and reject the other three.
+
 ## Evidence and reproduction
 
 - **Identity:** `uname -v` ends `(g697cb614a8ef)`. The run's `kunit.tsv`
@@ -112,11 +152,15 @@ About 1 h 45 min after the suites finished, two reports appeared:
 
 - One run per suite. The bit-exact decode supports, but does not prove, that
   the August intermittent H.26x corruption is gone.
-- The suites have no 10-bit rotate and no raw-fd 10-bit case wider than 4096
-  pixels. This green run therefore does not exercise two of the
-  [2026-12-17 request-gate fixes](2026-12-17-rewrite-rga-review-gate-mismatches.md).
-  Their P010 90° rotate content check is still open, and the fd-leak and LUT
-  fixes are KUnit-only.
+- The conformance suites have no 10-bit rotate and no raw-fd 10-bit case wider
+  than 4096 pixels. Only the separate P010 probe above covers those two
+  [request-gate fixes](2026-12-17-rewrite-rga-review-gate-mismatches.md), and
+  only on RGA3 and for raster P010; NV15 and tile layouts were not run. The
+  fd-leak and LUT fixes are still KUnit-only.
+- RGA2 cannot write 10-bit on the rewrite. Whether the hardware can is not
+  settled: the vendor capability table says yes and the vendor register code
+  says no. An RGA2 P010 destination on the forward port, checked for content,
+  would decide it.
 - Default set only. `ioctl-fuzz-kasan`, `iommu-stress` and `recovery-stress`
   were not run. `rkmppenc` is not installed on the board, and `reset-contention`
   needs a KCSAN build.
@@ -129,6 +173,5 @@ About 1 h 45 min after the suites finished, two reports appeared:
 
 Reboot into the same package, confirm 111 + 154 KUnit, then run
 `run-conformance.sh --continue --only ioctl-fuzz-kasan,iommu-stress,recovery-stress`.
-Separately, rotate a P010 frame by 90° through im2d onto a raw dma-buf and
-compare its content, and repeat `ffmpeg_encode_h264_options` to see whether
-its quality drop recurs.
+Repeat `ffmpeg_encode_h264_options` to see whether its quality drop recurs,
+and keep running `rga-p010-rotate-test` on each new rewrite build.
