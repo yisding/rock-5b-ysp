@@ -67,6 +67,14 @@
 # the same reason -- and it matters more, because a dropped USE_TMPFS silently
 # restores the 99%-of-RAM tmpfs this board cannot survive (see below).
 #
+# Since Armbian 34f53527 (2026-09-27) USE_CCACHE is IGNORED: ccache is a
+# compile-cache extension and only ENABLE_EXTENSIONS=ccache turns it on. Every
+# build here from the Armbian bump to bb94f01e until 2026-12-17 compiled
+# uncached while logging "USE_CCACHE / PRIVATE_CCACHE are ignored". The script
+# now adds the extension whenever ARMBIAN_USE_CCACHE=yes, and keeps passing
+# USE_CCACHE for older Armbian trees. Docker sets CCACHE_DIR to the build
+# tree's cache/ccache, which centralize-ccache.sh links to ~/Code/.ccache.
+#
 # PREREQS: either Docker-capable Linux (default mode) or a supported native
 # Armbian/Ubuntu Noble host (`PREFER_DOCKER=no`); ~8 GB RAM, ~50 GB free; the
 # Armbian build tree (ARMBIAN_BUILD) already cloned. Cold build ~80-90 min;
@@ -211,6 +219,9 @@ ARMBIAN_KERNELPATCHDIR="${ARMBIAN_KERNELPATCHDIR:-archive/$KBRANCH}"
 #   ARMBIAN_KERNELBRANCH=commit:<sha> bash build-kernel.sh forward-port-debug
 ARMBIAN_KERNELBRANCH="${ARMBIAN_KERNELBRANCH:-}"
 ARMBIAN_USE_CCACHE="${ARMBIAN_USE_CCACHE:-yes}"
+# Armbian extensions that every compile.sh call enables besides the build stamp.
+CACHE_EXTS=""
+[ "$ARMBIAN_USE_CCACHE" = yes ] && CACHE_EXTS=",ccache"
 ARMBIAN_CLEAN_LEVEL="${ARMBIAN_CLEAN_LEVEL:-}"
 # Armbian's supported suffix for isolating kernel source/object worktrees while
 # sharing one build checkout, bare repository, output tree, and ccache. Ordinary
@@ -939,7 +950,7 @@ if [ "$FLAVOR_IS_DEBUG" = 1 ]; then
 	PREFER_DOCKER="${PREFER_DOCKER:-yes}" ./compile.sh "$FLAVOR_CONFIG_NAME" kernel \
 		USE_CCACHE="$ARMBIAN_USE_CCACHE" \
 		USE_TMPFS="$ARMBIAN_USE_TMPFS" \
-		ENABLE_EXTENSIONS="$STAMP_EXT_NAME" \
+		ENABLE_EXTENSIONS="$STAMP_EXT_NAME$CACHE_EXTS" \
 		YSP_SOURCE_GSHA="$YSP_SOURCE_GSHA" \
 		KERNELPATCHDIR="$ARMBIAN_KERNELPATCHDIR" \
 		${ARMBIAN_LINUXFAMILY:+YSP_LINUXFAMILY="$ARMBIAN_LINUXFAMILY"} \
@@ -955,7 +966,7 @@ else
 	# custom_kernel_config hook (see stage_debug_config). The build-stamp
 	# extension is always on (see stage_build_stamp_extension).
 	# Empty-array-safe under set -u.
-	EXTS="$STAMP_EXT_NAME"
+	EXTS="$STAMP_EXT_NAME$CACHE_EXTS"
 	[ "$IOMMU_DEBUG" = "yes" ] && EXTS="$EXTS,$DEBUG_EXT_NAME"
 	EXTRA_ARGS=("ENABLE_EXTENSIONS=$EXTS")
 	EXTRA_ARGS+=("YSP_SOURCE_GSHA=$YSP_SOURCE_GSHA")
