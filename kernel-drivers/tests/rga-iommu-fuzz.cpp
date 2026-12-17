@@ -186,7 +186,8 @@ static bool run_op(Op op, Buf &src, Buf &dst) {
 }
 
 struct Cfg { int iters = 32; unsigned seed = 1; std::string op = "all"; std::string scat = "both";
-             int fixed_w = 0, fixed_h = 0; bool boundary_sweep = true; bool verbose = false; };
+             int fixed_w = 0, fixed_h = 0; bool boundary_sweep = true; bool verbose = false;
+             std::string core = "auto"; };
 
 static int rnd_dim(uint32_t &s, int lo, int hi) { // multiple of 16 in [lo,hi]
     s = s * 1103515245u + 12345u;
@@ -297,11 +298,28 @@ int main(int argc, char **argv) {
         else if (a == "-W") c.fixed_w = atoi(next());
         else if (a == "-H") c.fixed_h = atoi(next());
         else if (a == "--no-boundary-sweep") c.boundary_sweep = false;
+        else if (a == "-c") c.core = next();
         else if (a == "-v") c.verbose = true;
         else { fprintf(stderr, "usage: %s [-n iters] [-s seed] [-o copy|resize|rotate|cvt|all] "
-                       "[-t src|dst|both] [-W w] [-H h] [--no-boundary-sweep] [-v]\n", argv[0]); return 2; }
+                       "[-t src|dst|both] [-W w] [-H h] [-c auto|rga3|rga2] [--no-boundary-sweep] [-v]\n", argv[0]); return 2; }
     }
-    printf("rga-iommu-fuzz: iters=%d seed=%u op=%s scatter=%s\n", c.iters, c.seed, c.op.c_str(), c.scat.c_str());
+    printf("rga-iommu-fuzz: iters=%d seed=%u op=%s scatter=%s core=%s\n", c.iters, c.seed,
+           c.op.c_str(), c.scat.c_str(), c.core.c_str());
+
+    // -c pins every job to one RGA family; auto leaves the choice to librga
+    // and the kernel scheduler (librga refuses imconfig(..., 0), so auto
+    // means not calling it).
+    if (c.core != "auto") {
+        uint64_t mask;
+        if (c.core == "rga3") mask = IM_SCHEDULER_RGA3_CORE0 | IM_SCHEDULER_RGA3_CORE1;
+        else if (c.core == "rga2") mask = IM_SCHEDULER_RGA2_CORE0;
+        else { fprintf(stderr, "bad -c\n"); return 2; }
+        IM_STATUS cfg = imconfig(IM_CONFIG_SCHEDULER_CORE, mask);
+        if (cfg != IM_STATUS_SUCCESS) {
+            fprintf(stderr, "imconfig(core=%s) failed: %s\n", c.core.c_str(), imStrError(cfg));
+            return 2;
+        }
+    }
 
     if (c.scat != "src" && c.scat != "dst" && c.scat != "both") {
         fprintf(stderr, "bad -t\n");

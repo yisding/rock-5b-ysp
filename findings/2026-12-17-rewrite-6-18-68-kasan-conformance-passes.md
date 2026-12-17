@@ -161,9 +161,13 @@ accept exactly that one and reject the other three.
   settled: the vendor capability table says yes and the vendor register code
   says no. An RGA2 P010 destination on the forward port, checked for content,
   would decide it.
-- Default set only. `ioctl-fuzz-kasan`, `iommu-stress` and `recovery-stress`
-  were not run. `rkmppenc` is not installed on the board, and `reset-contention`
-  needs a KCSAN build.
+- Default set only. `rkmppenc` is not installed on the board, and
+  `reset-contention` needs a KCSAN build. The opt-in stress stages ran after a
+  reboot the same day. `ioctl-fuzz-kasan` failed only on a scanner false
+  positive (fixed in `10ba638`), and `iommu-stress` crashed the board through
+  RGA2; see the
+  [RGA2 fuzz crash finding](2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md).
+  `recovery-stress` has not run.
 - The lockdep report disabled lockdep for this boot. Reboot before any
   lockdep-dependent stage.
 - KASAN timings say nothing about performance, and no forward-port paired
@@ -171,7 +175,8 @@ accept exactly that one and reject the other three.
 
 ## Next gate
 
-Reboot into the same package, confirm 111 + 154 KUnit, then run
-`run-conformance.sh --continue --only ioctl-fuzz-kasan,iommu-stress,recovery-stress`.
-Repeat `ffmpeg_encode_h264_options` to see whether its quality drop recurs,
+The stress stages are blocked on the
+[RGA2 fuzz crash](2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md#next-gate).
+Once it is understood, rerun `ioctl-fuzz-kasan`, `iommu-stress` and
+`recovery-stress`. Repeat `ffmpeg_encode_h264_options` to see whether its quality drop recurs,
 and keep running `rga-p010-rotate-test` on each new rewrite build.
