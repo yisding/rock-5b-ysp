@@ -63,8 +63,8 @@ Under kvm the guest is pinned to the host's largest-capacity CPU cluster: a
 guest CPU that migrates between unlike cores of a big.LITTLE SoC is not
 supported by KVM.
 
-Exit status: 0 when every case passes and the console is quiet; kunit.py's
-status when a case fails; 3 when every case passes but the console holds a
+Exit status: 0 when every case passes and the console is quiet; 1 when a case
+fails or no suite reports; kunit.py's status when the build or boot fails; 3 when every case passes but the console holds a
 kernel warning, lockdep report or sanitizer report; 4 when lockdep was turned
 off during the run.
 EOF
@@ -246,6 +246,18 @@ echo "console: $log"
 if [ "$rc" -ne 0 ]; then
   grep -E '^\s*not ok |error:|ERROR' "$log" | head -n 40 >&2 || true
   exit "$rc"
+fi
+
+# With --raw_output=all kunit.py does not parse the results and exits 0 even
+# when cases fail, so read the verdict from the TAP stream.
+if grep -qE '^[[:space:]]*not ok ' "$log"; then
+  grep -E '^[[:space:]]*not ok |EXPECTATION FAILED|ASSERTION FAILED' "$log" |
+    head -n 40 >&2
+  echo "KUnit cases failed; see $log" >&2
+  exit 1
+fi
+if ! grep -qE '^ok [0-9]+ ' "$log"; then
+  die "no KUnit suite reported a result; see $log"
 fi
 
 # kunit.py lists KVM first and falls back silently; make sure it did not.

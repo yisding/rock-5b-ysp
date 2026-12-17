@@ -317,8 +317,9 @@ leaves the vendor MPP/RGA drivers off. Trailing arguments are passed to
   directory per instrumentation variant, and the console log
   (`console-nest<0|1>-kasan<0|1>.log`) live there. The compiler cache is the
   shared `~/Code/.ccache`.
-- **Exit status.** `0` when every case passes and the console is quiet;
-  `kunit.py`'s status when a case fails; `3` when every case passes but the
+- **Exit status.** `0` when every case passes and the console is quiet; `1`
+  when a case fails or no suite reports a result; `kunit.py`'s status when the
+  build or boot fails; `3` when every case passes but the
   console holds a kernel warning, lockdep report, or sanitizer report; `4`
   when lockdep was turned off during the run.
 
