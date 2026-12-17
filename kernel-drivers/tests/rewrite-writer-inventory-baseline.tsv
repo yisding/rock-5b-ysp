@@ -1,6 +1,6 @@
 # Rewrite protected-state writer inventory; new signals fail, resolved signals are allowed.
-# source-head	3ea94dbd2e7294bd20a0dbe5124610c8a3a10b6b
-# source-head	a7a0bc318c437c7f145f22e41b3d06be40d97a8c
+# source-head	697cb614a8efb5773680cfe017a96258b94817bb
+# source-head	708f2c98a384634dd2a495f0240e4e24fd692ea0
 # category	source	function	ordinal	normalized source signal
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_claim_quarantine	1	activation->resource_state = RK_MPP_ACTIVATION_RESOURCES_QUARANTINED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_claim_quarantine	1	activation->slot_state = RK_MPP_ACTIVATION_QUARANTINED;

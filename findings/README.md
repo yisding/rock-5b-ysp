@@ -206,12 +206,13 @@ The `/dev/rga` driver — session lifetime, userptr/dma-buf imports, and the 10-
 - [`2026-07-20`](2026-07-20-rga2-unmapped-page-table-dma-sync.md) — RGA2 syncs page-table memory through an unmapped DMA address
 - [`2026-07-17`](2026-07-17-rga-session-close-uaf.md) — RGA session-close force-free ignores refcounts; a leaked test handle exposed it as a kernel Oops
 
-### Clean-room rewrite drivers (62)
+### Clean-room rewrite drivers (63)
 
 The from-scratch MPP/RGA replacement: reviews, soft-CCU wedges, and reset/lifecycle races.
 
 - [`2026-12-15`](2026-12-15-rewrite-rga-clip-gate-rejected-librga-rotate-and-fill.md) — Rewrite RGA refused librga's clip window, which rejected every 90/270° rotate and imrectangle
 - [`2026-12-14`](2026-12-14-rewrite-6-18-kasan-first-conformance-run.md) — Rewrite 6.18 KASAN conformance: MPP and decode are clean, the RGA driver rejects every rotation
+- [`2026-12-17`](2026-12-17-rewrite-rga-review-gate-mismatches.md) — Review of the rewrite RGA request gates found three more refusals and an fd leak; fixed on both tips
 - [`2026-12-16`](2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md) — Rewrite RGA direct-fd preflight refused librga's pre-swapped 90/270-degree destination; fixed on both tips
 - [`2026-12-16`](2026-12-16-rewrite-6-18-68-debug-kernel-built.md) — Rewrite 6.18 tip with the librga clip fix builds as a KASAN debug package on Linux 6.18.68; not installed
 - [`2026-12-14`](2026-12-14-rewrite-6-18-debug-kernel-first-board-boot.md) — Rewrite 6.18 debug kernel boots on the board: all 263 KUnit cases pass with no sanitizer report
@@ -380,6 +381,7 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 `status.md` always uses current numbers.
 
 <!-- findings-index:start -->
+- [`2026-12-17-rewrite-rga-review-gate-mismatches.md`](2026-12-17-rewrite-rga-review-gate-mismatches.md) — Review of the rewrite RGA request gates found three more refusals and an fd leak; fixed on both tips
 - [`2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md`](2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md) — Rewrite RGA direct-fd preflight refused librga's pre-swapped 90/270-degree destination; fixed on both tips
 - [`2026-12-16-rewrite-6-18-68-debug-kernel-built.md`](2026-12-16-rewrite-6-18-68-debug-kernel-built.md) — Rewrite 6.18 tip with the librga clip fix builds as a KASAN debug package on Linux 6.18.68; not installed
 - [`2026-12-16-forward-port-6-18-68-production-conformance-run.md`](2026-12-16-forward-port-6-18-68-production-conformance-run.md) — Forward-port 6.18.68 passes production conformance, the encode loop and the RGA2 USERPTR repeats
