@@ -158,6 +158,7 @@ dmesg_faults()
 	local after=$2
 
 	comm -13 <(sort "$before") <(sort "$after") 2>/dev/null |
+		suite_dmesg_mask_release |
 		grep -aiE "$RECOVERY_DMESG_FATAL_RE" || true
 }
 

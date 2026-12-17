@@ -63,6 +63,7 @@ dmesg_faults()
 	local after=$2
 
 	comm -13 <(sort "$before") <(sort "$after") 2>/dev/null |
+		suite_dmesg_mask_release |
 		grep -aiE "$IOCTL_FUZZ_DMESG_FATAL_RE" || true
 }
 
