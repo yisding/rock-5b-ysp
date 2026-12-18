@@ -115,8 +115,15 @@ hypothesis and contains it at the same time:
   and the page is re-poisoned.
 
 KUnit in the KVM guest passed 111 + 154 on `21a9346b0b55`. No RGA2 device
-probes there, so the guard itself is exercised only on the board. The
-`rewrite-debug` package build was started the same afternoon.
+probes there, so the guard itself is exercised only on the board.
+
+The `rewrite-debug` package built the same afternoon as `P8081-Cad24`, with a
+config identical to `P40a2-Cad24`. Its `uname -v` ends `g21a9346b0b55`, and the
+image contains the `guard written` report string. The `linux-image` deb
+sha256 is `32ccf08c370a9b46ae5cbf8d861f840cb79227b5642fefa99f33b4aa8e17cb44`.
+It took 48 minutes. The 130-minute build before it had compiled without ccache,
+because Armbian now ignores `USE_CCACHE` (fixed in `af9fe0c`). The package is
+not installed yet.
 
 ## Evidence and reproduction
 
