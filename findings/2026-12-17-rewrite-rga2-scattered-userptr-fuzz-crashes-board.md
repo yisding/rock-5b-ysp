@@ -275,7 +275,9 @@ refused. The new KUnit case `rk_rga2_librga_565_dither_emit_kunit` passes, with
 ## Next gate
 
 Rerun the `ioctl-fuzz-kasan`,
-`iommu-stress` and `recovery-stress` stages. Boot a build of `3e378a24c358` and repeat the RGB565 single copies; they
-must complete bit-exact apart from dither. Both commits are on the fork: 6.18 at `28bcc9ebf469` and
+`iommu-stress` and `recovery-stress` stages. `P974c-Cad24` is the `rewrite-debug` build of `3e378a24c358` (40 min with
+ccache; image deb sha256 `2e8a50e6…cdd4353b24`, `uname -v` ending
+`g3e378a24c358`). Boot it and repeat the RGB565 single copies; they must
+complete instead of returning `EOPNOTSUPP`. Both commits are on the fork: 6.18 at `28bcc9ebf469` and
 mainline at `721e28ecdfc6` (clean cherry-picks, 111 + 155 KUnit in the KVM
 guest).
