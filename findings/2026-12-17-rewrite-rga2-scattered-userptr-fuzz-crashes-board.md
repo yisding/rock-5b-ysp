@@ -10,7 +10,7 @@
 > Trust: MEASURED for the two crashes, the replay, the guard run on
 > `P8081-Cad24`, and the refusal run on `Pac0b-Cad24`; SOURCE-INSPECTED for the driver comparison; INFERRED for how
 > the stray writes reached kernel memory before the guard. ROOT-CAUSED,
-> BOOT-VERIFIED, PARTIAL (RGA3 refusal not yet run; kernel commits not pushed)
+> BOOT-VERIFIED, PARTIAL (kernel commits not pushed or ported to mainline)
 
 ## Result
 
@@ -79,7 +79,8 @@ This is a separate bug that the replay exposed. RGA3 accepts a scattered
 USERPTR window whose base is not 16-byte aligned and writes zeros
 (`got=00 want=a5`) instead of refusing the job. The fuzzer expects the refusal
 that forward-port patch `0071` adds. Both RGA3 replay steps showed it, with no
-kernel report. It needs the rewrite's equivalent of `0071`.
+kernel report. It needs the rewrite's equivalent of `0071`. `28bcc9ebf469` adds it; see
+[Refusal run](#refusal-run).
 
 ## Source comparison
 
@@ -209,6 +210,14 @@ On `P8081-Cad24` the same run gave `PASS=264 FAIL=56` and 144 guard reports.
 The boot's kernel log has no `guard written`, KASAN or `BUG:` line, and the
 taint stayed 262144 (TEST only).
 
+**RGA3.** The two RGA3 replay steps that wrote zeros on `P40a2-Cad24` now
+pass. `-c rga3 -n 0 -s 1 -v` gives `PASS=64 FAIL=0` (was 4/60), and
+`-c rga3 -n 64 -o all -t both -s 1 -v` gives `PASS=320 FAIL=0` (was 80/240).
+Under `strace` the sweep's 128 request ioctls return 0 for 68 and `EINVAL`
+for 60. So the refusals come from the driver's 16-byte check, not from a
+hardware fault. Neither step logged a kernel line, and the taint stayed
+262144.
+
 **RGB565 is refused outright.** On both kernels, every RGB565 copy, aligned
 ones included, fails with `EOPNOTSUPP`, although the format is in the
 rewrite's RGA2 format table. This is a separate open bug.
@@ -225,8 +234,8 @@ rewrite's RGA2 format table. This is a separate open bug.
   (arguments `w h src_off dst_off rot fmt`). `sweep.sh` runs the 76-case table
   under `strace`; the results are in `formats.txt` (`P8081-Cad24`) and
   `after.txt` (`Pac0b-Cad24`).
-- **Refusal fuzz:** `../rock-5b/build/rga-iommu-replay/after-*/fuzz.log`
-  (disposable).
+- **Refusal fuzz:** `../rock-5b/build/rga-iommu-replay/after-*/fuzz.log` for
+  RGA2 and `20261219-132214/` for RGA3, via `replay.sh` (disposable).
 - **Pass/fail signal:** the journal's kernel reports and the taint value before
   and after each step; the fuzzer's `PASS=`/`FAIL=` line.
 
@@ -236,7 +245,6 @@ rewrite's RGA2 format table. This is a separate open bug.
   only. Other formats, rotation, scaling and blending follow the same
   bytes-per-pixel rule but were not probed one by one. RGB565 could not be
   probed (see [Refusal run](#refusal-run)).
-- The RGA3 16-byte refusal is in `28bcc9ebf469` but has not run on the board.
 - The guard run's tail reports were not isolated to a single job.
 - That the pre-guard crashes came from these writes is inferred. Both crashes
   ran the same fuzz, but neither left a record of the job that faulted.
@@ -247,8 +255,7 @@ rewrite's RGA2 format table. This is a separate open bug.
 
 ## Next gate
 
-Run the RGA3 fuzz steps on `Pac0b-Cad24`: an unaligned scattered base must be
-refused, not written as zeros. Then rerun the `ioctl-fuzz-kasan`,
+Rerun the `ioctl-fuzz-kasan`,
 `iommu-stress` and `recovery-stress` stages. Find why RGB565 returns
 `EOPNOTSUPP`. Port `21a9346b0b55` and `28bcc9ebf469` to
 `rk3588-rewrite-mainline` and push both branches.
