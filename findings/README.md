@@ -212,7 +212,7 @@ The from-scratch MPP/RGA replacement: reviews, soft-CCU wedges, and reset/lifecy
 
 - [`2026-12-15`](2026-12-15-rewrite-rga-clip-gate-rejected-librga-rotate-and-fill.md) — Rewrite RGA refused librga's clip window, which rejected every 90/270° rotate and imrectangle
 - [`2026-12-14`](2026-12-14-rewrite-6-18-kasan-first-conformance-run.md) — Rewrite 6.18 KASAN conformance: MPP and decode are clean, the RGA driver rejects every rotation
-- [`2026-12-17`](2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md) — Rewrite RGA2 corrupts kernel memory under the scattered-USERPTR fuzz; a sink-guard build is pending
+- [`2026-12-17`](2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md) — Rewrite RGA2 corrupts kernel memory when both USERPTR bases are misaligned; a sink guard contains it
 - [`2026-12-17`](2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md) — Rewrite 6.18.68 KASAN conformance passes every required case, rotations included
 - [`2026-12-17`](2026-12-17-rewrite-rga-review-gate-mismatches.md) — Review of the rewrite RGA request gates found three more refusals and an fd leak; fixed on both tips
 - [`2026-12-16`](2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md) — Rewrite RGA direct-fd preflight refused librga's pre-swapped 90/270-degree destination; fixed on both tips
@@ -383,7 +383,7 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 `status.md` always uses current numbers.
 
 <!-- findings-index:start -->
-- [`2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md`](2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md) — Rewrite RGA2 corrupts kernel memory under the scattered-USERPTR fuzz; a sink-guard build is pending
+- [`2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md`](2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md) — Rewrite RGA2 corrupts kernel memory when both USERPTR bases are misaligned; a sink guard contains it
 - [`2026-12-17-rewrite-rga-review-gate-mismatches.md`](2026-12-17-rewrite-rga-review-gate-mismatches.md) — Review of the rewrite RGA request gates found three more refusals and an fd leak; fixed on both tips
 - [`2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md`](2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md) — Rewrite 6.18.68 KASAN conformance passes every required case, rotations included
 - [`2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md`](2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md) — Rewrite RGA direct-fd preflight refused librga's pre-swapped 90/270-degree destination; fixed on both tips

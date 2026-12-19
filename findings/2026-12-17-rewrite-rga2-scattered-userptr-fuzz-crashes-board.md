@@ -1,14 +1,14 @@
-# Rewrite RGA2 corrupts kernel memory under the scattered-USERPTR fuzz; a sink-guard build is pending
+# Rewrite RGA2 corrupts kernel memory when both USERPTR bases are misaligned; a sink guard contains it
 
 > Scope: clean-room rewrite RGA driver, RGA2 core (`fdb80000.rga2`), USERPTR
 > buffers scattered across pages
 > Source: `linux-rock5b:rk3588-rewrite-6.18@697cb614a8ef` (`P40a2-Cad24`,
 > Linux 6.18.68, KASAN/lockdep/kmemleak); guard commit `21a9346b0b55`;
 > `kernel-drivers/tests/rga-iommu-fuzz.cpp`
-> Date: 2026-12-17
-> Trust: MEASURED for the two crashes and the replay results; SOURCE-INSPECTED
-> for the driver comparison; INFERRED and unproven for the cause; the guard
-> build is not booted. OPEN
+> Date: 2026-12-17; guard run 2026-12-18
+> Trust: MEASURED for the two crashes, the replay, and the guard run on
+> `P8081-Cad24`; SOURCE-INSPECTED for the driver comparison; INFERRED for how
+> the stray writes reached kernel memory before the guard. BOOT-VERIFIED, OPEN
 
 ## Result
 
@@ -125,6 +125,47 @@ It took 48 minutes. The 130-minute build before it had compiled without ccache,
 because Armbian now ignores `USE_CCACHE` (fixed in `af9fe0c`). The package is
 not installed yet.
 
+## Guard run
+
+`P8081-Cad24` booted on 2026-12-18 with `uname -v` ending `g21a9346b0b55`,
+and boot KUnit passed 111 + 154. The run that reset the board,
+`rga-iommu-fuzz -c rga2 -n 64 -o all -t both -s 1 -v`, now completed with
+the taint unchanged (TEST only), `PASS=264 FAIL=56`. It logged 144
+`guard written` reports, plus at least 30 lost to rate limiting. All of them
+came from the destination table: 73 head, 71 tail. The guard caught writes that
+used to land in kernel or firmware memory.
+
+Single jobs then isolated the trigger. These were one RGBA 8888 80x64 or
+224x384 copy on RGA2, both buffers scattered USERPTR, at chosen byte offsets
+into the first page:
+
+| Source offset | Destination offset | Result |
+|---------------|--------------------|--------|
+| multiple of 4 | multiple of 4 | success, bit-exact, no guard report |
+| 1 or 2 | 0 or 16 | reported success, 2,566 bytes wrong |
+| 0, 3 or 16 | 1, 2, 33, 62 or 63 | `EFAULT` from the request ioctl, no guard report |
+| 1 or 2 | 61, 62 or 63 | `EFAULT` **and** a head-sink write: 48–104 bytes at sink offset `0x5a0` |
+
+The last row repeats exactly. `EFAULT` here is `rk_rga2_irq_result()`'s answer
+to the engine's error interrupt or a bus error, so these jobs ran on the
+hardware and failed partway. They wrote into the head guard on the way, which
+means below the destination's first page. Without the guard, that address
+wraps below RGA2 virtual address 0. The engine then reads a table "entry"
+about 4 MiB past the table and writes fuzz pixels to whatever physical address
+it finds there. That matches crash 1's pattern-like value in lockdep's data,
+and crash 2's reset with nothing logged.
+
+So the fault is that the rewrite passes RGA2 a USERPTR image base that is not
+4-byte aligned. RGA2 cannot handle such a base:
+
+- a misaligned source reads the wrong bytes and reports success;
+- a misaligned destination fails;
+- misaligning both can make the engine write outside the destination.
+
+The fuzzer counts the failures as expected refusals, and the wrong-pixel
+successes are its 56 differential mismatches. The RGA2 sweep was not new
+evidence of health either. Its 48 "refusals" were these hardware failures.
+
 ## Evidence and reproduction
 
 - **Crash 1:** run `20261217-142408`, `iommu-stress` stage. The Oops text is
@@ -138,9 +179,12 @@ not installed yet.
 
 ## Boundary
 
-- Two crashes, both RGA2 with scattered USERPTR, and no third. Neither
-  identifies the operation, size or channel that triggered it.
-- That RGA2 wrote the bytes is inferred from one register value, not observed.
+- Only RGBA 8888 copies were isolated. Which alignment RGA2 needs for 1-, 2-
+  and 3-byte formats and for the chroma planes is not measured. The 4-byte rule
+  above is the RGBA result.
+- The guard run's tail reports were not isolated to a single job.
+- That the pre-guard crashes came from these writes is inferred. Both crashes
+  ran the same fuzz, but neither left a record of the job that faulted.
 - The forward port has not run `rga-iommu-fuzz -c rga2 -n 64`, so the claim
   that the vendor pool hides the same overreach is untested.
 - The guard covers 1024 pages (4 MiB of RGA2 address space) on each side. A
@@ -148,15 +192,11 @@ not installed yet.
 
 ## Next gate
 
-Install the guard package and confirm 111 + 154 KUnit. Then run
-`rga-iommu-fuzz -c rga2 -n 64 -o all -t both -s 1 -v` with synced logging.
-
-- **Guard written, and the board survives:** the report names the channel,
-  side and geometry. Fix the extent the driver computes, and keep the guard.
-- **Board crashes with no guard report:** the hypothesis is wrong. Replay one
-  operation at a time (`-o copy|resize|rotate|cvt`), with the serial console
-  attached.
-- **Neither:** rerun several times before treating the bug as gone.
+Refuse RGA2 jobs whose image base is misaligned, before they reach the
+hardware, and keep the guard. Settle the per-format alignment first: repeat
+the single-job probe with RGB565, RGB888 and NV12 at offsets 1–3. Then the
+fuzz run above must finish with no `guard written` report and no `EFAULT`,
+and with every misaligned case refused.
 
 Separately, port the `0071` unaligned-base refusal to the rewrite's RGA3
 path.
