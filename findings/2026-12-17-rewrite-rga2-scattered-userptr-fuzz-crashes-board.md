@@ -1,21 +1,28 @@
-# Rewrite RGA2 corrupts kernel memory when both USERPTR bases are misaligned; a sink guard contains it
+# Rewrite RGA2 corrupts kernel memory when both USERPTR bases are misaligned; refusing them fixes it
 
 > Scope: clean-room rewrite RGA driver, RGA2 core (`fdb80000.rga2`), USERPTR
 > buffers scattered across pages
 > Source: `linux-rock5b:rk3588-rewrite-6.18@697cb614a8ef` (`P40a2-Cad24`,
 > Linux 6.18.68, KASAN/lockdep/kmemleak); guard commit `21a9346b0b55`;
+> refusal commit `28bcc9ebf469` (`Pac0b-Cad24`);
 > `kernel-drivers/tests/rga-iommu-fuzz.cpp`
-> Date: 2026-12-17; guard run 2026-12-18
-> Trust: MEASURED for the two crashes, the replay, and the guard run on
-> `P8081-Cad24`; SOURCE-INSPECTED for the driver comparison; INFERRED for how
-> the stray writes reached kernel memory before the guard. BOOT-VERIFIED, OPEN
+> Date: 2026-12-17; guard run 2026-12-18; refusal run 2026-12-19
+> Trust: MEASURED for the two crashes, the replay, the guard run on
+> `P8081-Cad24`, and the refusal run on `Pac0b-Cad24`; SOURCE-INSPECTED for the driver comparison; INFERRED for how
+> the stray writes reached kernel memory before the guard. ROOT-CAUSED,
+> BOOT-VERIFIED, PARTIAL (RGA3 refusal not yet run; kernel commits not pushed)
 
 ## Result
 
 The first `iommu-stress` run on the rewrite crashed the board, and a pinned
 replay crashed it again. Both crashes came from RGA2 jobs on scattered USERPTR
 buffers. The evidence points to the RGA2 engine writing pixel data into memory
-outside the job's buffers. The cause is not established.
+outside the job's buffers.
+
+The cause is that the rewrite passed RGA2 image bases the engine cannot fetch
+(see [Guard run](#guard-run)). Kernel `28bcc9ebf469` refuses them with
+`EINVAL` before the hardware. On it the same fuzz run finishes
+`PASS=320 FAIL=0` with no guard write (see [Refusal run](#refusal-run)).
 
 ### Crash 1: the `iommu-stress` stage
 
@@ -166,6 +173,46 @@ The fuzzer counts the failures as expected refusals, and the wrong-pixel
 successes are its 56 differential mismatches. The RGA2 sweep was not new
 evidence of health either. Its 48 "refusals" were these hardware failures.
 
+## Refusal run
+
+Kernel commit `28bcc9ebf469` refuses a misaligned plane base before the job
+is built. On RGA2 the luma/RGB base must be aligned to the format's
+bytes-per-pixel when that is a power of two, and the chroma base to the chroma
+plane's bytes-per-pixel. On RGA3 every plane's IOVA must be 16-byte aligned,
+which matches forward-port `0071`. Each refusal increments the debugfs counter
+`misaligned_base_reject_count`. The sink guard stays in. The KUnit case
+`rk_rga2_img_base_align_kunit` covers the rule with 9 cases.
+
+`Pac0b-Cad24` booted on 2026-12-19 with `uname -v` ending `g28bcc9ebf469`.
+Boot KUnit passed 111 + 155.
+
+**Single copies.** Each was one 80x64 RGA2 copy between scattered USERPTR
+buffers, with offsets of 0, 1, 2, 3, 4, 6, 8 and 16 on each side alone, plus
+the pairs 1/61, 2/62 and 1/63. That is 76 runs. The ioctl return values come
+from `strace`:
+
+| Format | Refused with `EINVAL` | Completed, all bit-exact |
+|--------|-----------------------|--------------------------|
+| RGBA 8888 | offsets 1, 2, 3, 6 on either side, all three pairs | 0, 4, 8, 16 |
+| NV12 | offsets 1, 3 on either side, pairs 1/61 and 1/63 | even offsets, pair 2/62 |
+| RGB888 | none | every case |
+| Y8 | none | every case |
+
+RGB888 and Y8 were already bit-exact at every offset on `P8081-Cad24`, so
+they are rightly not refused. The probe's two silent errors on that kernel are
+now refused: a misaligned RGBA source (2,566 wrong bytes) and an odd NV12
+destination (1 wrong byte). No run returned `EFAULT`.
+
+**Fuzz.** `rga-iommu-fuzz -c rga2 -n 64 -o all -t both -s 1 -v` finished
+`PASS=320 FAIL=0`: 80 content-checked copies and 240 expected refusals.
+On `P8081-Cad24` the same run gave `PASS=264 FAIL=56` and 144 guard reports.
+The boot's kernel log has no `guard written`, KASAN or `BUG:` line, and the
+taint stayed 262144 (TEST only).
+
+**RGB565 is refused outright.** On both kernels, every RGB565 copy, aligned
+ones included, fails with `EOPNOTSUPP`, although the format is in the
+rewrite's RGA2 format table. This is a separate open bug.
+
 ## Evidence and reproduction
 
 - **Crash 1:** run `20261217-142408`, `iommu-stress` stage. The Oops text is
@@ -174,14 +221,22 @@ evidence of health either. Its 48 "refusals" were these hardware failures.
   `rga-iommu-fuzz` built with `-c`. Per-step logs are in
   `../rock-5b/build/rga-iommu-replay/20261217-1443{45,18,29}/` (disposable).
   `-144429` is the empty `rga2-full` directory.
+- **Single-copy probe:** scratch `~/Code/tmp/rga-replay/one/one.cpp`
+  (arguments `w h src_off dst_off rot fmt`). `sweep.sh` runs the 76-case table
+  under `strace`; the results are in `formats.txt` (`P8081-Cad24`) and
+  `after.txt` (`Pac0b-Cad24`).
+- **Refusal fuzz:** `../rock-5b/build/rga-iommu-replay/after-*/fuzz.log`
+  (disposable).
 - **Pass/fail signal:** the journal's kernel reports and the taint value before
   and after each step; the fuzzer's `PASS=`/`FAIL=` line.
 
 ## Boundary
 
-- Only RGBA 8888 copies were isolated. Which alignment RGA2 needs for 1-, 2-
-  and 3-byte formats and for the chroma planes is not measured. The 4-byte rule
-  above is the RGBA result.
+- The alignment rule is measured for RGBA 8888, RGB888, NV12 and Y8 copies
+  only. Other formats, rotation, scaling and blending follow the same
+  bytes-per-pixel rule but were not probed one by one. RGB565 could not be
+  probed (see [Refusal run](#refusal-run)).
+- The RGA3 16-byte refusal is in `28bcc9ebf469` but has not run on the board.
 - The guard run's tail reports were not isolated to a single job.
 - That the pre-guard crashes came from these writes is inferred. Both crashes
   ran the same fuzz, but neither left a record of the job that faulted.
@@ -192,11 +247,8 @@ evidence of health either. Its 48 "refusals" were these hardware failures.
 
 ## Next gate
 
-Refuse RGA2 jobs whose image base is misaligned, before they reach the
-hardware, and keep the guard. Settle the per-format alignment first: repeat
-the single-job probe with RGB565, RGB888 and NV12 at offsets 1–3. Then the
-fuzz run above must finish with no `guard written` report and no `EFAULT`,
-and with every misaligned case refused.
-
-Separately, port the `0071` unaligned-base refusal to the rewrite's RGA3
-path.
+Run the RGA3 fuzz steps on `Pac0b-Cad24`: an unaligned scattered base must be
+refused, not written as zeros. Then rerun the `ioctl-fuzz-kasan`,
+`iommu-stress` and `recovery-stress` stages. Find why RGB565 returns
+`EOPNOTSUPP`. Port `21a9346b0b55` and `28bcc9ebf469` to
+`rk3588-rewrite-mainline` and push both branches.
