@@ -4,13 +4,14 @@
 > buffers scattered across pages
 > Source: `linux-rock5b:rk3588-rewrite-6.18@697cb614a8ef` (`P40a2-Cad24`,
 > Linux 6.18.68, KASAN/lockdep/kmemleak); guard commit `21a9346b0b55`;
-> refusal commit `28bcc9ebf469` (`Pac0b-Cad24`);
+> refusal commit `28bcc9ebf469` (`Pac0b-Cad24`); mainline `721e28ecdfc6`;
+> RGB565 fix `3e378a24c358` / `87922e4fd61d`;
 > `kernel-drivers/tests/rga-iommu-fuzz.cpp`
 > Date: 2026-12-17; guard run 2026-12-18; refusal run 2026-12-19
 > Trust: MEASURED for the two crashes, the replay, the guard run on
 > `P8081-Cad24`, and the refusal run on `Pac0b-Cad24`; SOURCE-INSPECTED for the driver comparison; INFERRED for how
 > the stray writes reached kernel memory before the guard. ROOT-CAUSED,
-> BOOT-VERIFIED, PARTIAL (kernel commits not pushed or ported to mainline)
+> BOOT-VERIFIED, PARTIAL (RGB565 and the stress stages open)
 
 ## Result
 
@@ -220,7 +221,25 @@ hardware fault. Neither step logged a kernel line, and the taint stayed
 
 **RGB565 is refused outright.** On both kernels, every RGB565 copy, aligned
 ones included, fails with `EOPNOTSUPP`, although the format is in the
-rewrite's RGA2 format table. This is a separate open bug.
+rewrite's RGA2 format table. The cause, from source (not yet confirmed on the
+board):
+
+- librga turns dithering on for every RGB565 or BGR565 destination. In
+  `NormalRga.cpp` the source-side test `!= RGB_565 || != BGR_565` is always
+  true, so any RGB source gets `ditherEn = 1`. `NormalRgaSetBitbltMode` then
+  sets bit 5 of `alpha_rop_flag`.
+- The vendor driver maps that bit to the destination's dither-down enable for
+  any destination format (`rga2_reg_info.c`, `s_RGA2_DST_INFO_SW_DITHER_DOWN_E`).
+- The rewrite's `rk_rga2_dither_flags_allowed()` accepts a nonzero
+  `alpha_rop_flag` only for a Y4 or Y8 destination, where it was added for Y4
+  dither output (`7ec38d0ad9af`). For any other destination it returns false,
+  and the RGA2 request validation returns `EOPNOTSUPP`.
+
+Fix `3e378a24c358` (6.18) / `87922e4fd61d` (mainline) accepts bit 5 alone
+on an RGB565 or BGR565 destination and sets `RK_RGA2_DST_DITHER_DOWN_EN` for
+it, as the vendor driver does. Every other flag on a 565 destination is still
+refused. The new KUnit case `rk_rga2_librga_565_dither_emit_kunit` passes, with
+111 + 156 in the KVM guest on both lines. It has not run on the board.
 
 ## Evidence and reproduction
 
@@ -256,6 +275,7 @@ rewrite's RGA2 format table. This is a separate open bug.
 ## Next gate
 
 Rerun the `ioctl-fuzz-kasan`,
-`iommu-stress` and `recovery-stress` stages. Find why RGB565 returns
-`EOPNOTSUPP`. Port `21a9346b0b55` and `28bcc9ebf469` to
-`rk3588-rewrite-mainline` and push both branches.
+`iommu-stress` and `recovery-stress` stages. Boot a build of `3e378a24c358` and repeat the RGB565 single copies; they
+must complete bit-exact apart from dither. Both commits are on the fork: 6.18 at `28bcc9ebf469` and
+mainline at `721e28ecdfc6` (clean cherry-picks, 111 + 155 KUnit in the KVM
+guest).
