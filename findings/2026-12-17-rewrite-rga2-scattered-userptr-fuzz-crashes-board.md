@@ -6,6 +6,7 @@
 > Linux 6.18.68, KASAN/lockdep/kmemleak); guard commit `21a9346b0b55`;
 > refusal commit `28bcc9ebf469` (`Pac0b-Cad24`); mainline `721e28ecdfc6`;
 > RGB565 fix `3e378a24c358` / `87922e4fd61d`;
+> RGA2 routing `ab169b790c70` / `16a0f2e384a8`;
 > `kernel-drivers/tests/rga-iommu-fuzz.cpp`
 > Date: 2026-12-17; guard run 2026-12-18; refusal run 2026-12-19;
 > conformance on `P974c-Cad24` 2026-12-20
@@ -283,6 +284,21 @@ refused.
 
 The RGB565 single copies have not yet been repeated on this kernel.
 
+**RGA2 routing.** `ab169b790c70` (6.18) / `16a0f2e384a8` (mainline) drops
+RGA3 from a bitblt task's eligible engines when one of its USERPTR planes has
+a sub-page offset that is not 16-byte aligned, so the scheduler runs it on
+RGA2. It does so only when RGA2 can run the task: RGA2's bitblt validator
+(formats, raster layout only, geometry, scale ratios, CSC and feature
+combinations) has accepted it, and RGA2's own per-format base alignment,
+predicted from the imports' sub-page offsets the way `rk_rga2_mmu_fill_img()`
+lays the planes out, holds for every plane. Otherwise RGA3 keeps the task and
+refuses it at map time, as it does for a task pinned to RGA3. RGA2 reaches
+USERPTR pages above 4 GiB through SWIOTLB, so high memory does not exclude it;
+a DMA-BUF RGA2 cannot map still fails at map time, as before. The KUnit case
+`rk_rga_rga3_misaligned_userptr_prefers_rga2_kunit` covers the 8-byte NV12
+source and destination, an odd NV12 base and a 2-byte RGBA base (both kept on
+RGA3), a DMA-BUF, and an RGA3 pin; KVM KUnit passes 111 + 157 on both lines.
+
 ## Evidence and reproduction
 
 - **Crash 1:** run `20261217-142408`, `iommu-stress` stage. The Oops text is
@@ -316,9 +332,9 @@ The RGB565 single copies have not yet been repeated on this kernel.
 
 ## Next gate
 
-Schedule a job whose plane base RGA3 cannot fetch onto RGA2 instead of
-refusing it; `parallel_enc_h264` and `parallel_roundtrip_h264` must then run
-with no `misaligned_base_reject_count` increase. Repeat the RGB565 single
+Boot a build of `ab169b790c70` and rerun the conformance set:
+`parallel_enc_h264` and `parallel_roundtrip_h264` must run with no
+`misaligned_base_reject_count` increase and no `RGA_BLIT fail`. Repeat the RGB565 single
 copies on `P974c-Cad24`; they must complete instead of returning
 `EOPNOTSUPP`. Then rerun the `ioctl-fuzz-kasan`, `iommu-stress` and
 `recovery-stress` stages.
