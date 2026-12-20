@@ -7,9 +7,11 @@
 > refusal commit `28bcc9ebf469` (`Pac0b-Cad24`); mainline `721e28ecdfc6`;
 > RGB565 fix `3e378a24c358` / `87922e4fd61d`;
 > `kernel-drivers/tests/rga-iommu-fuzz.cpp`
-> Date: 2026-12-17; guard run 2026-12-18; refusal run 2026-12-19
+> Date: 2026-12-17; guard run 2026-12-18; refusal run 2026-12-19;
+> conformance on `P974c-Cad24` 2026-12-20
 > Trust: MEASURED for the two crashes, the replay, the guard run on
-> `P8081-Cad24`, and the refusal run on `Pac0b-Cad24`; SOURCE-INSPECTED for the driver comparison; INFERRED for how
+> `P8081-Cad24`, the refusal run on `Pac0b-Cad24`, and the conformance run on
+> `P974c-Cad24`; SOURCE-INSPECTED for the driver comparison; INFERRED for how
 > the stray writes reached kernel memory before the guard. ROOT-CAUSED,
 > BOOT-VERIFIED, PARTIAL (RGB565 and the stress stages open)
 
@@ -241,6 +243,46 @@ it, as the vendor driver does. Every other flag on a 565 destination is still
 refused. The new KUnit case `rk_rga2_librga_565_dither_emit_kunit` passes, with
 111 + 156 in the KVM guest on both lines. It has not run on the board.
 
+## Conformance on `P974c-Cad24`
+
+`P974c-Cad24` is the `rewrite-debug` build of `3e378a24c358` (40 min with
+ccache; image deb sha256 `2e8a50e6…cdd4353b24`). It booted on 2026-12-20 with
+`uname -v` ending `g3e378a24c358`, and boot KUnit passed 111 + 156. The
+default `rewrite-kasan` conformance run `20261220-150944` passed all twelve
+stages in 8.3 min:
+
+| Suite | Required | Diagnostic |
+|-------|----------|------------|
+| MPP | 12/12 | none |
+| librga | 31/31 | 1 fail, 5 missing |
+| GStreamer | 103/103 | 31 pass, 10 fail |
+| FFmpeg | 14/14 | 11/11 |
+
+The diagnostic failures and missing cases are the same set as the 2026-12-17
+green run (GStreamer's VP8 and JPEG encoder cases, librga's
+`rga_allocator_drm_phy_demo` and five absent demos). Every suite's dmesg scan
+found 0 new and 0 fatal lines with lockdep alive, the boot has no KASAN,
+`BUG:`, `WARNING:` or `guard written` line, and the taint stayed TEST only. No
+MPP or RGA timeout, IOMMU fault, IRQ error or sink hit was counted.
+`ffmpeg_encode_h264_options` gave 47.4 dB average, 43.6 dB worst frame, so
+the 2026-12-17 drop (42.6 / 27.7 dB) did not recur.
+
+**The refusal is visible in a required case.** `misaligned_base_reject_count`
+rose by 98 during the GStreamer stage, and by 0 during librga and FFmpeg (it
+read 6 before librga; those 6 were not traced). All 98 are RGA blits in two
+required cases, `parallel_enc_h264` (53) and `parallel_roundtrip_h264` (45),
+logged by librga as `RGA_BLIT fail: Invalid argument`. Their sources are
+`videotestsrc` CPU buffers at addresses such as `0x…74c8`: 8-byte aligned NV12,
+not 16-byte aligned, so the RGA3 rule refuses them. Both cases still pass,
+because `mpph264enc` falls back when the blit fails. On 2026-12-17 the same
+blits succeeded on RGA3, which drops the low 4 address bits, so they probably
+fed the encoder wrong pixels; the cases discard their output, so this was
+never checked. Forward-port `0071` refuses them the same way. RGA2 can fetch
+such a base, so a job RGA3 cannot fetch should be scheduled there instead of
+refused.
+
+The RGB565 single copies have not yet been repeated on this kernel.
+
 ## Evidence and reproduction
 
 - **Crash 1:** run `20261217-142408`, `iommu-stress` stage. The Oops text is
@@ -274,10 +316,9 @@ refused. The new KUnit case `rk_rga2_librga_565_dither_emit_kunit` passes, with
 
 ## Next gate
 
-Rerun the `ioctl-fuzz-kasan`,
-`iommu-stress` and `recovery-stress` stages. `P974c-Cad24` is the `rewrite-debug` build of `3e378a24c358` (40 min with
-ccache; image deb sha256 `2e8a50e6…cdd4353b24`, `uname -v` ending
-`g3e378a24c358`). Boot it and repeat the RGB565 single copies; they must
-complete instead of returning `EOPNOTSUPP`. Both commits are on the fork: 6.18 at `28bcc9ebf469` and
-mainline at `721e28ecdfc6` (clean cherry-picks, 111 + 155 KUnit in the KVM
-guest).
+Schedule a job whose plane base RGA3 cannot fetch onto RGA2 instead of
+refusing it; `parallel_enc_h264` and `parallel_roundtrip_h264` must then run
+with no `misaligned_base_reject_count` increase. Repeat the RGB565 single
+copies on `P974c-Cad24`; they must complete instead of returning
+`EOPNOTSUPP`. Then rerun the `ioctl-fuzz-kasan`, `iommu-stress` and
+`recovery-stress` stages.
