@@ -1013,6 +1013,14 @@ diagnostics also include `gst_inspect_kmssrc`, `kms_capture_dmabuf_fakesink`,
 `GST_ENABLE_KMS_CASES`, `GST_REQUIRE_KMS_CASES`,
 `GST_KMS_CAPTURE_BUFFERS`, `GST_KMS_SRC_ARGS`, and `GST_TIMEOUT`.
 
+**Progress output.** The suite prints a timestamped `PROGRESS` line before and
+after every case (`case [n/total] class/name: start`, then
+`done result=… status=… elapsed=…s`), plus preflight and postflight lines, and
+syncs before each hardware touch, as the librga suite does. After a hard wedge
+the last `PROGRESS` line names the case that was running. A case that does not
+pass also prints the last `GST_FAIL_LOG_LINES` lines (default `15`, `0` to
+disable) of its log, so the failure reads directly in the run log.
+
 **10-bit chroma content check.** The four 10-bit cases that emit a CPU-readable
 output — `generated_dec_h265_10_rga_scale`,
 `generated_dec_h265_10_env_disable_nv12_10`, and their `422_10` siblings — are

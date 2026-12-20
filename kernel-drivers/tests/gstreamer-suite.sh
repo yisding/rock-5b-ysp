@@ -3154,6 +3154,19 @@ validate_case_builders()
 	printf "validated %s GStreamer case builders\n" "$total"
 }
 
+# Print a case's last log lines to the terminal so a failure is readable in
+# the run log without opening the per-case file.
+show_case_log_tail()
+{
+	local log=$1
+	local lines=${GST_FAIL_LOG_LINES:-15}
+
+	[ "$lines" -gt 0 ] 2>/dev/null || return 0
+	[ -s "$log" ] || return 0
+	printf '  --- last %s lines of %s ---\n' "$lines" "$log"
+	tail -n "$lines" "$log" | sed 's/^/  | /'
+}
+
 run_case()
 {
 	local class=$1
@@ -3176,6 +3189,8 @@ run_case()
 	if [ -z "$case_name" ]; then
 		return
 	fi
+	case_index=$((case_index + 1))
+	suite_progress "case [$case_index/$case_total] $class/$case_name: start"
 
 	set +e
 	build_case_command "$case_name"
@@ -3192,6 +3207,7 @@ run_case()
 			result=unknown
 		fi
 		record_summary "$class" "$case_name" "$status" 0 "$result"
+		suite_progress "case [$case_index/$case_total] $class/$case_name: done result=$result ($BUILD_ERROR)"
 		if [ "$class" = "required" ]; then
 			failed=1
 		fi
@@ -3202,6 +3218,7 @@ run_case()
 		printf "missing\n" > "$status_file"
 		printf "missing executable: %s\n" "${CMD[0]}" > "$log"
 		record_summary "$class" "$case_name" missing 0 missing
+		suite_progress "case [$case_index/$case_total] $class/$case_name: done result=missing (${CMD[0]})"
 		if [ "$class" = "required" ]; then
 			failed=1
 		fi
@@ -3209,6 +3226,10 @@ run_case()
 	fi
 
 	write_command_file "$command_file"
+	# Persist the rows written so far before the hardware touch: after a
+	# hard wedge, the last summary row plus the last PROGRESS line on the
+	# terminal name the killer case.
+	sync
 	start=$(suite_now_ns)
 	set +e
 	suite_run_strict "$log" run_case_payload "$case_name"
@@ -3230,7 +3251,7 @@ run_case()
 			fi
 		fi
 	elif [ "$status" -eq 124 ]; then
-		result=timeout
+		result="timeout"
 		if [ "$class" = "required" ]; then
 			failed=1
 		fi
@@ -3243,6 +3264,10 @@ run_case()
 	printf "%s\n" "$status" > "$status_file"
 
 	record_summary "$class" "$case_name" "$status" "$elapsed" "$result"
+	suite_progress "case [$case_index/$case_total] $class/$case_name: done result=$result status=$status elapsed=${elapsed}s"
+	if [ "$result" != pass ]; then
+		show_case_log_tail "$log"
+	fi
 }
 
 if [ "$GST_VALIDATE_CASES" = "1" ]; then
@@ -3250,6 +3275,14 @@ if [ "$GST_VALIDATE_CASES" = "1" ]; then
 	exit $?
 fi
 
+case_index=0
+case_total=0
+for case_name in $required_cases $diagnostic_cases; do
+	case_total=$((case_total + 1))
+done
+suite_progress "gstreamer: $case_total cases (required + diagnostic); per-case logs in $OUT"
+
+suite_progress "preflight: state snapshot and dmesg baseline"
 snapshot_state before
 if ! suite_dmesg_start "$OUT"; then
 	echo "FAIL: dmesg is required but unreadable" >&2
@@ -3267,6 +3300,7 @@ for case_name in $diagnostic_cases; do
 	run_case diagnostic "$case_name"
 done
 
+suite_progress "postflight: state snapshot, debugfs counters and dmesg scan"
 snapshot_state after
 debugfs_counter_snapshot "$OUT/debugfs-counters-after.tsv" \
 	mpp /sys/kernel/debug/rk_mpp_rewrite \
