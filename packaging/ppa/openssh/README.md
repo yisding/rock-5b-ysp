@@ -172,10 +172,13 @@ the board.
   passed. `dput` uploaded at 02:36 UTC on 2026-12-21 (18:36 PST on
   2026-12-20). Launchpad accepted it as source publication
   [`19242709`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+sourcepub/19242709)
-  (`Pending`); arm64 build
+  (`Pending`). arm64 build
   [`34738517`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+build/34738517)
-  was `Currently building` at 02:48 UTC. [W05](../../../status.md#watch-w05)
-  owns the later build and publication state. Signed-artifact SHA-256 values:
+  was `Successfully built` at 02:44 UTC (299 s; its log also ends the unit
+  tests in `unit tests passed`), and all seven arm64 binaries were `Published`
+  at 03:10 UTC and present in the resolute `binary-arm64` index at 03:15 UTC.
+  [W05](../../../status.md#watch-w05) owns later publication state.
+  Signed-artifact SHA-256 values:
   - Debian tar: `ff23e0e7bfdc17ac608b9e45ae78d4bce5b19be5056e7cb8f4eed9c681494ca0`;
   - `.dsc`: `04027abe832ee6be8c8feb65090dfbe2a8bdfce09d53816e178efe0ff7bf7a3c`;
   - `.buildinfo`: `a954000dd2bfbe01cf8bb0fcf5f0d9ed2be406f66a4d39d7453128f77461a78c`;
@@ -183,7 +186,8 @@ the board.
 
 Not exercised: the upgrade on the board itself, the interactive `ucf`
 three-way question, the Launchpad-built binaries (the guests ran the local
-build of the same source), FIDO and PKCS#11 keys, X11 forwarding,
+build of the same source; only their publication was checked), FIDO and
+PKCS#11 keys, X11 forwarding,
 `ssh-askpass-gnome`, and the DEP-8 `socket-activation`,
 `systemd-socket-activation`, `sshd-socket-generator`, and `xinetd` tests as
 such. The next proof is the board's own upgrade from the published binaries

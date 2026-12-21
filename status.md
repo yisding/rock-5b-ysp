@@ -95,7 +95,7 @@ state observed on its last-checked date.
 | W01 | [Armbian media-patch drift](#watch-w01) | 2026-12-07 | Forward-port lane moved to Armbian main `bb94f01e` (6.18.67 patch rewrite); four core patches disabled, the CAN echo-skb patch gone upstream. All 109 patches applied to 6.18.67. The DT anchors are unaudited. |
 | W02 | [Armbian patcher precedence](#watch-w02) | 2026-08-04 | Core-wins behavior unchanged; rename workaround still required. |
 | W04 | [Ubuntu FFmpeg version](#watch-w04) | 2026-08-04 | Resolute still publishes `7:8.0.1-3ubuntu2`. |
-| W05 | [Launchpad PPA publication](#watch-w05) | 2026-12-20 | Forward-port 6.18.68 / `0001`–`0109` (source `19089753`, build `34168696`) and Plymouth `-0ubuntu8.3~rk1` (source `19089871`, build `34263099`) are both built and Published, binaries included, and installed on the board; 6.18.67 is Superseded. OpenSSH `1:10.6p2-1ubuntu2~rk1` (source `19242709`, build `34738517`) was uploaded to the experimental archive on 2026-12-20 and is building; not installed. |
+| W05 | [Launchpad PPA publication](#watch-w05) | 2026-12-20 | Forward-port 6.18.68 / `0001`–`0109` (source `19089753`, build `34168696`) and Plymouth `-0ubuntu8.3~rk1` (source `19089871`, build `34263099`) are both built and Published, binaries included, and installed on the board; 6.18.67 is Superseded. OpenSSH `1:10.6p2-1ubuntu2~rk1` (source `19242709`, build `34738517`) was uploaded to the experimental archive on 2026-12-20, built, and its arm64 binaries are Published; not installed. |
 | W06 | [Mesa MR stack](#watch-w06) | 2026-08-04 | Four MRs still open; the rebase need moved from !42679 to !42614. |
 | W07 | [`ffmpeg-rockchip-81` tips](#watch-w07) | 2026-08-04 | `main` unchanged, but `ffmpeg-80` and `ffmpeg-81` both moved; their replay evidence is stale. |
 | W10 | [GRD release and recovery branches](#watch-w10) | 2026-08-04 | Release remains `c4ef3c9`; the unshipped forced-IDR recovery branch remains `100da72`. Package/board state routes to W05 and track 7. |
@@ -238,10 +238,11 @@ state observed on its last-checked date.
   `ubuntu-rock-5b-experimental` at 02:36 UTC on 2026-12-21 (18:36 PST on
   2026-12-20) and accepted as source publication
   [`19242709`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+sourcepub/19242709)
-  (`Pending`); arm64 build
+  (still `Pending` at 03:15 UTC); arm64 build
   [`34738517`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+build/34738517)
-  was `Currently building` at 02:48 UTC and no binary was Published yet. It is
-  not installed on the board. The normal-archive identities below were not
+  was `Successfully built` at 02:44 UTC, and `getPublishedBinaries` shows all
+  seven arm64 binaries `Published` at 03:10 UTC; the resolute `binary-arm64`
+  index listed them at 03:15 UTC. It is not installed on the board. The normal-archive identities below were not
   requeried. [OpenSSH package record](./packaging/ppa/openssh/README.md).
 - **State 2026-12-16:** `getPublishedSources`, the two builds and
   `getPublishedBinaries` show both 2026-12-15 uploads complete. Forward-port
