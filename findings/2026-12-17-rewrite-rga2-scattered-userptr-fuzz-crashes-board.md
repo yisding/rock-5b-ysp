@@ -338,7 +338,8 @@ RGA3), a DMA-BUF, and an RGA3 pin; KVM KUnit passes 111 + 157 on both lines.
 
 ## Next gate
 
-Boot a build of `ab169b790c70` and rerun the conformance set:
+Boot `P7e7d-Cad24`, the `rewrite-debug` build of `ab169b790c70` (50 min with
+ccache; image deb sha256 `babe6689…ed1ff2259d0`), and rerun the conformance set:
 `parallel_enc_h264` and `parallel_roundtrip_h264` must run with no
 `misaligned_base_reject_count` increase and no `RGA_BLIT fail`. Then rerun
 the `ioctl-fuzz-kasan`, `iommu-stress` and `recovery-stress` stages.
