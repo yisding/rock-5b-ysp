@@ -50,20 +50,25 @@ were signed, uploaded and accepted (`public` source `19243566`, build
 [`34740133`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+build/34740133);
 `wip` source `19243569`, build
 [`34740137`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+build/34740137)).
-Both profiles pass a full native arm64 compile locally, but that build was
-incremental; Launchpad's is the first cold, whole-package build of this pin,
-and **it had not finished when this was written**. Until it does and the
-binaries publish, `apt` still installs the September `v7.3-rc2` kernel
-described next. [W05](../../../status.md#watch-w05) owns the live archive
-record.
+Both builds succeeded on Launchpad's arm64 builders, and the sources and all
+six arm64 binaries are **Published**, so `apt` now installs the `v7.4`
+kernel. The local compile was incremental; Launchpad's is the first cold,
+whole-package build of this pin, and neither build log has a compiler
+warning. Neither package is installed on the board.
+[W05](../../../status.md#watch-w05) owns the live archive record.
 
-First upload: 2026-09-13, `7.3.0~rc2+git20260913+rk3588maxline{public,wip}-0ubuntu1`.
-Both are **Published** as source publications, both built successfully on
+| Binary | `public` bytes | `wip` bytes |
+| --- | ---: | ---: |
+| `linux-image-ysp-maxline-*-rockchip64` | 56,778,958 | 56,773,650 |
+| `linux-dtb-ysp-maxline-*-rockchip64` | 781,874 | 781,614 |
+| `linux-headers-ysp-maxline-*-rockchip64` | 17,210,708 | 17,192,924 |
+
+First upload, now Superseded: 2026-09-13, `7.3.0~rc2+git20260913+rk3588maxline{public,wip}-0ubuntu1`.
+Both were Published as source publications, both built successfully on
 Launchpad's arm64 builders (`public` build
 [`33593389`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+build/33593389),
 `wip` build
 [`33593390`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+build/33593390)),
-and both have Published binaries. This is `wip`'s first full-tree compile of
+and both had Published binaries. That was `wip`'s first full-tree compile of
 any kind — the local gate before this was a focused directory subset, not a
-whole-package build. [W05](../../../status.md#watch-w05) owns the live archive
-record.
+whole-package build.

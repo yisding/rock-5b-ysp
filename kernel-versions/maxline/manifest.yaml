@@ -24,9 +24,9 @@ profiles:
     release: 7.4.0-ysp-maxline-wip-rockchip64
     package_version: 7.4.0+git20261221+rk3588maxlinewip-0ubuntu1
 predecessor:
-  # The 2026-09-13 v7.3-rc2 pin this refresh replaces. Its packages were the
-  # ones in ppa:yi-ding/ubuntu-rock-5b-experimental until the 2026-12-21
-  # upload.
+  # The 2026-09-13 v7.3-rc2 pin this refresh replaces. Its packages are
+  # Superseded in ppa:yi-ding/ubuntu-rock-5b-experimental since the
+  # 2026-12-21 upload.
   base_ref: v7.3-rc2
   base_commit: df2908090cda368b01ff43709f51890076c56157
   public_commit: 1e66ae0b4633f6a3de00b7bd705b10c45f44ff8a
@@ -253,8 +253,9 @@ verification:
   launchpad_build_public_id: 34740133
   launchpad_build_wip_id: 34740137
   uploaded_note: >-
-    Both source packages were signed, uploaded and accepted on 2026-12-21.
-    status.md W05 owns the Launchpad build and publication state. The
+    Both source packages were signed and uploaded on 2026-12-21; both arm64
+    builds succeeded and the binaries are Published. status.md W05 owns the
+    live archive record. The
     2026-12-20 v7.4 pin (public 38e1e020273e, wip 8652a544539a) was
     superseded by this one before any upload.
   booted_on_rock_5b: false

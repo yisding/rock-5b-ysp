@@ -18,8 +18,8 @@
 > arm64 `Image modules dtbs` build passes for both with no compiler warning,
 > and the code the pinned configuration skips compiles under an extended
 > configuration. Both profiles produced source packages, which were signed
-> and uploaded to `ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21.
-> Nothing has been installed or booted.
+> and uploaded to `ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21,
+> where both built and published. Nothing has been installed or booted.
 
 ## Repository handoff
 
@@ -802,10 +802,13 @@ On `v7.4`, both profiles of the current pin pass the full-tree
 configuration skips compiles under an extended configuration. Both results
 are incremental over an existing object tree, not cold builds. Both profiles
 build source packages, which were signed and uploaded to
-`ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21; the Launchpad build
-is the first cold, whole-package build of this pin, and
-[W05](../../status.md#watch-w05) records its outcome. No binary package has
-been built from this pin locally. **No maxline package has been installed or
+`ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21. Launchpad's arm64
+builds `34740133` (`public`) and `34740137` (`wip`) are the first cold,
+whole-package builds of this pin; both succeeded with gcc 15.2.0 and no
+compiler warning or error in either log, and the six binaries are Published
+([W05](../../status.md#watch-w05)). No binary package has been built from
+this pin locally, and the Launchpad binaries' payloads have not been
+inspected. **No maxline package has been installed or
 booted.** There is no claim for NVMe/root survival, Ethernet, USB, PCIe,
 suspend, display, audio, DisplayPort AltMode, camera, codec, NPU, crypto,
 HDMI-RX, FRL, or VP9 runtime behavior.
