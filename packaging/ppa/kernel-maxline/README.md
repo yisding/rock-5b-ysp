@@ -44,12 +44,18 @@ Sign and upload with the [publication runbook](../docs/publishing.md). A
 successful upload proves transfer only; the kernel-version project owns the
 compile and hardware boundary, and no maxline profile has been booted.
 
-**Current pin, not uploaded:** the 2026-12-21 pin on Linux `v7.4`
-builds `7.4.0+git20261221+rk3588maxline{public,wip}-0ubuntu1` source packages
-locally, and both profiles pass a full native arm64 compile, but neither has
-been uploaded. The archive still serves the September packages described
-next, so `apt` installs a `v7.3-rc2` maxline kernel until someone uploads the
-new pair.
+**Current upload:** 2026-12-21, the pin on Linux `v7.4`,
+`7.4.0+git20261221+rk3588maxline{public,wip}-0ubuntu1`. Both source packages
+were signed, uploaded and accepted (`public` source `19243566`, build
+[`34740133`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+build/34740133);
+`wip` source `19243569`, build
+[`34740137`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+build/34740137)).
+Both profiles pass a full native arm64 compile locally, but that build was
+incremental; Launchpad's is the first cold, whole-package build of this pin,
+and **it had not finished when this was written**. Until it does and the
+binaries publish, `apt` still installs the September `v7.3-rc2` kernel
+described next. [W05](../../../status.md#watch-w05) owns the live archive
+record.
 
 First upload: 2026-09-13, `7.3.0~rc2+git20260913+rk3588maxline{public,wip}-0ubuntu1`.
 Both are **Published** as source publications, both built successfully on

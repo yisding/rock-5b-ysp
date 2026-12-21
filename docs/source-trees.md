@@ -471,7 +471,8 @@ The driver-quality document owns findings and line-level interpretation.
 
 The 2026-12-21 pin, which is the current package input: the 2026-12-20
 refresh onto `v7.4` plus the fifteen further public series that apply on it.
-It is not uploaded; the archive still serves the 2026-09-13 pins below:
+Its source packages were uploaded to
+`ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21:
 
 | Ref | Pin | Role |
 |-----|-----|------|
@@ -484,7 +485,7 @@ It is not uploaded; the archive still serves the 2026-09-13 pins below:
 | Superseded 2026-12-20 WIP | `8652a544539ae8fc8f8f58e1da752010c4de1758` | `maxline-wip-20261220`, +24 commits; never uploaded |
 
 The 2026-09-13 refresh, which is what
-`ppa:yi-ding/ubuntu-rock-5b-experimental` still serves:
+`ppa:yi-ding/ubuntu-rock-5b-experimental` served until that upload:
 
 | Ref | Pin | Role |
 |-----|-----|------|

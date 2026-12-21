@@ -17,8 +17,9 @@
 > with the fifteen further public series that apply. The full-tree native
 > arm64 `Image modules dtbs` build passes for both with no compiler warning,
 > and the code the pinned configuration skips compiles under an extended
-> configuration. Both profiles produced unsigned source packages. Nothing
-> has been uploaded, installed, or booted.
+> configuration. Both profiles produced source packages, which were signed
+> and uploaded to `ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21.
+> Nothing has been installed or booted.
 
 ## Repository handoff
 
@@ -390,8 +391,26 @@ both unsigned source packages from the checked-in deltas and configuration:
 | `…-wip_…-0ubuntu1.dsc` | 1,702 | `f445fef99bd91707f8af7fdbc6d75f18f3cce2c481e0378704663f95e1a1af43` |
 | `…-wip_…-0ubuntu1_source.changes` | | `115cbd4f14c2fd06ab57c31826a7509e30c6c571f85bbb4741ad5d22004a72ce` |
 
-They are unsigned, target `resolute`, and **were not uploaded**. No binary
-package has been built from this pin.
+They target `resolute`. The hashes above are of the unsigned files as
+built. Signing rewrites the `.dsc` and `.changes`, and the signed files are
+what was uploaded:
+
+| Signed artifact | SHA-256 |
+| --- | --- |
+| `…-public_…-0ubuntu1.dsc` | `7dccda07f80da5e7150aadfac8077ad2008e23bfe3d999b8ee2738057d3d2ede` |
+| `…-public_…-0ubuntu1_source.changes` | `d79e390535b75042fc7ac391ebd8329fe221bb39166c7bd46863e2f3261f9c45` |
+| `…-wip_…-0ubuntu1.dsc` | `2d51aad32bcd54879bde68955abeec1f2b573845ec5812e0b956f2564b537903` |
+| `…-wip_…-0ubuntu1_source.changes` | `f6e4f28e95ff9c1b0a87731534fb0f5456c5a2c26a0f9d7f8e5f4fdf052f241c` |
+
+Before upload, the signatures on all four files verified, every payload
+matched its `Checksums-Sha256` entry, and each `.dsc` extracted with
+`dpkg-source -x`; the extracted trees carry the two new config lines, the
+`iep2` and `rkjpegd` driver directories, and FRL code only in `wip`. Both
+were uploaded to `ppa:yi-ding/ubuntu-rock-5b-experimental` at 16:18 UTC on
+2026-12-21 and accepted as source publications `19243566` (`public`) and
+`19243569` (`wip`). [W05](../../status.md#watch-w05) owns the Launchpad build
+and publication state. No binary package has been built from this pin
+locally.
 
 **The subsections below were recorded on the 2026-12-20 pin**, public
 `38e1e020273e` and WIP `8652a544539a`. Those 189 commits are the first 189 of
@@ -781,11 +800,13 @@ future revision of the RK3588 crypto series.
 On `v7.4`, both profiles of the current pin pass the full-tree
 `Image modules dtbs` build with no warning, and the carried code the pinned
 configuration skips compiles under an extended configuration. Both results
-are incremental over an existing object tree, not cold builds. Both profiles build
-unsigned source packages, and **none was uploaded**:
-`ppa:yi-ding/ubuntu-rock-5b-experimental` still serves the 2026-09-13
-`v7.3-rc2` packages. No binary package has been built from this pin, locally
-or on Launchpad. **No maxline package has been installed or booted.** There is no claim for NVMe/root survival, Ethernet, USB, PCIe,
+are incremental over an existing object tree, not cold builds. Both profiles
+build source packages, which were signed and uploaded to
+`ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21; the Launchpad build
+is the first cold, whole-package build of this pin, and
+[W05](../../status.md#watch-w05) records its outcome. No binary package has
+been built from this pin locally. **No maxline package has been installed or
+booted.** There is no claim for NVMe/root survival, Ethernet, USB, PCIe,
 suspend, display, audio, DisplayPort AltMode, camera, codec, NPU, crypto,
 HDMI-RX, FRL, or VP9 runtime behavior.
 

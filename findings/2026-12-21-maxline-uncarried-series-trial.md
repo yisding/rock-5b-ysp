@@ -186,5 +186,7 @@ package evidence is in
 ## Boundary
 
 The trial is a trial application and a compile result, and the pin adds a
-full build of both profiles. Nothing was booted, and nothing was uploaded.
+full build of both profiles. Nothing was booted. The pinned source packages
+were uploaded to the experimental archive later the same day;
+[W05](../status.md#watch-w05) owns that record.
 The six series listed above are still not carried.
