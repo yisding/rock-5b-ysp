@@ -1,21 +1,25 @@
 # RK3588 maxline implementation and build record
 
-> Scope: 2026-09-13 rebase of the RK3588 maxline `public`/`wip` stacks from
-> shipped Linux `v7.2` to `v7.3-rc2`, the five-series proposal refresh on top
-> of it, and the first source-package build; plus retained earlier evidence
+> Scope: 2026-12-20 move of the RK3588 maxline `public`/`wip` stacks from
+> `v7.3-rc2` to released Linux `v7.4`, the replay of the public stack from
+> current sources, the rebuilt FRL tail, and the compile and source-package
+> gates; plus retained earlier evidence
 > Source: this directory's [`README.md`](README.md), manifest, public/WIP
 > ledgers, exported patches, pinned configuration, and the
 > native build and package inspections recorded below
-> Date: 2026-09-13
+> Date: 2026-12-21
 > Trust: MEASURED (build/package results) / SOURCE-INSPECTED (integrated trees
 > and package payloads) / CONFIG-INSPECTED (pinned final configuration)
 > Board/build host: Radxa ROCK 5B, native arm64
 > Host OS: Armbian 26.5.1 / Ubuntu 26.04 (`resolute`)
-> Running recovery kernel: `6.18.44-ysp-rockchip64`
-> Result: `public` rebased to `v7.3-rc2`, refreshed five proposal series, and
-> **passes a full native arm64 `Image modules dtbs` build**. `wip` replayed its
-> 19-commit tail cleanly but was not compiled. Both profiles produced signed
-> source packages. Nothing has been installed or booted.
+> Running recovery kernel: `6.18.68-ysp-rockchip64`
+> Result: both profiles replayed onto `v7.4`. Focused native arm64 compile
+> gates pass for both, the device trees build, and the code the pinned
+> configuration skips compiles under an extended configuration. Both
+> profiles produced unsigned source packages. The full-tree
+> `Image modules dtbs` build of `public` was still running when this was
+> recorded. Nothing
+> has been uploaded, installed, or booted.
 
 ## Repository handoff
 
@@ -44,30 +48,37 @@ the refreshed source profiles; no refreshed binary package is claimed here.
 
 | Layer | Identity | Size relative to parent |
 | --- | --- | --- |
-| Linus base | `v7.3-rc2`, `df2908090cda368b01ff43709f51890076c56157` | fetched 2026-09-13; Makefile version `7.3.0-rc2` |
-| Public | `maxline-public-20260913`, `1e66ae0b4633f6a3de00b7bd705b10c45f44ff8a` | 248 commits; 171 files, 30,742 insertions, 4,524 deletions above `v7.3-rc2` |
-| WIP | `maxline-wip-20260913`, `7306d4ede54c9a78cebd3ed31156bdeecc57dc2d` | 19-commit tail; 18 files, 1,391 insertions, 54 deletions above the public head |
-| Superseded public | `rk3588-7.2-public`, `a52ffff8cb35f2c2bd99450ca22f5d1e268cc18a` | 299 commits on `v7.2` |
-| Superseded WIP | `rk3588-maxline-wip`, `5466810e49f94d670a65b97db745c8bdc6596f08` | 19 commits on that public head |
-| linux-next base | `next-20260731`, `415606a7be939835db9b0d6b711887586646346d` | historical; not replayed for this refresh |
+| Linus base | `v7.4`, `87b69755cfd30f028f8f8822a7f1ea88036f7d88` | pinned 2026-12-20; Makefile version `7.4.0` |
+| Public | `maxline-public-20261220`, `38e1e020273ee29cce5dd82eefe4def97defec88` | 189 commits; 165 files, 31,575 insertions, 4,071 deletions above `v7.4` |
+| WIP | `maxline-wip-20261220`, `8652a544539ae8fc8f8f58e1da752010c4de1758` | 24-commit tail; 20 files, 2,110 insertions, 142 deletions above the public head |
+| linux-next donor | `next-20261218`, `1c7085b7b1c1` | source of the `linux-next` ledger rows; not a build base |
+| FRL donor | Collabora `rockchip-v7.4`, `35a86880f1cc1503a297c0b950d258cb069e9fa4` | source of the WIP tail; 249 commits above `v7.4`, of which 23 are taken |
+| Superseded public | `maxline-public-20260913`, `1e66ae0b4633f6a3de00b7bd705b10c45f44ff8a` | 248 commits on `v7.3-rc2@df2908090cda` |
+| Superseded WIP | `maxline-wip-20260913`, `7306d4ede54c9a78cebd3ed31156bdeecc57dc2d` | 19 commits on that public head |
+| Older public | `rk3588-7.2-public`, `a52ffff8cb35f2c2bd99450ca22f5d1e268cc18a` | 299 commits on `v7.2` |
+| linux-next base | `next-20260731`, `415606a7be939835db9b0d6b711887586646346d` | historical validation base; not replayed since 2026-08-02 |
 | Public-next | `rk3588-maxline-public-next`, `0cae4ac6682384151b7c94c5db7f614775e0eee6` | historical; 264 commits above linux-next |
 | WIP-next | `rk3588-maxline-wip-next`, `15a5179dc3b2318e6c56d300e2f4c74ef0a3fb7b` | historical; 19 commits above public-next |
 
-The public tree covers 41 current public series dispositions, now 16
-`upstream`, 13 `reconciled`, and 12 `applied`. `applied` means the posted
-implementation was retained, `upstream` means the relevant current
-implementation was already in the base, and `reconciled` means the feature was
-ported or combined with overlapping work. The WIP ledger records 25 Collabora
-donor commits. Only selected non-debug feature work is retained; CI, debug,
-hack, and unrelated board work from the Collabora integration branch is
-excluded.
+The public tree covers 49 current public series dispositions: 22 `upstream`,
+14 `applied`, 7 `reconciled`, 5 `linux-next`, and 1 `superseded`. `applied`
+means the posted implementation was retained, `upstream` means the relevant
+current implementation was already in the base, `reconciled` means the
+feature was ported or combined with overlapping work, `linux-next` means the
+maintainer-applied commits from `next-20261218` were cherry-picked instead of
+a mailbox, and `superseded` means another carried series now provides the
+same change. `linux-next` rows record the as-applied `Link:` message id and
+have no mailbox hash. The WIP ledger records 29 Collabora donor commits: 23
+taken, 2 superseded by public rows, and 4 that reached Linus. Only selected
+non-debug feature work is retained; CI, debug, hack, and unrelated board work
+from the Collabora integration branch is excluded.
 
 The exported deltas are pinned as follows:
 
 | File | SHA-256 |
 | --- | --- |
-| `patches/maxline-public.patch` | `6ba6bd663c07ec593f881a6e65faab4d45b06698d220d7129ff0ee5a63d3c9a2` |
-| `patches/maxline-wip.patch` | `d980213908315a7b37dcfe7d91be7f0a0e2fc5d237d688e5982f6fafaa9d4ad0` |
+| `patches/maxline-public.patch` | `c0891e1b28fe4ada31ecaa35c295050cc661964bd3d9d452004c754f7c3812cb` |
+| `patches/maxline-wip.patch` | `433a21d54dcefe80c22f9c798e4b3e6361bc2f1f016daf03907a0571371bf2e4` |
 | `config/arm64-rockchip64.config` | `a571b504f7bdf7aa3db37c7097390a9a2781561852af4587d0476b5ed9cf2450` |
 
 `lore.kernel.org` now serves an anti-bot challenge to non-browser clients, so
@@ -79,11 +90,13 @@ the series record's `received_all` before trusting it: per-project copies are
 sometimes short a patch. The ledger hash verifies the downloaded mailbox
 either way.
 
-The 2026-08-02 refresh is in the
-[`proposal finding`](../../findings/2026-08-02-rk3588-maxline-proposal-refresh.md);
-this pass, including the ten series that reached Linus and the one deferred
-series, is in the
-[`update finding`](../../findings/2026-09-13-kernel-lines-updated-to-latest-upstreams.md).
+This pass, including where each of the 248 previously pinned commits went, is
+in the
+[`7.4 refresh finding`](../../findings/2026-12-21-maxline-rebased-to-linux-7-4.md).
+The 2026-09-13 pass is in the
+[`update finding`](../../findings/2026-09-13-kernel-lines-updated-to-latest-upstreams.md)
+and the 2026-08-02 refresh in the
+[`proposal finding`](../../findings/2026-08-02-rk3588-maxline-proposal-refresh.md).
 
 ## Material integration work
 
@@ -91,36 +104,51 @@ The combined tree was not produced by blindly concatenating mailboxes. The
 following integration choices were necessary and are present in the exported
 patches:
 
-- RGA3 parallel jobs and RKVDEC multicore were combined around one generic
-  V4L2 M2M parallel-job model while retaining RKVDEC per-core power, watchdog,
-  metrics, and fdinfo behavior.
-- The overlapping VOP2 reset, forced-format, HDMI scrambling, 10-bit YUV,
-  SCDC, overscan, and HPD changes were reduced to one implementation of each
-  behavior against the current DRM APIs.
-- DW DisplayPort runtime PM, audio, OOB HPD, reference-lifetime fixes, and DT
-  compatibility were ported to the current layouts.
-- Rockchip PCIe system PM was ported after the generic PCI reset and wake work.
-- RKCIF fixes, the Shared Media Graph RFC, and RKISP2 were combined into one
-  camera media graph.
-- The duplicated Hantro AV1 IRQ context from the tracepoint and fdinfo series
-  was reduced to one declaration while preserving both sets of metrics.
-- The Shared Media Graph RFC's `devv_dbg()` typo was corrected to `dev_dbg()`.
-- The V4L2 parallel-job setter was exported for modular RGA/RKVDEC consumers,
-  and RKISP2 was made to select the modular ISP helpers it calls.
-- The WIP FRL port preserves the public HDMI 2.0/YUV/SCDC stack while adding
-  FRL training, rate selection, PHY mode/TxFFE control, VOP ACLK scaling, and
-  ROCK 5B FRL-enable GPIO handling.
-- Public VDPU381 VP9 v1 replaces the former private WIP donor and is integrated
-  with the public multicore RKVDEC device model.
-- The linux-next replay keeps its `atomic_create_state` bridge API while
-  retaining DW-DP v8 bus-format negotiation and omits exact equivalents already
-  accepted in DRM, USB, and media integration trees. Its forced-color replay
-  removes a duplicate color-format helper already supplied by the next base.
-- HDMI v10's connector-state creation is ported to Linus's `reset` callback;
-  its OOB-HPD walk uses Linus's scoped bridge iterator, while the linux-next
-  endpoint retains its newer state-creation and iterator APIs.
+- RGA3 multicore v2 was ported onto `v7.4`'s later RGA commits. The result
+  was cross-checked against a direct three-way merge of `v7.4`, the series'
+  reconstructed base, and the series tip: only the seven expected conflict
+  sites in `rga.c` and one in `rga.h` differ.
+- RKVDEC multicore v3 was applied over fdinfo v7; the fdinfo clock-rate read
+  was repointed at the main core's AXI clock, which the multicore series
+  moves.
+- Public VDPU381 VP9 v1 is integrated with the multicore RKVDEC device model
+  by the same port commit earlier pins used.
+- The linux-next PCIe system-PM commits were reconciled with `v7.4`'s late
+  stale-link-down fix, and the resume path was made to use that fix's helper.
+- HDMI YUV v6 supersedes the 2024 VOP2 clock/reset series, and the posted
+  AXI-reset ordering fix is applied on top.
+- The HDMI connector API cleanup v4 was ported onto `v7.4`'s connector init
+  helper and state helper.
+- RKCIF, the Shared Media Graph RFC, and RKISP2 were combined into one
+  camera media graph; the RFC's `devv_dbg()` typo was corrected, and RKISP2's
+  `set_fmt` pad op was ported to the `v7.4` signature.
+- DW-DP v13, Samsung DC-PHY v9, the dwc3 glue v19, and USBDP part 3 v17
+  applied with at most one-line context ports.
+- The WIP tail is Collabora's current FRL stack with two trivial resolutions
+  against the public overscan fields. Its FRL files were compared with
+  Collabora's tip and differ only by excluded debug logging, the public
+  overscan change, and two Collabora-only VOP2 commits.
+- The linux-next validation trees were not replayed. Their identities above
+  are historical.
 
 ## Configuration result
+
+### 2026-12-20 `v7.4` audit
+
+The pinned configuration is still the `7.2-rc6`-generated file; the package
+rules and the gate both run arm64 `olddefconfig` over it. On the `v7.4`
+public tree every explicitly listed RK3588 feature selection below is
+unchanged, and the refreshed series add `CONFIG_USB_DWC3_ROCKCHIP=y` and
+`CONFIG_PCS_XPCS_ROCKCHIP=y`.
+
+55 lines of the old resolved configuration have no counterpart. None is an
+RK3588 feature. They are symbols `v7.4` no longer has — most visibly
+`CONFIG_ANDROID_BINDER_IPC` and `CONFIG_ANDROID_BINDERFS` (only the Rust
+binder remains upstream, and this configuration cannot select it),
+`CONFIG_RTL8723BS`, `CONFIG_BFS_FS`, `CONFIG_EFS_FS`, `CONFIG_VXFS_FS`,
+`CONFIG_LLC2`, `CONFIG_OPENVSWITCH_{GENEVE,GRE,VXLAN}`, `CONFIG_TEST_BPF`,
+and `CONFIG_CRYPTO_DEV_HISI_SEC` — plus hidden architecture symbols. A
+maxline `v7.4` kernel therefore has no Android binder.
 
 ### 2026-08-23 release-base rebase audit
 
@@ -168,6 +196,56 @@ CONFIG_VSI_IOMMU=y
 ```
 
 ## Build environment and commands
+
+The 2026-12-20 refresh built on the board itself with the system toolchain
+path this repository requires, through ccache into the shared
+`~/Code/.ccache` store. The host was shared with unrelated work, so the
+full-tree build ran at roughly a third of its usual speed and the gates were
+ordered to surface integration errors first:
+
+```bash
+refresh="/home/yi/Code/rock-5b/build/maxline-refresh-20261220"
+cp kernel-versions/maxline/config/arm64-rockchip64.config "$refresh/builds/public/.config"
+PATH=/usr/sbin:/usr/bin:/sbin:/bin make -C "$refresh/public" \
+  O="$refresh/builds/public" olddefconfig
+
+# Focused gate: every directory the public delta touches.
+CCACHE_DIR=/home/yi/Code/.ccache PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+  make -C "$refresh/public" O="$refresh/builds/public" CC="ccache gcc" -k -j8 \
+  drivers/gpu/drm/bridge/ drivers/gpu/drm/display/ drivers/gpu/drm/rockchip/ \
+  drivers/gpu/drm/vc4/ drivers/gpu/drm/tests/ \
+  drivers/gpu/drm/drm_connector.o drivers/gpu/drm/drm_bridge.o \
+  drivers/media/platform/rockchip/ drivers/media/platform/verisilicon/ \
+  drivers/media/platform/synopsys/ drivers/media/v4l2-core/ drivers/media/mc/ \
+  drivers/media/test-drivers/visl/ drivers/phy/rockchip/ drivers/usb/dwc3/ \
+  drivers/pci/controller/dwc/ drivers/crypto/rockchip/ drivers/accel/rocket/ \
+  drivers/i2c/busses/i2c-rk3x.o drivers/video/hdmi.o
+
+# Full-tree gate.
+CCACHE_DIR=/home/yi/Code/.ccache PATH=/usr/sbin:/usr/bin:/sbin:/bin \
+  make -C "$refresh/public" O="$refresh/builds/public" \
+  CC="ccache gcc" -k -j8 Image modules dtbs
+```
+
+`wip` was configured the same way in `builds/wip` and built
+`drivers/gpu/drm/bridge/synopsys/ drivers/gpu/drm/display/
+drivers/gpu/drm/rockchip/ drivers/gpu/drm/drm_connector.o
+drivers/gpu/drm/drm_bridge.o drivers/video/hdmi.o drivers/phy/rockchip/`, then
+`dtbs`. The WIP delta touches no file under `arch/`, so that device-tree
+build stands for both profiles.
+
+The pinned configuration leaves vc4, sun4i, visl, and the DRM KUnit suites
+off, so a third object tree, `builds/extra`, was configured from the resolved
+WIP configuration plus `COMPILE_TEST`, `MEDIA_TEST_SUPPORT`,
+`V4L_TEST_DRIVERS`, `DRM_VC4=m`, `DRM_VC4_HDMI_CEC=y`, `DRM_SUN4I=m`,
+`DRM_SUN4I_HDMI=m`, `VIDEO_VISL=m`, and `DRM_KUNIT_TEST=m`, and built
+`drivers/gpu/drm/vc4/ drivers/gpu/drm/sun4i/ drivers/gpu/drm/tests/
+drivers/media/test-drivers/visl/`. That tree is a compile probe only; it is
+not a package configuration.
+
+The host reports `gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0` and `GNU ld 2.46`.
+
+### Superseded 2026-09-13 environment
 
 The 2026-09-13 refresh ran one eight-job native arm64 build of `public` with
 the system toolchain path required by this repository, through ccache into the
@@ -240,7 +318,123 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin make \
   -j4 Image modules dtbs
 ```
 
-## 2026-09-13 compile result — `public`
+## 2026-12-21 compile results on `v7.4`
+
+### Focused gates
+
+| Gate | Tree | Exit | Warnings |
+| --- | --- | ---: | ---: |
+| Touched directories | `public` | 0 | 0 |
+| Touched directories | `wip` | 0 | 0 |
+| `dtbs` (250 Rockchip device trees) | `wip`, identical `arch/` to `public` | 0 | 0 |
+| vc4, sun4i, visl, DRM KUnit under the extended configuration | `wip` | 0 | 0 |
+
+The `public` warning count is from an incremental re-run after the two fixes
+below, so it is a build-success result for the touched directories, not a
+warning census of a cold build.
+
+The ROCK 5B DTB is 200,870 bytes, up from 198,330 on `v7.3-rc2`; the delta now
+carries the USB-C DP AltMode graph.
+
+Objects the refreshed series own, from the `public` focused gate. These are
+unlinked, unstripped `.o` files, so they are not comparable with the `.ko`
+sizes in older sections:
+
+| Object | Bytes | Series |
+| --- | ---: | --- |
+| `rkvdec/rkvdec.o` | 627,352 | RKVDEC multicore v3, fdinfo v7 |
+| `rkvdec/rkvdec-vdpu381-vp9.o` | 490,184 | VDPU381 VP9 v1 |
+| `rga/rga.o` | 544,712 | RGA3 multicore v2 |
+| `v4l2-core/v4l2-mem2mem.o` | 542,496 | RGA3 multicore v2 parallel jobs |
+| `rkisp2/rkisp2-isp.o` | 465,480 | rkisp2 v3 with the `set_fmt` port |
+| `phy-rockchip-samsung-dcphy.o` | 441,464 | Samsung DC-PHY v9 |
+| `phy-rockchip-usbdp.o` | 433,880 | USBDP part 3 v17 |
+| `dwc3-rockchip.o` | 364,456 | dwc3 Rockchip glue v19 |
+| `bridge/synopsys/dw-dp.o` | 768,272 | DW-DP v13 |
+| `bridge/synopsys/dw-hdmi-qp.o` | 519,216 | HDMI YUV v6, audio/PHY serialization v9 |
+| `rockchip/rockchip_drm_vop2.o` | 707,432 | HDMI YUV v6, AXI-reset fix v3, overscan |
+| `pcie-dw-rockchip.o` | 518,376 | PCIe system PM v9 from linux-next |
+| `rk2_crypto.o` | 303,504 | RK3588 crypto v3 |
+| `rocket/rocket_job.o` | 401,400 | rocket workloads v1 |
+
+`rkvdec-vdpu381-vp9.o` defines `rkvdec_vdpu381_vp9_fmt_ops` and `rkvdec.o`
+references it, so the public VDPU381 VP9 backend survived the base bump.
+`v4l2-mem2mem.o` exports `v4l2_m2m_set_max_parallel_jobs`, which is why the
+old integration export fixup is gone.
+
+FRL objects from the `wip` focused gate:
+
+| Object | Bytes |
+| --- | ---: |
+| `bridge/synopsys/dw-hdmi-qp.o` | 542,792 |
+| `rockchip/dw_hdmi_qp-rockchip.o` | 438,688 |
+| `rockchip/rockchip_drm_vop2.o` | 709,200 |
+| `display/drm_scdc_helper.o` | 387,512 |
+| `display/drm_hdmi_state_helper.o` | 369,080 |
+| `phy-rockchip-samsung-hdptx.o` | 646,088 |
+
+`dw-hdmi-qp.o` defines `dw_hdmi_qp_bridge_frl_configure`,
+`dw_hdmi_qp_bridge_frl_set_ltp`, `dw_hdmi_qp_bridge_frl_tx_start`, and
+`dw_hdmi_qp_bridge_frl_set_ffe_level`; `drm_scdc_helper.o` exports
+`drm_scdc_set_frl`, `drm_scdc_get_frl_ltp_request`, and
+`drm_scdc_calc_lower_frl`. These prove the FRL code was compiled, not that the
+hardware path works.
+
+Under the extended configuration, `vc4/vc4_hdmi.o`, `sun4i/sun4i_hdmi_enc.o`,
+`visl/visl-dec.o`, and the DRM tests — including `drm_connector_test.o`,
+`drm_hdmi_state_helper_test.o`, `drm_bridge_test.o`, and
+`drm_probe_helper_test.o` — all build. The i915 color-format tail is carried
+but cannot be compiled by any arm64 configuration.
+
+Two failures were found and fixed during the focused gate, both invisible to
+the merge machinery:
+
+1. "PCI: dwc: rockchip: Use cached PCIe capability offset", picked from
+   linux-next as context for the PM series, applied without a conflict and
+   failed with an implicit declaration of `dw_pcie_get_pcie_cap()`. That
+   helper comes from a separate DWC core change maxline does not carry. The
+   pick is reverted.
+2. `drivers/media/platform/rockchip/rkisp2/rkisp2-isp.c` failed with an
+   incompatible pointer type for `.set_fmt`: `v7.4`'s `7eef49c16461` added a
+   `struct v4l2_subdev_client_info` argument to three pad operations after
+   rkisp2 v3 was posted. One integration commit takes the new argument.
+
+### Full-tree gate
+
+The full-tree `Image modules dtbs` build of `public` was still running when
+this section was written; it had compiled about 8,200 objects without an
+error. Its exit status, module count, `Image` size, and `vmlinux` size are
+owed here, and so is a full-tree build of `wip`. Until they are recorded, the
+focused gates above are the whole of the compile evidence for this pin.
+
+### Source packages and patch reproduction
+
+Applying `patches/maxline-public.patch` to `git archive` of
+`87b69755cfd3` gives tree `9b0e0662f6bdba0e2298cca60a7b62fa9e95c275`, and
+adding `patches/maxline-wip.patch` gives
+`94690b0295a6a7b7d50f99ba9cb3c12d9a5a170e`. Those are the tree ids of the two
+integration commits, so the checked-in deltas reproduce the branches exactly.
+
+`MAXLINE_SOURCE_PACKAGE=1 kernel-versions/maxline/build-kernel.sh` built
+both unsigned source packages:
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `…-public_7.4.0+git20261220+rk3588maxlinepublic.orig.tar.gz` | 278,508,769 | `7a414bdaabaa528ec543ab9abcb597bcc4c4672e936c988983c1bb822028d06f` |
+| `…-public_…-0ubuntu1.dsc` | 1,762 | `25713f2ddcada9922d7a01e6e593607c951e13a05d4b0c02afdb1dc716b81b66` |
+| `…-wip_7.4.0+git20261220+rk3588maxlinewip.orig.tar.gz` | 277,800,631 | `8dea8390bb16425f99c37aa7954e2dc860a10d8547206495724da29c52285eb8` |
+| `…-wip_…-0ubuntu1.dsc` | 1,762 | `5b18eb53713f90257fa57a66ec79b6757c0d2b0ce8cf003fe9fa21a7be94f6e6` |
+
+The two orig tarballs list the same 103,793 entries and differ in exactly the
+20 files the WIP delta changes; the WIP tree is 58,777 bytes larger
+uncompressed even though its tarball compresses slightly smaller. The
+packages are unsigned and **were not uploaded**.
+
+This run also fixed the builder's source-only exit status: it used to fall
+through to a `sha256sum` of binary packages that a source-only build never
+produces, and exit non-zero after writing a correct source package.
+
+## Superseded 2026-09-13 compile result — `public`
 
 The command above exited successfully with no compile error. This was an
 incremental resume after two fixes, so the log is not a whole-tree warning
@@ -448,25 +642,34 @@ future revision of the RK3588 crypto series.
 
 ## Explicit boundary and next action
 
-`public` passes its full native arm64 compile on `v7.3-rc2`, and both profiles
-now have a full-tree build result: `public` locally, `wip` via its
-successfully built and binary-Published Launchpad source package in
-`ppa:yi-ding/ubuntu-rock-5b-experimental`. **No maxline package has been
-installed or booted.** There is no claim for NVMe/root survival,
-Ethernet, USB, PCIe, suspend, display, audio, camera, codec, NPU, crypto, CAN,
+On `v7.4`, both profiles pass focused compile gates over the directories
+their deltas touch, their device trees build, and the carried code the pinned
+configuration skips compiles under an extended configuration.
+The full-tree
+build of `public` is recorded in the compile section above; a full-tree build
+of `wip` is still owed. Both profiles build unsigned source packages, and
+**none was uploaded**: `ppa:yi-ding/ubuntu-rock-5b-experimental` still serves
+the 2026-09-13 `v7.3-rc2` packages, whose Launchpad builds remain the only
+full-tree build `wip` has ever had. **No maxline package has been installed
+or booted.** There is no claim for NVMe/root survival, Ethernet, USB, PCIe,
+suspend, display, audio, DisplayPort AltMode, camera, codec, NPU, crypto,
 HDMI-RX, FRL, or VP9 runtime behavior.
 
-Two defects in this refresh were invisible to `git rebase` and `git am` and
-surfaced only at compile time — a maxline port that upstream had inverted, and
-a duplicate function definition from a commit upstream had taken verbatim.
-Treat a clean replay across a release boundary as unproven until the affected
-objects compile; the Launchpad build of `wip` closing without error is that
-proof for its own tail.
+Two defects in this refresh were invisible to `git cherry-pick` and `git am`
+and surfaced only at compile time — a linux-next pick whose helper lives in a
+change maxline does not carry, and a V4L2 pad-op signature that changed under
+a posted driver. Treat a clean replay across a release boundary as unproven
+until the affected objects compile.
+
+The shared ROCK 5B device tree now wires USB-C DP AltMode, but its FUSB302
+node is still `status = "fail"` as upstream leaves it; that path needs a
+bootloader fixup before it can even probe. Linux 7.4 removed the C binder
+driver, so these kernels have no Android binder.
 
 Install public first while retaining the 6.18 packages and recovery access.
 Keep the existing `snd_soc_hdmi_codec` blacklist for the survival boot, then
 test the public platform/display/DP/media gates in the order documented in the
-main finding. Test public VP9 after the platform gates. Install `wip` only after
+[`README`](README.md#install-and-test-order). Test public VP9 after the platform gates. Install `wip` only after
 public is recoverable and understood; test FRL last.
 
 No-code status TODOs remain outside the possible build: HDMI 8K/ARC/HDCP, DMC

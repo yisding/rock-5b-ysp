@@ -27,7 +27,7 @@ checkout and build-directory layout.
 | 11 | RK3588 AV1 / VSI-IOMMU comparison | [AV1 kernel note](../kernel-drivers/av1/docs/av1-rk3588.md) | `a81feb1e2971`, `839de47fcda2`, and `b4ef083dc0c3` |
 | 12 | Mesa MR !43161 benchmark | [validation scorecard](../video-libraries/mesa/docs/validation.md#depth-bias-workaround-validation) | Mesa `647256dc2ae` + tracked override; equivalent local `6000414f9ea` |
 | 13 | 2026-07-30 codec audit | [driver quality comparison](../kernel-drivers/docs/driver-architecture-comparison.md#12-current-mainline-and-maxline-rockchip-codec-audit-2026-07-30) | audit and prepared-fix pins in §13 |
-| 14 | Maxline refresh trees | [update finding](../findings/2026-09-13-kernel-lines-updated-to-latest-upstreams.md), [2026-08-02 refresh finding](../findings/2026-08-02-rk3588-maxline-proposal-refresh.md) | current 7.3-rc2 pins plus the dated 2026-08-02 package and linux-next pins in §14 |
+| 14 | Maxline refresh trees | [7.4 refresh finding](../findings/2026-12-21-maxline-rebased-to-linux-7-4.md), [2026-09-13 update finding](../findings/2026-09-13-kernel-lines-updated-to-latest-upstreams.md), [2026-08-02 refresh finding](../findings/2026-08-02-rk3588-maxline-proposal-refresh.md) | current 7.4 pins plus the dated 2026-09-13 archive pins and 2026-08-02 linux-next pins in §14 |
 
 ---
 
@@ -469,13 +469,25 @@ The driver-quality document owns findings and line-level interpretation.
 
 ## 14. Maxline refresh trees
 
-The 2026-09-13 refresh, which is the current package input:
+The 2026-12-20 refresh, which is the current package input. It is not
+uploaded; the archive still serves the 2026-09-13 pins below:
+
+| Ref | Pin | Role |
+|-----|-----|------|
+| Torvalds base | `87b69755cfd30f028f8f8822a7f1ea88036f7d88` | Linux 7.4 |
+| `next-20261218` | `1c7085b7b1c1` | donor of the `linux-next` ledger rows, not a build base |
+| Collabora `rockchip-v7.4` | `35a86880f1cc1503a297c0b950d258cb069e9fa4` | donor of the FRL WIP tail |
+| Maxline public | `38e1e020273ee29cce5dd82eefe4def97defec88` | `maxline-public-20261220`, 189 commits |
+| Maxline WIP | `8652a544539ae8fc8f8f58e1da752010c4de1758` | `maxline-wip-20261220`, +24 commits |
+
+The 2026-09-13 refresh, which is what
+`ppa:yi-ding/ubuntu-rock-5b-experimental` still serves:
 
 | Ref | Pin | Role |
 |-----|-----|------|
 | Torvalds base | `df2908090cda368b01ff43709f51890076c56157` | Linux 7.3-rc2 |
-| Maxline public | `1e66ae0b4633f6a3de00b7bd705b10c45f44ff8a` | packaged public source, 248 commits |
-| Maxline WIP | `7306d4ede54c9a78cebd3ed31156bdeecc57dc2d` | packaged FRL WIP source, +19 commits |
+| Maxline public | `1e66ae0b4633f6a3de00b7bd705b10c45f44ff8a` | Published public source, 248 commits |
+| Maxline WIP | `7306d4ede54c9a78cebd3ed31156bdeecc57dc2d` | Published FRL WIP source, +19 commits |
 
 The superseded 2026-08-02 refresh captured:
 
@@ -489,7 +501,7 @@ The superseded 2026-08-02 refresh captured:
 | WIP on linux-next | `15a5179dc3b2318e6c56d300e2f4c74ef0a3fb7b` | validation replay |
 
 The [public-series manifest](../kernel-versions/maxline/public-series.tsv)
-owns proposal identities and mailbox hashes. The refresh finding owns conflict
+owns proposal identities and mailbox hashes. The refresh findings own conflict
 and acceptance results.
 
 To reconstruct package profiles without external branches, archive the

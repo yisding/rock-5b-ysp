@@ -1,789 +1,255 @@
 diff --git a/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c b/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c
-index 8b11de5e8d3b6..9ea94148606cc 100644
+index 50fcbff7c4160..eb9ef1509aa15 100644
 --- a/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c
 +++ b/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c
-@@ -16,14 +16,17 @@
- #include <linux/module.h>
- #include <linux/mutex.h>
- #include <linux/of.h>
-+#include <linux/workqueue.h>
+@@ -84,11 +84,15 @@ struct dw_hdmi_qp {
  
- #include <drm/bridge/dw_hdmi_qp.h>
- #include <drm/display/drm_hdmi_helper.h>
- #include <drm/display/drm_hdmi_cec_helper.h>
- #include <drm/display/drm_hdmi_state_helper.h>
-+#include <drm/display/drm_scdc_helper.h>
- #include <drm/drm_atomic.h>
- #include <drm/drm_atomic_helper.h>
- #include <drm/drm_bridge.h>
-+#include <drm/drm_bridge_helper.h>
- #include <drm/drm_connector.h>
- #include <drm/drm_edid.h>
- #include <drm/drm_modes.h>
-@@ -41,6 +44,22 @@
- 
- #define HDMI14_MAX_TMDSCLK	340000000
- 
-+/*
-+ * Recommended N and Expected CTS Values in FRL Mode.
-+ */
-+static const struct dw_hdmi_qp_audio_frl_n {
-+	unsigned int r_bit;
-+	unsigned int n_32k;
-+	unsigned int n_44k1;
-+	unsigned int n_48k;
-+} common_frl_n_table[] = {
-+	{ .r_bit = 3,  .n_32k = 4224, .n_44k1 = 5292, .n_48k = 5760, },
-+	{ .r_bit = 6,  .n_32k = 4032, .n_44k1 = 5292, .n_48k = 6048, },
-+	{ .r_bit = 8,  .n_32k = 4032, .n_44k1 = 3969, .n_48k = 6048, },
-+	{ .r_bit = 10, .n_32k = 3456, .n_44k1 = 3969, .n_48k = 5184, },
-+	{ .r_bit = 12, .n_32k = 3072, .n_44k1 = 3969, .n_48k = 4752, },
-+};
-+
- #define SCRAMB_POLL_DELAY_MS	3000
- 
- struct dw_hdmi_qp_i2c {
-@@ -88,6 +107,8 @@ struct dw_hdmi_qp {
- 
- 	/* Written by the atomic enable/disable hooks, read locklessly by HPD */
+ 	/*
+ 	 * Guards curr_conn and tmds_char_rate, which are updated by the atomic
+-	 * hooks and read from the HPD notify and HDMI audio paths.
++	 * hooks and read from the HPD notify, and HDMI audio and FRL paths.
+ 	 */
+ 	struct mutex mutex;
  	struct drm_connector *curr_conn;
-+	struct work_struct flt_work;
-+	bool flt_no_timeout;
- 	unsigned long tmds_char_rate;
+-	unsigned long tmds_char_rate;
++
++	unsigned long long tmds_char_rate;
++	u8 frl_rate_per_lane;
++	u8 frl_lanes;
++
  	bool no_hpd;
  };
-@@ -136,6 +157,49 @@ static void dw_hdmi_qp_set_cts_n(struct dw_hdmi_qp *hdmi, unsigned int cts,
- 		       AUDPKT_ACR_CONTROL1);
- }
  
-+static int dw_hdmi_qp_match_frl_n_table(struct dw_hdmi_qp *hdmi,
-+					unsigned long r_bit,
-+					unsigned long freq)
-+{
-+	const struct dw_hdmi_qp_audio_frl_n *frl_n = NULL;
-+	int i, n;
-+
-+	for (i = 0; i < ARRAY_SIZE(common_frl_n_table); i++) {
-+		if (r_bit == common_frl_n_table[i].r_bit) {
-+			frl_n = &common_frl_n_table[i];
-+			break;
-+		}
-+	}
-+
-+	if (!frl_n) {
-+		dev_err(hdmi->dev, "Unexpected FRL Rbit: %lu Gbps\n", r_bit);
-+		return 0;
-+	}
-+
-+	switch (freq) {
-+	case 32000:
-+	case 64000:
-+	case 128000:
-+		n = (freq / 32000) * frl_n->n_32k;
-+		break;
-+	case 44100:
-+	case 88200:
-+	case 176400:
-+		n = (freq / 44100) * frl_n->n_44k1;
-+		break;
-+	case 48000:
-+	case 96000:
-+	case 192000:
-+		n = (freq / 48000) * frl_n->n_48k;
-+		break;
-+	default:
-+		dev_err(hdmi->dev, "Unexpected FRL freq: %lu Hz\n", freq);
-+		n = 0;
-+	}
-+
-+	return n;
-+}
-+
- static void dw_hdmi_qp_set_audio_interface(struct dw_hdmi_qp *hdmi,
- 					   struct hdmi_codec_daifmt *fmt,
- 					   struct hdmi_codec_params *hparms)
-@@ -253,9 +317,18 @@ static void dw_hdmi_qp_set_channel_status(struct dw_hdmi_qp *hdmi,
- static void dw_hdmi_qp_set_sample_rate(struct dw_hdmi_qp *hdmi, unsigned long long tmds_char_rate,
- 				       unsigned int sample_rate)
+@@ -255,7 +259,11 @@ static void dw_hdmi_qp_set_sample_rate(struct dw_hdmi_qp *hdmi, unsigned long lo
  {
-+	const struct dw_hdmi_qp_link_cfg *link_cfg;
  	unsigned int n, cts;
  
 -	drm_hdmi_acr_get_n_cts(tmds_char_rate, sample_rate, &n, &cts);
-+	link_cfg = hdmi->phy.ops->get_link_cfg(hdmi, hdmi->phy.data);
-+	if (link_cfg->frl_enabled) {
-+		n = dw_hdmi_qp_match_frl_n_table(hdmi,
-+						 link_cfg->frl_rate_per_lane,
-+						 sample_rate);
-+		cts = 0;
-+	} else {
++	if (hdmi->frl_rate_per_lane)
++		drm_hdmi_acr_get_frl_n_cts(hdmi->frl_rate_per_lane, sample_rate,
++					   &n, &cts);
++	else
 +		drm_hdmi_acr_get_n_cts(tmds_char_rate, sample_rate, &n, &cts);
-+	}
  
  	dw_hdmi_qp_set_cts_n(hdmi, cts, n);
  }
-@@ -547,12 +620,476 @@ static struct i2c_adapter *dw_hdmi_qp_i2c_adapter(struct dw_hdmi_qp *hdmi)
+@@ -542,6 +550,21 @@ static struct i2c_adapter *dw_hdmi_qp_i2c_adapter(struct dw_hdmi_qp *hdmi)
  	return adap;
  }
  
-+enum dw_hdmi_qp_frl_lts {
-+	LTS1,	/* Read EDID */
-+	LTS2,	/* Prepare for FRL */
-+	LTS3,	/* Training in progress */
-+	LTS4,	/* Update FRL rate */
-+	LTSP,	/* Training passed */
-+	LTSL,	/* Legacy TMDS */
-+	LTSU,	/* Undefined */
-+};
-+
-+/*
-+ * Check sink version and FLT no-timeout mode.
-+ */
-+static int dw_hdmi_qp_frl_lts1(struct dw_hdmi_qp *hdmi)
++static void dw_hdmi_qp_tx_enable(struct dw_hdmi_qp *hdmi)
 +{
-+	int ret;
-+	u8 val;
++	dw_hdmi_qp_mod(hdmi, 0, AVP_DATAPATH_VIDEO_SWDISABLE, GLOBAL_SWDISABLE);
++	dw_hdmi_qp_write(hdmi, PKTSCHED_GCP_CLEAR_AVMUTE, PKTSCHED_PKT_CONTROL0);
++	dw_hdmi_qp_mod(hdmi, PKTSCHED_GCP_TX_EN, PKTSCHED_GCP_TX_EN, PKTSCHED_PKT_EN);
++}
 +
-+	if (!hdmi->tmds_char_rate) {
-+		dev_dbg(hdmi->dev, "lts1: hdmi disabled\n");
-+		return LTSL;
-+	}
-+
++static void dw_hdmi_qp_tx_disable(struct dw_hdmi_qp *hdmi)
++{
++	dw_hdmi_qp_write(hdmi, PKTSCHED_GCP_SET_AVMUTE, PKTSCHED_PKT_CONTROL0);
++	dw_hdmi_qp_mod(hdmi, 0, PKTSCHED_GCP_TX_EN, PKTSCHED_PKT_EN);
 +	dw_hdmi_qp_mod(hdmi, AVP_DATAPATH_VIDEO_SWDISABLE,
 +		       AVP_DATAPATH_VIDEO_SWDISABLE, GLOBAL_SWDISABLE);
-+
-+	/* Reset AVP data path */
-+	dw_hdmi_qp_write(hdmi, AVP_DATAPATH_SWINIT_P, GLOBAL_SWRESET_REQUEST);
-+
-+	ret = drm_scdc_readb(hdmi->bridge.ddc, SCDC_SINK_VERSION, &val);
-+	if (ret) {
-+		dev_err(hdmi->dev, "lts1: SCDC read failed\n");
-+		return LTSL;
-+	}
-+
-+	if (!val) {
-+		dev_warn(hdmi->dev, "lts1: SCDC sink version is zero\n");
-+		return LTSL;
-+	}
-+
-+	ret = drm_scdc_writeb(hdmi->bridge.ddc, SCDC_SOURCE_VERSION, 1);
-+	if (ret) {
-+		dev_err(hdmi->dev, "lts1: SCDC write failed\n");
-+		return LTSL;
-+	}
-+
-+	ret = drm_scdc_readb(hdmi->bridge.ddc, SCDC_SOURCE_TEST_CONFIG, &val);
-+	if (ret) {
-+		dev_err(hdmi->dev, "lts1: SCDC read failed\n");
-+		return LTSL;
-+	}
-+
-+	hdmi->flt_no_timeout = !!(val & SCDC_FLT_NO_TIMEOUT);
-+	dev_dbg(hdmi->dev, "lts1: flt_no_timeout=%d\n", hdmi->flt_no_timeout);
-+
-+	return LTS2;
-+}
-+
-+/*
-+ * Check if sink is ready to training. Set FRL rate & max FFE level.
-+ */
-+static int dw_hdmi_qp_frl_lts2(struct dw_hdmi_qp *hdmi)
-+{
-+	const struct dw_hdmi_qp_link_cfg *link_cfg;
-+	int ret, i;
-+	u8 val;
-+
-+	for (i = 0; i < 20; i++) {
-+		ret = drm_scdc_readb(hdmi->bridge.ddc, SCDC_STATUS_FLAGS_0, &val);
-+		if (ret) {
-+			dev_err(hdmi->dev, "lts2: SCDC read failed\n");
-+			return LTSL;
-+		}
-+
-+		if (val & SCDC_FLT_READY) {
-+			link_cfg = hdmi->phy.ops->get_link_cfg(hdmi, hdmi->phy.data);
-+			val = hdmi->phy.ops->set_ffe_level ? link_cfg->max_ffe_level : 0;
-+
-+			dev_dbg(hdmi->dev, "lts2: set rate=%ux%u maxffe=%u\n",
-+				link_cfg->frl_rate_per_lane, link_cfg->frl_lanes, val);
-+
-+			ret = drm_scdc_set_frl(hdmi->curr_conn, link_cfg->frl_rate_per_lane,
-+					       link_cfg->frl_lanes, val);
-+			if (ret)
-+				ret = drm_scdc_writeb(hdmi->bridge.ddc, SCDC_CONFIG_0, 0);
-+			else
-+				ret = -EIO;
-+
-+			if (ret) {
-+				dev_err(hdmi->dev, "lts2: SCDC write failed\n");
-+				return LTSL;
-+			}
-+
-+			return LTS3;
-+		}
-+
-+		msleep(20);
-+	}
-+
-+	dev_err(hdmi->dev, "lts2: sink flt not ready\n");
-+	return LTSL;
-+}
-+
-+/*
-+ * Conduct link training for the specified FRL rate.
-+ */
-+static int dw_hdmi_qp_frl_lts3(struct dw_hdmi_qp *hdmi)
-+{
-+	u8 val, ffe_lv = 0;
-+	int i, ret;
-+
-+	/* Set 2s timeout */
-+	i = 4000;
-+
-+	while (i-- > 0 || hdmi->flt_no_timeout) {
-+		/* Poll FLT_update flag every 2 ms or less */
-+		usleep_range(400, 500);
-+
-+		if (!hdmi->tmds_char_rate) {
-+			dev_dbg(hdmi->dev, "lts3: hdmi disabled\n");
-+			return LTSL;
-+		}
-+
-+		ret = drm_scdc_readb(hdmi->bridge.ddc, SCDC_UPDATE_0, &val);
-+		if (ret) {
-+			dev_err(hdmi->dev, "lts3: SCDC read failed\n");
-+			return LTSL;
-+		}
-+
-+		if (val & SCDC_SOURCE_TEST_UPDATE) {
-+			u8 test_cfg;
-+
-+			ret = drm_scdc_readb(hdmi->bridge.ddc, SCDC_SOURCE_TEST_CONFIG,
-+					     &test_cfg);
-+			if (ret) {
-+				dev_err(hdmi->dev, "lts3: SCDC read failed\n");
-+				return LTSL;
-+			}
-+
-+			if (hdmi->flt_no_timeout && !(test_cfg & SCDC_FLT_NO_TIMEOUT)) {
-+				dev_dbg(hdmi->dev, "lts3: exit test mode\n");
-+				hdmi->flt_no_timeout = false;
-+			} else if (!hdmi->flt_no_timeout && (test_cfg & SCDC_FLT_NO_TIMEOUT)) {
-+				dev_dbg(hdmi->dev, "lts3: enter test mode\n");
-+				hdmi->flt_no_timeout = true;
-+			}
-+
-+			/* Clear SCDC_SOURCE_TEST_UPDATE flag */
-+			ret = drm_scdc_writeb(hdmi->bridge.ddc, SCDC_UPDATE_0,
-+					      SCDC_SOURCE_TEST_UPDATE);
-+			if (ret) {
-+				dev_err(hdmi->dev, "lts3: SCDC write failed\n");
-+				return LTSL;
-+			}
-+		}
-+
-+		if (val & SCDC_FLT_UPDATE) {
-+			u8 ln0, ln1, ln2, ln3;
-+			u32 flt_cfg;
-+
-+			ret = drm_scdc_get_frl_ltp_request(hdmi->curr_conn,
-+							   &ln0, &ln1, &ln2, &ln3);
-+			if (!ret) {
-+				dev_err(hdmi->dev, "lts3: SCDC read failed\n");
-+				return LTSL;
-+			}
-+
-+			dev_dbg(hdmi->dev, "lts3: ln0=0x%x ln1=0x%x ln2=0x%x ln3=0x%x\n",
-+				ln0, ln1, ln2, ln3);
-+
-+			if (!ln0 && !ln1 && !ln2 && !ln3) {
-+				dw_hdmi_qp_write(hdmi, 0, FLT_CONFIG1);
-+				return LTSP;
-+			}
-+
-+			if (ln0 == 0xf && ln1 == 0xf && ln2 == 0xf && ln3 == 0xf) {
-+				dev_dbg(hdmi->dev, "lts3: rate change request\n");
-+				return LTS4;
-+			}
-+
-+			if (ln0 == 0xe || ln1 == 0xe || ln2 == 0xe || ln3 == 0xe) {
-+				if (!hdmi->phy.ops->set_ffe_level) {
-+					dev_err(hdmi->dev, "lts3: ffe level update not expected\n");
-+					return LTSL;
-+				}
-+
-+				if (ffe_lv >= 3) {
-+					dev_err(hdmi->dev, "lts3: ffe level limit reached\n");
-+					return LTSL;
-+				}
-+
-+				ffe_lv++;
-+				dev_dbg(hdmi->dev, "lts3: ffe level up %d\n", ffe_lv);
-+
-+				ret = hdmi->phy.ops->set_ffe_level(hdmi, hdmi->phy.data, ffe_lv);
-+				if (ret)
-+					return LTSL;
-+			} else {
-+				flt_cfg = (ln3 << 16) | (ln2 << 12) | (ln1 << 8) |
-+					  (ln0 << 4) | 0xf;
-+
-+				/* Support HFR1-10; send old LTP if ln0..3 == 0x3 */
-+				if (!hdmi->flt_no_timeout && flt_cfg == 0x3333f)
-+					flt_cfg = dw_hdmi_qp_read(hdmi, FLT_CONFIG1);
-+
-+				dw_hdmi_qp_write(hdmi, flt_cfg, FLT_CONFIG1);
-+			}
-+
-+			/* Clear FLT_update flag */
-+			ret = drm_scdc_writeb(hdmi->bridge.ddc, SCDC_UPDATE_0,
-+					      SCDC_FLT_UPDATE);
-+			if (ret) {
-+				dev_err(hdmi->dev, "lts3: SCDC write failed\n");
-+				return LTSL;
-+			}
-+		}
-+	}
-+
-+	dev_err(hdmi->dev, "lts3: timed out\n");
-+	return LTSL;
-+}
-+
-+/*
-+ * Handle FRL rate change request from sink.
-+ */
-+static int dw_hdmi_qp_frl_lts4(struct dw_hdmi_qp *hdmi)
-+{
-+	const struct dw_hdmi_qp_link_cfg *link_cfg;
-+	u8 try_rate_per_lane, try_lanes, max_ffe_level;
-+	int ret;
-+
-+	link_cfg = hdmi->phy.ops->get_link_cfg(hdmi, hdmi->phy.data);
-+
-+	/* Choose a reduced bandwidth FRL rate */
-+	ret = drm_scdc_calc_lower_frl(link_cfg->frl_rate_per_lane, link_cfg->frl_lanes,
-+				      &try_rate_per_lane, &try_lanes);
-+	if (!ret) {
-+		dev_err(hdmi->dev, "lts4: failed to compute lower frl\n");
-+		return LTSL;
-+	}
-+
-+	if (try_rate_per_lane < link_cfg->min_frl_rate_per_lane ||
-+	    try_lanes < link_cfg->min_frl_lanes) {
-+		dev_err(hdmi->dev, "lts4: unsupported %ux%u rate\n",
-+			try_rate_per_lane, try_lanes);
-+		return LTSL;
-+	}
-+
-+	dev_dbg(hdmi->dev, "lts4: switching to %ux%u\n", try_rate_per_lane, try_lanes);
-+
-+	ret = drm_scdc_writeb(hdmi->bridge.ddc, SCDC_UPDATE_0, SCDC_FLT_UPDATE);
-+	if (ret) {
-+		dev_err(hdmi->dev, "lts4: SCDC write failed\n");
-+		return LTSL;
-+	}
-+
-+	/* Disable phy */
-+	hdmi->phy.ops->disable(hdmi, hdmi->phy.data);
-+
-+	ret = hdmi->phy.ops->set_frl_rate(hdmi, hdmi->phy.data,
-+					  try_rate_per_lane, try_lanes);
-+	if (ret) {
-+		dev_err(hdmi->dev, "lts4: failed to set phy link rate\n");
-+		return LTSL;
-+	}
-+
-+	/* Enable phy */
-+	hdmi->phy.ops->init(hdmi, hdmi->phy.data);
-+
-+	max_ffe_level = hdmi->phy.ops->set_ffe_level ? link_cfg->max_ffe_level : 0;
-+
-+	/* Set new rate */
-+	ret = drm_scdc_set_frl(hdmi->curr_conn, try_rate_per_lane, try_lanes,
-+			       max_ffe_level);
-+	if (ret)
-+		ret = drm_scdc_writeb(hdmi->bridge.ddc, SCDC_UPDATE_0,
-+				      SCDC_FLT_UPDATE);
-+	else
-+		ret = -EIO;
-+
-+	if (ret) {
-+		dev_err(hdmi->dev, "lts4: SCDC write failed\n");
-+		return LTSL;
-+	}
-+
-+	return LTS3;
-+}
-+
-+/*
-+ * Training passed, wait for further changes.
-+ */
-+static int dw_hdmi_qp_frl_ltsp(struct dw_hdmi_qp *hdmi)
-+{
-+	int i, ret;
-+	u8 val;
-+
-+	ret = drm_scdc_writeb(hdmi->bridge.ddc, SCDC_UPDATE_0, SCDC_FLT_UPDATE);
-+	if (ret) {
-+		dev_err(hdmi->dev, "ltsp: SCDC write failed\n");
-+		return LTSL;
-+	}
-+
-+	/* Set 2s timeout */
-+	i = 4000;
-+
-+	while (i--) {
-+		/* Poll Update Flags every 2 ms or less */
-+		usleep_range(400, 500);
-+
-+		if (!hdmi->tmds_char_rate) {
-+			dev_dbg(hdmi->dev, "ltsp: hdmi disabled\n");
-+			return LTSL;
-+		}
-+
-+		ret = drm_scdc_readb(hdmi->bridge.ddc, SCDC_UPDATE_0, &val);
-+		if (ret) {
-+			dev_err(hdmi->dev, "ltsp: SCDC read failed\n");
-+			return LTSL;
-+		}
-+
-+		if (val & SCDC_FRL_START) {
-+			dw_hdmi_qp_mod(hdmi, 0, AVP_DATAPATH_VIDEO_SWDISABLE,
-+				       GLOBAL_SWDISABLE);
-+
-+			ret = drm_scdc_writeb(hdmi->bridge.ddc, SCDC_UPDATE_0,
-+					      SCDC_FRL_START);
-+			if (ret) {
-+				dev_err(hdmi->dev, "ltsp: SCDC write failed\n");
-+				return LTSL;
-+			}
-+
-+			dw_hdmi_qp_write(hdmi, PKTSCHED_GCP_CLEAR_AVMUTE,
-+					 PKTSCHED_PKT_CONTROL0);
-+			dw_hdmi_qp_mod(hdmi, PKTSCHED_GCP_TX_EN, PKTSCHED_GCP_TX_EN,
-+				       PKTSCHED_PKT_EN);
-+
-+			dev_dbg(hdmi->dev, "ltsp: flt success\n");
-+			break;
-+		}
-+
-+		if (val & SCDC_FLT_UPDATE) {
-+			dw_hdmi_qp_mod(hdmi, AVP_DATAPATH_VIDEO_SWDISABLE,
-+				       AVP_DATAPATH_VIDEO_SWDISABLE, GLOBAL_SWDISABLE);
-+
-+			ret = drm_scdc_writeb(hdmi->bridge.ddc, SCDC_UPDATE_0,
-+					      SCDC_FLT_UPDATE);
-+			if (ret) {
-+				dev_err(hdmi->dev, "ltsp: SCDC write failed\n");
-+				return LTSL;
-+			}
-+
-+			return LTS3;
-+		}
-+	}
-+
-+	if (i < 0) {
-+		dev_err(hdmi->dev, "ltsp: timed out\n");
-+		return LTSL;
-+	}
-+
-+	/* Ensure FLT_update flag is polled at least once every 250 ms. */
-+	i = 5;
-+
-+	while (true) {
-+		msleep(20);
-+
-+		if (!hdmi->tmds_char_rate) {
-+			dev_dbg(hdmi->dev, "ltsp: hdmi disabled\n");
-+			break;
-+		}
-+
-+		if (i) {
-+			i--;
-+			continue;
-+		}
-+
-+		ret = drm_scdc_readb(hdmi->bridge.ddc, SCDC_UPDATE_0, &val);
-+		if (ret) {
-+			dev_err(hdmi->dev, "ltsp: SCDC read failed\n");
-+			break;
-+		}
-+
-+		if (val & SCDC_FLT_UPDATE) {
-+			dw_hdmi_qp_write(hdmi, PKTSCHED_GCP_SET_AVMUTE,
-+					 PKTSCHED_PKT_CONTROL0);
-+			dw_hdmi_qp_mod(hdmi, PKTSCHED_GCP_TX_EN, PKTSCHED_GCP_TX_EN,
-+				       PKTSCHED_PKT_EN);
-+
-+			msleep(50);
-+			dw_hdmi_qp_mod(hdmi, AVP_DATAPATH_VIDEO_SWDISABLE,
-+				       AVP_DATAPATH_VIDEO_SWDISABLE, GLOBAL_SWDISABLE);
-+
-+			ret = drm_scdc_writeb(hdmi->bridge.ddc, SCDC_UPDATE_0,
-+					      SCDC_FLT_UPDATE);
-+			if (ret) {
-+				dev_err(hdmi->dev, "ltsp: SCDC write failed\n");
-+				break;
-+			}
-+
-+			return LTS2;
-+		}
-+
-+		i = 5;
-+	}
-+
-+	return LTSL;
-+}
-+
-+/*
-+ * Exit frl mode, i.e. for training failures or hdmi disabled.
-+ */
-+static int dw_hdmi_qp_frl_ltsl(struct dw_hdmi_qp *hdmi)
-+{
-+	enum drm_connector_status status;
-+
-+	status = hdmi->phy.ops->read_hpd(hdmi, hdmi->phy.data);
-+
-+	dev_dbg(hdmi->dev, "ltsl: conn_stat=%d\n", status);
-+
-+	if (status != connector_status_disconnected) {
-+		drm_scdc_set_frl(hdmi->curr_conn, 0, 0, 0);
-+		drm_scdc_writeb(hdmi->bridge.ddc, SCDC_UPDATE_0, SCDC_FLT_UPDATE);
-+	}
-+
-+	dw_hdmi_qp_mod(hdmi, 0, AVP_DATAPATH_VIDEO_SWDISABLE, GLOBAL_SWDISABLE);
-+
-+	return LTSU;
-+}
-+
-+static void dw_hdmi_qp_flt_work(struct work_struct *work)
-+{
-+	struct dw_hdmi_qp *hdmi = container_of(work, struct dw_hdmi_qp, flt_work);
-+	enum dw_hdmi_qp_frl_lts state = LTS1;
-+
-+	while (true) {
-+		switch (state) {
-+		case LTS1:
-+			state = dw_hdmi_qp_frl_lts1(hdmi);
-+			break;
-+		case LTS2:
-+			state = dw_hdmi_qp_frl_lts2(hdmi);
-+			break;
-+		case LTS3:
-+			state = dw_hdmi_qp_frl_lts3(hdmi);
-+			break;
-+		case LTS4:
-+			state = dw_hdmi_qp_frl_lts4(hdmi);
-+			break;
-+		case LTSP:
-+			state = dw_hdmi_qp_frl_ltsp(hdmi);
-+			break;
-+		case LTSL:
-+			state = dw_hdmi_qp_frl_ltsl(hdmi);
-+			break;
-+		case LTSU:
-+			return;
-+		default:
-+			dev_err(hdmi->dev, "unexpected flt state: %d\n", state);
-+			return;
-+		}
-+	}
 +}
 +
  static void dw_hdmi_qp_bridge_atomic_enable(struct drm_bridge *bridge,
  					    struct drm_atomic_commit *state)
  {
- 	struct dw_hdmi_qp *hdmi = bridge->driver_private;
- 	struct drm_connector_state *conn_state;
- 	struct drm_connector *connector;
-+	const struct dw_hdmi_qp_link_cfg *link_cfg;
+@@ -550,7 +573,6 @@ static void dw_hdmi_qp_bridge_atomic_enable(struct drm_bridge *bridge,
  	const struct drm_display_mode *mode;
  	struct drm_crtc_state *crtc_state;
- 	unsigned int op_mode;
-@@ -566,15 +1103,24 @@ static void dw_hdmi_qp_bridge_atomic_enable(struct drm_bridge *bridge,
- 	if (WARN_ON(!conn_state))
- 		return;
+ 	struct drm_connector *connector;
+-	unsigned int op_mode;
+ 	int ret;
  
-+	link_cfg = hdmi->phy.ops->get_link_cfg(hdmi, hdmi->phy.data);
-+
- 	if (connector->display_info.is_hdmi) {
+ 	connector = drm_atomic_get_new_connector_for_encoder(state, bridge->encoder);
+@@ -565,37 +587,43 @@ static void dw_hdmi_qp_bridge_atomic_enable(struct drm_bridge *bridge,
  		crtc_state = drm_atomic_get_new_crtc_state(state, conn_state->crtc);
  		mode = &crtc_state->mode;
-+		dev_dbg(hdmi->dev, "%s mode=%ux%u@%uHz fmt=%s rate=%llu bpc=%u\n", __func__,
-+			mode->hdisplay, mode->vdisplay, drm_mode_vrefresh(mode),
-+			drm_hdmi_connector_get_output_format_name(conn_state->hdmi.output_format),
-+			conn_state->hdmi.tmds_char_rate, conn_state->hdmi.output_bpc);
-+
- 		op_mode = 0;
- 		hdmi->tmds_char_rate = conn_state->hdmi.tmds_char_rate;
  
--		ret = drm_connector_hdmi_enable_scrambling(connector, conn_state);
--		if (ret)
--			dev_warn(hdmi->dev, "Failed to enable scrambling: %d\n", ret);
-+		if (!link_cfg->frl_enabled) {
-+			ret = drm_connector_hdmi_enable_scrambling(connector, conn_state);
-+			if (ret)
-+				dev_warn(hdmi->dev, "Failed to enable scrambling: %d\n", ret);
-+		}
+-		op_mode = 0;
+-
+ 		ret = drm_connector_hdmi_enable_scrambling(connector, conn_state);
+ 		if (ret)
+ 			dev_warn(hdmi->dev, "Failed to enable scrambling: %d\n", ret);
  
  		dev_dbg(hdmi->dev,
- 			"%s mode=HDMI:%ux%u@%uHz fmt=%s rate=%llu bpc=%u scramb=%d\n",
-@@ -593,9 +1139,23 @@ static void dw_hdmi_qp_bridge_atomic_enable(struct drm_bridge *bridge,
+-			"%s mode=HDMI:%ux%u@%uHz fmt=%s rate=%llu bpc=%u scramb=%d\n",
++			"%s mode=HDMI:%ux%u@%uHz fmt=%s rate=%llu bpc=%u scramb=%d frl=%ux%u\n",
+ 			__func__, mode->hdisplay, mode->vdisplay,
+ 			drm_mode_vrefresh(mode),
+ 			drm_hdmi_connector_get_output_format_name(conn_state->hdmi.output_format),
+ 			conn_state->hdmi.tmds_char_rate, conn_state->hdmi.output_bpc,
+-			connector->hdmi.scrambler_enabled);
++			connector->hdmi.scrambler_enabled,
++			conn_state->hdmi.frl_rate_per_lane, conn_state->hdmi.frl_lanes);
+ 	} else {
+-		op_mode = OPMODE_DVI;
+ 		dev_dbg(hdmi->dev, "%s mode=DVI\n", __func__);
+ 	}
+ 
+-	hdmi->phy.ops->init(hdmi, hdmi->phy.data);
++	ret = hdmi->phy.ops->init(hdmi, hdmi->phy.data);
++	if (ret)
++		dev_warn(hdmi->dev, "Failed to enable PHY: %d\n", ret);
+ 
+ 	drm_connector_get(connector);
+ 	scoped_guard(mutex, &hdmi->mutex) {
+ 		hdmi->curr_conn = connector;
+-		if (!op_mode)
++		if (connector->display_info.is_hdmi) {
+ 			hdmi->tmds_char_rate = conn_state->hdmi.tmds_char_rate;
++			hdmi->frl_rate_per_lane = conn_state->hdmi.frl_rate_per_lane;
++			hdmi->frl_lanes = conn_state->hdmi.frl_lanes;
++		}
+ 	}
+ 
  	dw_hdmi_qp_mod(hdmi, HDCP2_BYPASS, HDCP2_BYPASS, HDCP2LOGIC_CONFIG0);
- 	dw_hdmi_qp_mod(hdmi, op_mode, OPMODE_DVI, LINK_CONFIG0);
+-	dw_hdmi_qp_mod(hdmi, op_mode, OPMODE_DVI, LINK_CONFIG0);
  
-+	dw_hdmi_qp_mod(hdmi,
-+		       link_cfg->frl_enabled && link_cfg->frl_lanes == 4 ? OPMODE_FRL_4LANES : 0,
-+		       OPMODE_FRL_4LANES, LINK_CONFIG0);
-+	dw_hdmi_qp_mod(hdmi, link_cfg->frl_enabled, OPMODE_FRL, LINK_CONFIG0);
-+
  	drm_atomic_helper_connector_hdmi_update_infoframes(connector, state);
- 
- 	WRITE_ONCE(hdmi->curr_conn, connector);
 +
-+	if (link_cfg->frl_enabled) {
-+		/* Ensure phy output is stable before starting FLT */
-+		msleep(50);
-+		schedule_work(&hdmi->flt_work);
-+	} else {
-+		dw_hdmi_qp_write(hdmi, PKTSCHED_GCP_CLEAR_AVMUTE, PKTSCHED_PKT_CONTROL0);
-+		dw_hdmi_qp_mod(hdmi, PKTSCHED_GCP_TX_EN, PKTSCHED_GCP_TX_EN, PKTSCHED_PKT_EN);
-+	}
++	ret = drm_connector_hdmi_enable_frl(connector, conn_state);
++	if (ret)
++		dev_warn(hdmi->dev, "Failed to enable FRL: %d\n", ret);
  }
  
  static void dw_hdmi_qp_bridge_atomic_disable(struct drm_bridge *bridge,
-@@ -604,20 +1164,62 @@ static void dw_hdmi_qp_bridge_atomic_disable(struct drm_bridge *bridge,
+@@ -604,6 +632,8 @@ static void dw_hdmi_qp_bridge_atomic_disable(struct drm_bridge *bridge,
  	struct dw_hdmi_qp *hdmi = bridge->driver_private;
  	struct drm_connector *connector;
  
--	WRITE_ONCE(hdmi->curr_conn, NULL);
- 	hdmi->tmds_char_rate = 0;
- 
++	dw_hdmi_qp_tx_disable(hdmi);
++
+ 	scoped_guard(mutex, &hdmi->mutex) {
+ 		if (hdmi->curr_conn) {
+ 			drm_connector_put(hdmi->curr_conn);
+@@ -615,6 +645,14 @@ static void dw_hdmi_qp_bridge_atomic_disable(struct drm_bridge *bridge,
  	connector = drm_atomic_get_old_connector_for_encoder(state, bridge->encoder);
-+
-+	dw_hdmi_qp_write(hdmi, PKTSCHED_GCP_SET_AVMUTE, PKTSCHED_PKT_CONTROL0);
-+	msleep(50);
-+
-+	cancel_work_sync(&hdmi->flt_work);
  	drm_connector_hdmi_disable_scrambling(connector);
-+	WRITE_ONCE(hdmi->curr_conn, NULL);
  
++	/*
++	 * Stop the FLT work before resetting the cached FRL rate, as the
++	 * latter is used by .hdmi_frl_configure() to decide whether the PHY
++	 * must be reconfigured.
++	 */
++	drm_connector_hdmi_disable_frl(connector);
++	hdmi->frl_rate_per_lane = 0;
++
  	hdmi->phy.ops->disable(hdmi, hdmi->phy.data);
  }
  
--static enum drm_connector_status
--dw_hdmi_qp_bridge_detect(struct drm_bridge *bridge, struct drm_connector *connector)
-+static int dw_hdmi_qp_reset_crtc(struct dw_hdmi_qp *hdmi,
-+				 struct drm_connector *connector,
-+				 struct drm_modeset_acquire_ctx *ctx)
-+{
-+	u8 config;
-+	int ret;
-+
-+	if (connector->hdmi.scrambler_enabled) {
-+		ret = drm_scdc_readb(hdmi->bridge.ddc, SCDC_TMDS_CONFIG, &config);
-+		if (ret < 0) {
-+			dev_err(hdmi->dev, "Failed to read TMDS config: %d\n", ret);
-+			return ret;
-+		}
-+
-+		if (config & SCDC_SCRAMBLING_ENABLE)
-+			return 0;
-+	} else {
-+		ret = drm_scdc_readb(hdmi->bridge.ddc, SCDC_CONFIG_1, &config);
-+		if (ret < 0) {
-+			dev_err(hdmi->dev, "Failed to read FRL config: %d\n", ret);
-+			return ret;
-+		}
-+
-+		if (config & SCDC_FRL_RATE_MASK && work_busy(&hdmi->flt_work))
-+			return 0;
-+	}
-+
-+	dev_dbg(hdmi->dev, "resetting crtc\n");
-+
-+	return drm_bridge_helper_reset_crtc(&hdmi->bridge, ctx);
-+}
-+
-+static int dw_hdmi_qp_bridge_detect_ctx(struct drm_bridge *bridge,
-+					struct drm_connector *connector,
-+					struct drm_modeset_acquire_ctx *ctx)
- {
- 	struct dw_hdmi_qp *hdmi = bridge->driver_private;
-+	const struct dw_hdmi_qp_link_cfg *link_cfg;
-+	enum drm_connector_status status;
- 	const struct drm_edid *drm_edid;
-+	bool frl_active;
-+	int ret;
- 
- 	if (hdmi->no_hpd) {
- 		drm_edid = drm_edid_read_ddc(connector, bridge->ddc);
-@@ -627,7 +1229,24 @@ dw_hdmi_qp_bridge_detect(struct drm_bridge *bridge, struct drm_connector *connec
- 			return connector_status_disconnected;
- 	}
- 
--	return hdmi->phy.ops->read_hpd(hdmi, hdmi->phy.data);
-+	status = hdmi->phy.ops->read_hpd(hdmi, hdmi->phy.data);
-+
-+	link_cfg = hdmi->phy.ops->get_link_cfg(hdmi, hdmi->phy.data);
-+	frl_active = link_cfg->frl_enabled && hdmi->tmds_char_rate;
-+
-+	dev_dbg(hdmi->dev, "%s status=%d frl=%u scramb=%u\n", __func__,
-+		status, frl_active, connector->hdmi.scrambler_enabled);
-+
-+	if (status == connector_status_connected &&
-+	    (frl_active || connector->hdmi.scrambler_enabled)) {
-+		ret = dw_hdmi_qp_reset_crtc(hdmi, connector, ctx);
-+		if (ret == -EDEADLK)
-+			return ret;
-+		if (ret < 0)
-+			status = connector_status_unknown;
-+	}
-+
-+	return status;
+@@ -649,6 +687,109 @@ dw_hdmi_qp_bridge_edid_read(struct drm_bridge *bridge,
+ 	return drm_edid;
  }
  
- static const struct drm_edid *
-@@ -664,12 +1283,47 @@ static int dw_hdmi_qp_bridge_scrambler_disable(struct drm_bridge *bridge)
- 	return 0;
- }
- 
-+static enum drm_mode_status
-+dw_hdmi_qp_bridge_frl_rate_valid(const struct drm_bridge *bridge,
-+				 const struct drm_display_mode *mode,
-+				 unsigned long long frl_data_rate,
-+				 unsigned long long frl_max_link_rate)
++static int dw_hdmi_qp_bridge_frl_configure(struct drm_bridge *bridge,
++					   u8 rate_per_lane, u8 lanes)
 +{
 +	struct dw_hdmi_qp *hdmi = bridge->driver_private;
-+	const struct dw_hdmi_qp_link_cfg *link_cfg;
-+	unsigned long long frl_bw;
++	int ret;
 +
-+	if (!hdmi->phy.ops->set_frl_rate) {
-+		dev_dbg(hdmi->dev, "Unsupported FRL rate: %lld\n", frl_data_rate);
-+		return MODE_CLOCK_HIGH;
++	if (hdmi->frl_rate_per_lane == rate_per_lane && hdmi->frl_lanes == lanes)
++		goto link_config;
++
++	hdmi->phy.ops->disable(hdmi, hdmi->phy.data);
++
++	ret = hdmi->phy.ops->set_frl_rate(hdmi, hdmi->phy.data, rate_per_lane,
++					  lanes);
++	if (ret) {
++		dev_err(hdmi->dev, "Failed to set PHY FRL rate: %d\n", ret);
++		/* Keep PHY power on/off calls balanced */
++		hdmi->phy.ops->init(hdmi, hdmi->phy.data);
++		return ret;
 +	}
 +
-+	link_cfg = hdmi->phy.ops->get_link_cfg(hdmi, hdmi->phy.data);
-+
-+	frl_bw = link_cfg->max_frl_rate_per_lane *
-+		 link_cfg->max_frl_lanes * 1000000000ULL;
-+	if (frl_bw < frl_data_rate) {
-+		dev_dbg(hdmi->dev, "Unsupported FRL data rate: req=%llu max=%llu\n",
-+			frl_data_rate, frl_bw);
-+		return MODE_CLOCK_HIGH;
++	ret = hdmi->phy.ops->init(hdmi, hdmi->phy.data);
++	if (ret) {
++		dev_err(hdmi->dev, "Failed to re-init PHY for FRL: %d\n", ret);
++		return ret;
 +	}
 +
-+	frl_bw = link_cfg->min_frl_rate_per_lane *
-+		 link_cfg->min_frl_lanes * 1000000000ULL;
-+	if (frl_bw > frl_max_link_rate) {
-+		dev_dbg(hdmi->dev, "Unsupported FRL link rate: req=%llu min=%llu\n",
-+			frl_max_link_rate, frl_bw);
-+		return MODE_CLOCK_LOW;
-+	}
++	hdmi->frl_rate_per_lane = rate_per_lane;
++	hdmi->frl_lanes = lanes;
 +
-+	return MODE_OK;
++link_config:
++	dw_hdmi_qp_mod(hdmi, OPMODE_FRL | (lanes == 4 ? OPMODE_FRL_4LANES : 0),
++		       OPMODE_FRL | OPMODE_FRL_4LANES | OPMODE_DVI, LINK_CONFIG0);
++
++	/* Reset the LTP register at the start of every (re)training cycle. */
++	dw_hdmi_qp_write(hdmi, 0, FLT_CONFIG1);
++
++	return 0;
 +}
 +
- static int dw_hdmi_qp_bridge_clear_avi_infoframe(struct drm_bridge *bridge)
++static int dw_hdmi_qp_bridge_frl_set_ltp(struct drm_bridge *bridge,
++					 u8 ln0, u8 ln1, u8 ln2, u8 ln3)
++{
++	struct dw_hdmi_qp *hdmi = bridge->driver_private;
++	u32 flt_cfg;
++
++	flt_cfg = (ln3 << 16) | (ln2 << 12) | (ln1 << 8) | (ln0 << 4) | 0xf;
++
++	dw_hdmi_qp_write(hdmi, flt_cfg, FLT_CONFIG1);
++
++	return 0;
++}
++
++static int dw_hdmi_qp_bridge_frl_tx_start(struct drm_bridge *bridge)
++{
++	struct dw_hdmi_qp *hdmi = bridge->driver_private;
++
++	dw_hdmi_qp_tx_enable(hdmi);
++
++	return 0;
++}
++
++static int dw_hdmi_qp_bridge_frl_tx_stop(struct drm_bridge *bridge)
++{
++	struct dw_hdmi_qp *hdmi = bridge->driver_private;
++
++	dw_hdmi_qp_tx_disable(hdmi);
++
++	dw_hdmi_qp_write(hdmi, AVP_DATAPATH_SWINIT_P, GLOBAL_SWRESET_REQUEST);
++
++	return 0;
++}
++
++static int dw_hdmi_qp_bridge_frl_fallback_tmds(struct drm_bridge *bridge)
++{
++	struct dw_hdmi_qp *hdmi = bridge->driver_private;
++	bool is_hdmi;
++
++	scoped_guard(mutex, &hdmi->mutex) {
++		if (!hdmi->curr_conn)
++			return 0;
++
++		is_hdmi = hdmi->curr_conn->display_info.is_hdmi;
++	}
++
++	dw_hdmi_qp_mod(hdmi, is_hdmi ? 0 : OPMODE_DVI,
++		       OPMODE_DVI | OPMODE_FRL, LINK_CONFIG0);
++
++	dw_hdmi_qp_tx_enable(hdmi);
++
++	return 0;
++}
++
++static int dw_hdmi_qp_bridge_frl_set_ffe_level(struct drm_bridge *bridge,
++					       u8 ffe_level)
++{
++	struct dw_hdmi_qp *hdmi = bridge->driver_private;
++
++	if (!hdmi->phy.ops->set_ffe_level)
++		return -EOPNOTSUPP;
++
++	return hdmi->phy.ops->set_ffe_level(hdmi, hdmi->phy.data, ffe_level);
++}
++
+ static int dw_hdmi_qp_bridge_scrambler_enable(struct drm_bridge *bridge)
+ {
+ 	struct dw_hdmi_qp *hdmi = bridge->driver_private;
+@@ -673,8 +814,7 @@ static int dw_hdmi_qp_bridge_clear_avi_infoframe(struct drm_bridge *bridge)
  {
  	struct dw_hdmi_qp *hdmi = bridge->driver_private;
  
@@ -793,7 +259,7 @@ index 8b11de5e8d3b6..9ea94148606cc 100644
  
  	return 0;
  }
-@@ -750,8 +1404,8 @@ static int dw_hdmi_qp_bridge_write_avi_infoframe(struct drm_bridge *bridge,
+@@ -764,8 +904,8 @@ static int dw_hdmi_qp_bridge_write_avi_infoframe(struct drm_bridge *bridge,
  	dw_hdmi_qp_write_infoframe(hdmi, buffer, len, PKT_AVI_CONTENTS0);
  
  	dw_hdmi_qp_mod(hdmi, 0, PKTSCHED_AVI_FIELDRATE, PKTSCHED_PKT_CONFIG1);
@@ -804,40 +270,36 @@ index 8b11de5e8d3b6..9ea94148606cc 100644
  
  	return 0;
  }
-@@ -1033,12 +1687,13 @@ static const struct drm_bridge_funcs dw_hdmi_qp_bridge_funcs = {
- 	.atomic_create_state = drm_atomic_helper_bridge_create_state,
- 	.atomic_enable = dw_hdmi_qp_bridge_atomic_enable,
- 	.atomic_disable = dw_hdmi_qp_bridge_atomic_disable,
--	.detect = dw_hdmi_qp_bridge_detect,
-+	.detect_ctx = dw_hdmi_qp_bridge_detect_ctx,
+@@ -1055,6 +1195,12 @@ static const struct drm_bridge_funcs dw_hdmi_qp_bridge_funcs = {
  	.hpd_enable = dw_hdmi_qp_bridge_hpd_enable,
  	.hpd_disable = dw_hdmi_qp_bridge_hpd_disable,
  	.edid_read = dw_hdmi_qp_bridge_edid_read,
++	.hdmi_frl_configure = dw_hdmi_qp_bridge_frl_configure,
++	.hdmi_frl_set_ltp = dw_hdmi_qp_bridge_frl_set_ltp,
++	.hdmi_frl_tx_start = dw_hdmi_qp_bridge_frl_tx_start,
++	.hdmi_frl_tx_stop = dw_hdmi_qp_bridge_frl_tx_stop,
++	.hdmi_frl_fallback_tmds = dw_hdmi_qp_bridge_frl_fallback_tmds,
++	.hdmi_frl_set_ffe_level = dw_hdmi_qp_bridge_frl_set_ffe_level,
  	.hdmi_scrambler_enable = dw_hdmi_qp_bridge_scrambler_enable,
  	.hdmi_scrambler_disable = dw_hdmi_qp_bridge_scrambler_disable,
-+	.hdmi_frl_rate_valid = dw_hdmi_qp_bridge_frl_rate_valid,
  	.hdmi_clear_avi_infoframe = dw_hdmi_qp_bridge_clear_avi_infoframe,
- 	.hdmi_write_avi_infoframe = dw_hdmi_qp_bridge_write_avi_infoframe,
- 	.hdmi_clear_hdmi_infoframe = dw_hdmi_qp_bridge_clear_hdmi_infoframe,
-@@ -1113,7 +1768,8 @@ struct dw_hdmi_qp *dw_hdmi_qp_bind(struct platform_device *pdev,
- 	int ret;
+@@ -1192,9 +1338,15 @@ struct dw_hdmi_qp *dw_hdmi_qp_bind(struct platform_device *pdev,
  
- 	if (!plat_data->phy_ops || !plat_data->phy_ops->init ||
--	    !plat_data->phy_ops->disable || !plat_data->phy_ops->read_hpd) {
-+	    !plat_data->phy_ops->disable || !plat_data->phy_ops->read_hpd ||
-+	    !plat_data->phy_ops->get_link_cfg) {
- 		dev_err(dev, "Missing platform PHY ops\n");
- 		return ERR_PTR(-ENODEV);
+ 	if (hdmi->no_hpd) {
+ 		hdmi->bridge.supported_hdmi_ver = HDMI_VERSION_1_4;
+-	} else {
++	} else if (!plat_data->phy_ops->set_frl_rate) {
+ 		hdmi->bridge.supported_hdmi_ver = HDMI_VERSION_2_0;
+ 		hdmi->bridge.ops |= DRM_BRIDGE_OP_HPD;
++	} else {
++		hdmi->bridge.supported_hdmi_ver = HDMI_VERSION_2_1;
++		hdmi->bridge.ops |= DRM_BRIDGE_OP_HPD;
++		hdmi->bridge.max_frl_rate_per_lane = plat_data->max_frl_rate_per_lane;
++		hdmi->bridge.max_frl_lanes = plat_data->max_frl_lanes;
++		hdmi->bridge.max_ffe_level = plat_data->max_ffe_level;
  	}
-@@ -1123,6 +1779,8 @@ struct dw_hdmi_qp *dw_hdmi_qp_bind(struct platform_device *pdev,
- 	if (IS_ERR(hdmi))
- 		return ERR_CAST(hdmi);
  
-+	INIT_WORK(&hdmi->flt_work, dw_hdmi_qp_flt_work);
-+
- 	hdmi->dev = dev;
- 
- 	regs = devm_platform_ioremap_resource(pdev, 0);
+ 	if (plat_data->supported_formats)
 diff --git a/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.h b/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.h
 index c07847e8d7dd0..dfb8cb6614ad7 100644
 --- a/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.h
@@ -860,31 +322,19 @@ index c07847e8d7dd0..dfb8cb6614ad7 100644
  #define PKTSCHED_PKT_STATUS0				0xab4
  #define PKTSCHED_PKT_STATUS1				0xab8
 diff --git a/drivers/gpu/drm/display/drm_bridge_connector.c b/drivers/gpu/drm/display/drm_bridge_connector.c
-index b98bb47f748ff..a80c6c69d8f30 100644
+index 22cd54878b1c6..cf0aec49f266a 100644
 --- a/drivers/gpu/drm/display/drm_bridge_connector.c
 +++ b/drivers/gpu/drm/display/drm_bridge_connector.c
-@@ -298,8 +298,11 @@ static int drm_bridge_connector_detect_ctx(struct drm_connector *connector,
- 	int ret;
- 
- 	if (detect) {
--		status = detect->funcs->detect(detect, connector);
-+		ret = drm_bridge_detect_ctx(detect, connector, ctx);
-+		if (ret < 0)
-+			return ret;
- 
-+		status = ret;
- 		if (hdmi) {
- 			ret = drm_atomic_helper_connector_hdmi_hotplug(connector, ctx, status);
- 			if (ret == -EDEADLK)
-@@ -455,6 +458,27 @@ drm_bridge_connector_tmds_char_rate_valid(const struct drm_connector *connector,
+@@ -456,6 +456,28 @@ drm_bridge_connector_tmds_char_rate_valid(const struct drm_connector *connector,
  		return MODE_OK;
  }
  
 +static enum drm_mode_status
 +drm_bridge_connector_frl_rate_valid(const struct drm_connector *connector,
 +				    const struct drm_display_mode *mode,
-+				    unsigned long long frl_data_rate,
-+				    unsigned long long frl_max_link_rate)
++				    unsigned int min_frl_rate,
++				    unsigned int max_frl_rate,
++				    unsigned int *pref_frl_rate)
 +{
 +	struct drm_bridge_connector *bridge_connector =
 +		to_drm_bridge_connector(connector);
@@ -895,16 +345,104 @@ index b98bb47f748ff..a80c6c69d8f30 100644
 +		return MODE_ERROR;
 +
 +	if (bridge->funcs->hdmi_frl_rate_valid)
-+		return bridge->funcs->hdmi_frl_rate_valid(bridge, mode,
-+							  frl_data_rate,
-+							  frl_max_link_rate);
-+	return MODE_CLOCK_HIGH;
++		return bridge->funcs->hdmi_frl_rate_valid(bridge, mode, min_frl_rate,
++							  max_frl_rate, pref_frl_rate);
++	else
++		return MODE_OK;
 +}
 +
  static int drm_bridge_connector_clear_avi_infoframe(struct drm_connector *connector)
  {
  	struct drm_bridge_connector *bridge_connector =
-@@ -634,6 +658,7 @@ static const struct drm_connector_hdmi_funcs drm_bridge_connector_hdmi_funcs = {
+@@ -617,6 +639,87 @@ static int drm_bridge_connector_scrambler_disable(struct drm_connector *connecto
+ 	return bridge->funcs->hdmi_scrambler_disable(bridge);
+ }
+ 
++static int drm_bridge_connector_frl_configure(struct drm_connector *connector,
++					      u8 rate_per_lane, u8 lanes)
++{
++	struct drm_bridge_connector *bridge_connector =
++		to_drm_bridge_connector(connector);
++	struct drm_bridge *bridge;
++
++	bridge = bridge_connector->bridge_hdmi;
++	if (!bridge)
++		return -EINVAL;
++
++	return bridge->funcs->hdmi_frl_configure(bridge, rate_per_lane, lanes);
++}
++
++static int drm_bridge_connector_frl_set_ltp(struct drm_connector *connector,
++					    u8 ln0, u8 ln1, u8 ln2, u8 ln3)
++{
++	struct drm_bridge_connector *bridge_connector =
++		to_drm_bridge_connector(connector);
++	struct drm_bridge *bridge;
++
++	bridge = bridge_connector->bridge_hdmi;
++	if (!bridge)
++		return -EINVAL;
++
++	return bridge->funcs->hdmi_frl_set_ltp(bridge, ln0, ln1, ln2, ln3);
++}
++
++static int drm_bridge_connector_frl_tx_start(struct drm_connector *connector)
++{
++	struct drm_bridge_connector *bridge_connector =
++		to_drm_bridge_connector(connector);
++	struct drm_bridge *bridge;
++
++	bridge = bridge_connector->bridge_hdmi;
++	if (!bridge)
++		return -EINVAL;
++
++	return bridge->funcs->hdmi_frl_tx_start(bridge);
++}
++
++static int drm_bridge_connector_frl_tx_stop(struct drm_connector *connector)
++{
++	struct drm_bridge_connector *bridge_connector =
++		to_drm_bridge_connector(connector);
++	struct drm_bridge *bridge;
++
++	bridge = bridge_connector->bridge_hdmi;
++	if (!bridge)
++		return -EINVAL;
++
++	return bridge->funcs->hdmi_frl_tx_stop(bridge);
++}
++
++static int drm_bridge_connector_frl_fallback_tmds(struct drm_connector *connector)
++{
++	struct drm_bridge_connector *bridge_connector =
++		to_drm_bridge_connector(connector);
++	struct drm_bridge *bridge;
++
++	bridge = bridge_connector->bridge_hdmi;
++	if (!bridge)
++		return -EINVAL;
++
++	return bridge->funcs->hdmi_frl_fallback_tmds(bridge);
++}
++
++static int drm_bridge_connector_frl_set_ffe_level(struct drm_connector *connector,
++						  u8 ffe_level)
++{
++	struct drm_bridge_connector *bridge_connector =
++		to_drm_bridge_connector(connector);
++	struct drm_bridge *bridge;
++
++	bridge = bridge_connector->bridge_hdmi;
++	if (!bridge)
++		return -EINVAL;
++
++	return bridge->funcs->hdmi_frl_set_ffe_level(bridge, ffe_level);
++}
++
+ static const struct drm_edid *
+ drm_bridge_connector_read_edid(struct drm_connector *connector)
+ {
+@@ -635,6 +738,7 @@ static const struct drm_connector_hdmi_funcs drm_bridge_connector_hdmi_funcs = {
  	.supported_formats = BIT(DRM_OUTPUT_COLOR_FORMAT_RGB444),
  	.max_bpc = 8,
  	.tmds_char_rate_valid = drm_bridge_connector_tmds_char_rate_valid,
@@ -912,48 +450,946 @@ index b98bb47f748ff..a80c6c69d8f30 100644
  	.read_edid = drm_bridge_connector_read_edid,
  	.avi = {
  		.clear_infoframe = drm_bridge_connector_clear_avi_infoframe,
+@@ -644,7 +748,7 @@ static const struct drm_connector_hdmi_funcs drm_bridge_connector_hdmi_funcs = {
+ 		.clear_infoframe = drm_bridge_connector_clear_hdmi_infoframe,
+ 		.write_infoframe = drm_bridge_connector_write_hdmi_infoframe,
+ 	},
+-	/* scrambler, audio, hdr_drm and spd are set dynamically during init */
++	/* frl, scrambler, audio, hdr_drm and spd are set dynamically during init */
+ };
+ 
+ static const struct drm_connector_infoframe_funcs drm_bridge_connector_hdmi_audio_infoframe = {
+@@ -953,6 +1057,15 @@ struct drm_connector *drm_bridge_connector_init(struct drm_device *drm,
+ 			     !bridge->funcs->hdmi_scrambler_disable))
+ 				return ERR_PTR(-EINVAL);
+ 
++			if (bridge->supported_hdmi_ver >= HDMI_VERSION_2_1 &&
++			    (!bridge->funcs->hdmi_frl_configure ||
++			     !bridge->funcs->hdmi_frl_set_ltp ||
++			     !bridge->funcs->hdmi_frl_tx_start ||
++			     !bridge->funcs->hdmi_frl_tx_stop ||
++			     !bridge->funcs->hdmi_frl_fallback_tmds ||
++			     (!bridge->funcs->hdmi_frl_set_ffe_level && bridge->max_ffe_level)))
++				return ERR_PTR(-EINVAL);
++
+ 			bridge_connector->bridge_hdmi = drm_bridge_get(bridge);
+ 		}
+ 
+@@ -1056,6 +1169,18 @@ struct drm_connector *drm_bridge_connector_init(struct drm_device *drm,
+ 			bridge_connector->hdmi_funcs.supported_tmds_char_rate =
+ 				bridge_connector->bridge_hdmi->max_tmds_char_rate;
+ 
++		if (bridge_connector->bridge_hdmi->max_frl_rate_per_lane)
++			bridge_connector->hdmi_funcs.supported_frl_rate_per_lane =
++				bridge_connector->bridge_hdmi->max_frl_rate_per_lane;
++
++		if (bridge_connector->bridge_hdmi->max_frl_lanes)
++			bridge_connector->hdmi_funcs.supported_frl_lanes =
++				bridge_connector->bridge_hdmi->max_frl_lanes;
++
++		if (bridge_connector->bridge_hdmi->max_ffe_level)
++			bridge_connector->hdmi_funcs.supported_ffe_level =
++				bridge_connector->bridge_hdmi->max_ffe_level;
++
+ 		if (bridge_connector->bridge_hdmi->max_bpc)
+ 			bridge_connector->hdmi_funcs.max_bpc =
+ 				bridge_connector->bridge_hdmi->max_bpc;
+@@ -1079,6 +1204,22 @@ struct drm_connector *drm_bridge_connector_init(struct drm_device *drm,
+ 				drm_bridge_connector_scrambler_disable;
+ 		}
+ 
++		if (bridge_connector->bridge_hdmi->supported_hdmi_ver >= HDMI_VERSION_2_1) {
++			bridge_connector->hdmi_funcs.frl_configure =
++				drm_bridge_connector_frl_configure;
++			bridge_connector->hdmi_funcs.frl_set_ltp =
++				drm_bridge_connector_frl_set_ltp;
++			bridge_connector->hdmi_funcs.frl_tx_start =
++				drm_bridge_connector_frl_tx_start;
++			bridge_connector->hdmi_funcs.frl_tx_stop =
++				drm_bridge_connector_frl_tx_stop;
++			bridge_connector->hdmi_funcs.frl_fallback_tmds =
++				drm_bridge_connector_frl_fallback_tmds;
++			if (bridge_connector->bridge_hdmi->max_ffe_level)
++				bridge_connector->hdmi_funcs.frl_set_ffe_level =
++					drm_bridge_connector_frl_set_ffe_level;
++		}
++
+ 		ret = drmm_connector_hdmi_init(drm, connector,
+ 					       &drm_bridge_connector_funcs,
+ 					       &bridge_connector->hdmi_funcs,
+diff --git a/drivers/gpu/drm/display/drm_hdmi_helper.c b/drivers/gpu/drm/display/drm_hdmi_helper.c
+index 278cfda38e188..8929033beae21 100644
+--- a/drivers/gpu/drm/display/drm_hdmi_helper.c
++++ b/drivers/gpu/drm/display/drm_hdmi_helper.c
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: MIT
+ 
++#include <linux/delay.h>
+ #include <linux/export.h>
+ #include <linux/module.h>
+ 
+@@ -436,6 +437,79 @@ drm_hdmi_acr_get_n_cts(unsigned long long tmds_char_rate,
+ }
+ EXPORT_SYMBOL(drm_hdmi_acr_get_n_cts);
+ 
++struct drm_hdmi_acr_frl_n_entry {
++	unsigned int frl_rate_per_lane;
++	unsigned int n_32k;
++	unsigned int n_44k1;
++	unsigned int n_48k;
++};
++
++static const struct drm_hdmi_acr_frl_n_entry hdmi_acr_frl_n[] = {
++	{ .frl_rate_per_lane = 3,  .n_32k = 4224, .n_44k1 = 5292, .n_48k = 5760, },
++	{ .frl_rate_per_lane = 6,  .n_32k = 4032, .n_44k1 = 5292, .n_48k = 6048, },
++	{ .frl_rate_per_lane = 8,  .n_32k = 4032, .n_44k1 = 3969, .n_48k = 6048, },
++	{ .frl_rate_per_lane = 10, .n_32k = 3456, .n_44k1 = 3969, .n_48k = 5184, },
++	{ .frl_rate_per_lane = 12, .n_32k = 3072, .n_44k1 = 3969, .n_48k = 4752, },
++};
++
++/**
++ * drm_hdmi_acr_get_frl_n_cts() - get N and CTS values for ACR in FRL mode
++ *
++ * @frl_rate_per_lane: FRL bit rate per lane (Gbps) as used by the HDMI connector
++ * @sample_rate: audio sample rate
++ * @out_n: a pointer to write the N value
++ * @out_cts: a pointer to write the CTS value
++ *
++ * Get the N and CTS values when the link operates in Fixed Rate Link (FRL)
++ * mode. This follows the HDMI 2.1 Section 9.2.2 "Recommended N and Expected
++ * CTS Values in FRL Mode".
++ *
++ * Note, @sample_rate corresponds to the Fs value, see HDMI 1.4b sections
++ * 7.2.4 - 7.2.6 on how to select Fs for non-L-PCM formats.
++ */
++void
++drm_hdmi_acr_get_frl_n_cts(unsigned int frl_rate_per_lane,
++			   unsigned int sample_rate,
++			   unsigned int *out_n,
++			   unsigned int *out_cts)
++{
++	const struct drm_hdmi_acr_frl_n_entry *entry = NULL;
++	unsigned int n, mult, i;
++
++	for (i = 0; i < ARRAY_SIZE(hdmi_acr_frl_n); i++) {
++		if (hdmi_acr_frl_n[i].frl_rate_per_lane == frl_rate_per_lane) {
++			entry = &hdmi_acr_frl_n[i];
++			break;
++		}
++	}
++
++	/*
++	 * Don't change the order, 192 kHz is divisible by 48k and 32k, but it
++	 * should use 48k entry.
++	 */
++	if (entry && sample_rate % 48000 == 0) {
++		n = entry->n_48k;
++		mult = sample_rate / 48000;
++	} else if (entry && sample_rate % 44100 == 0) {
++		n = entry->n_44k1;
++		mult = sample_rate / 44100;
++	} else if (entry && sample_rate % 32000 == 0) {
++		n = entry->n_32k;
++		mult = sample_rate / 32000;
++	} else {
++		/* Recommended optimal value, HDMI 1.4b, Section 7.2.1 */
++		n = 128 * sample_rate / 1000;
++		mult = 1;
++	}
++
++	n *= mult;
++
++	*out_n = n;
++	*out_cts = DIV_ROUND_CLOSEST_ULL(frl_rate_per_lane * 1000000000ULL * n,
++					 18ULL * 128 * sample_rate);
++}
++EXPORT_SYMBOL(drm_hdmi_acr_get_frl_n_cts);
++
+ /**
+  * drm_hdmi_mode_needs_scrambling() - Check if an HDMI mode requires scrambling
+  * @mode: Display mode to check
+@@ -470,6 +544,15 @@ static bool drm_scdc_sink_supports_scrambling(struct drm_connector *connector)
+ 	       info->hdmi.scdc.scrambling.supported;
+ }
+ 
++static bool drm_scdc_sink_supports_frl(struct drm_connector *connector)
++{
++	const struct drm_display_info *info = &connector->display_info;
++
++	return info->is_hdmi &&
++	       info->hdmi.max_frl_rate_per_lane &&
++	       info->hdmi.max_lanes;
++}
++
+ static void drm_connector_hdmi_reset_sink_scrambling(struct drm_connector *connector)
+ {
+ 	struct drm_device *dev = connector->dev;
+@@ -511,6 +594,13 @@ static int drm_connector_hdmi_try_scrambling_setup(struct drm_connector *connect
+ 	return 0;
+ }
+ 
++static bool drm_connector_hdmi_frl_active(struct drm_connector *connector)
++{
++	return READ_ONCE(connector->hdmi.frl_enabled);
++}
++
++static void drm_connector_hdmi_frl_flt_work(struct drm_connector *connector);
++
+ static void drm_connector_hdmi_scdc_work(struct work_struct *work)
+ {
+ 	struct drm_connector *connector;
+@@ -529,6 +619,11 @@ static void drm_connector_hdmi_scdc_work(struct work_struct *work)
+ 	if (drm_connector_is_unregistered(connector))
+ 		return;
+ 
++	if (drm_connector_hdmi_frl_active(connector)) {
++		drm_connector_hdmi_frl_flt_work(connector);
++		return;
++	}
++
+ 	if (READ_ONCE(connector->hdmi.scrambler_enabled) &&
+ 	    !drm_scdc_get_scrambling_status(connector))
+ 		drm_connector_hdmi_try_scrambling_setup(connector);
+@@ -590,6 +685,8 @@ int drm_connector_hdmi_enable_scrambling(struct drm_connector *connector,
+ 	if (!connector->ddc)
+ 		return -EINVAL;
+ 
++	drm_connector_hdmi_disable_frl(connector);
++
+ 	/*
+ 	 * Advertise our SCDC source version. This is purely informational and
+ 	 * does not gate scrambling, so failures are non-fatal.
+@@ -700,8 +797,6 @@ int drm_connector_hdmi_sync_scdc(struct drm_connector *connector, bool plugged,
+ 	if (ret)
+ 		return ret;
+ 
+-	/* TODO: Also handle HDMI 2.1 FRL link training */
+-
+ 	conn_state = connector->state;
+ 	if (!conn_state)
+ 		return 0;
+@@ -714,7 +809,8 @@ int drm_connector_hdmi_sync_scdc(struct drm_connector *connector, bool plugged,
+ 	 * a spurious CRTC reset whenever the active mode needs no scrambling.
+ 	 */
+ 	if (!drm_connector_hdmi_scrambler_supported(connector) ||
+-	    !conn_state->hdmi.scrambler_needed)
++	    (!conn_state->hdmi.scrambler_needed &&
++	     !drm_connector_hdmi_frl_active(connector)))
+ 		return 0;
+ 
+ 	crtc = conn_state->crtc;
+@@ -735,14 +831,29 @@ int drm_connector_hdmi_sync_scdc(struct drm_connector *connector, bool plugged,
+ 	    !try_wait_for_completion(&conn_state->commit->hw_done))
+ 		return 0;
+ 
+-	ret = drm_scdc_readb(connector->ddc, SCDC_TMDS_CONFIG, &config);
+-	if (ret) {
+-		drm_dbg_kms(dev, "Failed to read TMDS config: %d\n", ret);
+-		return ret;
+-	}
++	if (drm_connector_hdmi_frl_active(connector)) {
++		/*
++		 * Scrambling is not controlled via SCDC in FRL mode, hence
++		 * check the FRL rate, which is cleared by the sink on reset.
++		 */
++		ret = drm_scdc_readb(connector->ddc, SCDC_CONFIG_1, &config);
++		if (ret) {
++			drm_dbg_kms(dev, "Failed to read FRL config: %d\n", ret);
++			return ret;
++		}
+ 
+-	if (config & SCDC_SCRAMBLING_ENABLE)
+-		return 0;
++		if (config & SCDC_FRL_RATE_MASK)
++			return 0;
++	} else {
++		ret = drm_scdc_readb(connector->ddc, SCDC_TMDS_CONFIG, &config);
++		if (ret) {
++			drm_dbg_kms(dev, "Failed to read TMDS config: %d\n", ret);
++			return ret;
++		}
++
++		if (config & SCDC_SCRAMBLING_ENABLE)
++			return 0;
++	}
+ 
+ 	/*
+ 	 * HDMI 2.0 requires that one should not send scrambled data prior
+@@ -765,3 +876,549 @@ int drm_connector_hdmi_sync_scdc(struct drm_connector *connector, bool plugged,
+ 	return ret;
+ }
+ EXPORT_SYMBOL(drm_connector_hdmi_sync_scdc);
++
++enum drm_hdmi_frl_lts {
++	DRM_HDMI_FRL_LTS1,	/* Read sink version & FLT capabilities */
++	DRM_HDMI_FRL_LTS2,	/* Configure PHY for target FRL operating point */
++	DRM_HDMI_FRL_LTS3,	/* Apply per-lane LTP requested by sink */
++	DRM_HDMI_FRL_LTS4,	/* Fall back to a lower FRL operating point */
++	DRM_HDMI_FRL_LTSP,	/* Training passed, monitor for re-train */
++	DRM_HDMI_FRL_LTSL,	/* Training failed, drop to TMDS (legacy) */
++};
++
++/*
++ * Check sink version and FLT no-timeout mode.
++ */
++static int drm_connector_hdmi_frl_lts1(struct drm_connector *connector)
++{
++	int ret;
++	u8 val;
++
++	/*
++	 * Advertise our SCDC source version. This is purely informational and
++	 * does not gate FRL, so failures are non-fatal.
++	 */
++	drm_scdc_set_source_version(connector, DRM_HDMI_SCDC_SOURCE_VERSION);
++
++	ret = drm_scdc_readb(connector->ddc, SCDC_SOURCE_TEST_CONFIG, &val);
++	if (ret) {
++		drm_err(connector->dev, "FRL LTS:1 SCDC read failed: %d\n", ret);
++		return DRM_HDMI_FRL_LTSL;
++	}
++
++	connector->hdmi.scdc_work_data.flt_no_timeout = !!(val & SCDC_FLT_NO_TIMEOUT);
++
++	drm_dbg_kms(connector->dev, "FRL LTS:1 flt_no_timeout=%d\n",
++		    connector->hdmi.scdc_work_data.flt_no_timeout);
++
++	return DRM_HDMI_FRL_LTS2;
++}
++
++/*
++ * Check if sink is ready to training. Set FRL rate & max FFE level.
++ */
++static int drm_connector_hdmi_frl_lts2(struct drm_connector *connector)
++{
++	int ret, polls = 50; /* 10s timeout at 20ms per poll */
++	u8 val;
++
++	ret = connector->hdmi.funcs->frl_tx_stop(connector);
++	if (ret) {
++		drm_err(connector->dev, "FRL LTS:2 tx_stop failed: %d\n", ret);
++		return DRM_HDMI_FRL_LTSL;
++	}
++
++	while (polls--) {
++		if (!drm_connector_hdmi_frl_active(connector)) {
++			drm_dbg_kms(connector->dev, "FRL LTS:2 link disabled\n");
++			return DRM_HDMI_FRL_LTSL;
++		}
++
++		ret = drm_scdc_readb(connector->ddc, SCDC_STATUS_FLAGS_0, &val);
++		if (ret) {
++			drm_err(connector->dev, "FRL LTS:2 SCDC read failed: %d\n", ret);
++			return DRM_HDMI_FRL_LTSL;
++		}
++
++		if (val & SCDC_FLT_READY) {
++			u8 rate_per_lane = connector->hdmi.scdc_work_data.frl_rate_per_lane;
++			u8 lanes = connector->hdmi.scdc_work_data.frl_lanes;
++			u8 ffe = connector->hdmi.funcs->supported_ffe_level;
++
++			ret = connector->hdmi.funcs->frl_configure(connector,
++								   rate_per_lane, lanes);
++			if (ret) {
++				drm_err(connector->dev,
++					"FRL LTS:2 configure failed: %d\n", ret);
++				return DRM_HDMI_FRL_LTSL;
++			}
++
++			drm_dbg_kms(connector->dev, "FRL LTS:2 set rate=%ux%u maxffe=%u\n",
++				    rate_per_lane, lanes, ffe);
++
++			if (ffe) {
++				ret = connector->hdmi.funcs->frl_set_ffe_level(connector, 0);
++				if (ret) {
++					drm_err(connector->dev,
++						"FRL LTS:2 set_ffe_level failed: %d\n", ret);
++					return DRM_HDMI_FRL_LTSL;
++				}
++			}
++
++			if (drm_scdc_set_frl(connector, rate_per_lane, lanes, ffe))
++				ret = drm_scdc_writeb(connector->ddc, SCDC_CONFIG_0, 0);
++			else
++				ret = -EIO;
++
++			if (ret) {
++				drm_err(connector->dev,
++					"FRL LTS:2 SCDC write failed: %d\n", ret);
++				return DRM_HDMI_FRL_LTSL;
++			}
++
++			return DRM_HDMI_FRL_LTS3;
++		}
++
++		msleep(20);
++	}
++
++	drm_err(connector->dev, "FRL LTS:2 sink FLT not ready\n");
++	return DRM_HDMI_FRL_LTSL;
++}
++
++/*
++ * Conduct link training for the specified FRL rate.
++ */
++static int drm_connector_hdmi_frl_lts3(struct drm_connector *connector)
++{
++	struct drm_connector_hdmi *hdmi = &connector->hdmi;
++	struct drm_device *dev = connector->dev;
++	int ret, polls = 4000; /* 2s timeout at ~500us per poll */
++	u8 val, ffe_lv = 0;
++
++	while (hdmi->scdc_work_data.flt_no_timeout || polls--) {
++		usleep_range(400, 500);
++
++		if (!drm_connector_hdmi_frl_active(connector)) {
++			drm_dbg_kms(dev, "FRL LTS:3 link disabled\n");
++			return DRM_HDMI_FRL_LTSL;
++		}
++
++		ret = drm_scdc_readb(connector->ddc, SCDC_UPDATE_0, &val);
++		if (ret) {
++			drm_err(dev, "FRL LTS:3 SCDC read failed: %d\n", ret);
++			return DRM_HDMI_FRL_LTSL;
++		}
++
++		if (val & SCDC_SOURCE_TEST_UPDATE) {
++			u8 test_cfg;
++
++			ret = drm_scdc_readb(connector->ddc, SCDC_SOURCE_TEST_CONFIG,
++					     &test_cfg);
++			if (ret) {
++				drm_err(dev, "FRL LTS:3 SCDC read failed: %d\n", ret);
++				return DRM_HDMI_FRL_LTSL;
++			}
++
++			if (hdmi->scdc_work_data.flt_no_timeout &&
++			    !(test_cfg & SCDC_FLT_NO_TIMEOUT)) {
++				drm_dbg_kms(dev, "FRL LTS:3 exit test mode\n");
++				hdmi->scdc_work_data.flt_no_timeout = false;
++			} else if (!hdmi->scdc_work_data.flt_no_timeout &&
++				   (test_cfg & SCDC_FLT_NO_TIMEOUT)) {
++				drm_dbg_kms(dev, "FRL LTS:3 enter test mode\n");
++				hdmi->scdc_work_data.flt_no_timeout = true;
++			}
++
++			/* Clear SCDC_SOURCE_TEST_UPDATE flag */
++			ret = drm_scdc_writeb(connector->ddc, SCDC_UPDATE_0,
++					      SCDC_SOURCE_TEST_UPDATE);
++			if (ret) {
++				drm_err(dev, "FRL LTS:3 SCDC write failed: %d\n", ret);
++				return DRM_HDMI_FRL_LTSL;
++			}
++		}
++
++		if (val & SCDC_FLT_UPDATE) {
++			u8 ln0, ln1, ln2, ln3;
++
++			ret = drm_scdc_get_frl_ltp_request(connector, &ln0, &ln1,
++							   &ln2, &ln3);
++			if (!ret) {
++				drm_err(dev, "FRL LTS:3 SCDC read failed\n");
++				return DRM_HDMI_FRL_LTSL;
++			}
++
++			drm_dbg_kms(dev, "FRL LTS:3 ln0=0x%x ln1=0x%x ln2=0x%x ln3=0x%x\n",
++				    ln0, ln1, ln2, ln3);
++
++			if (ln0 == 0xf && ln1 == 0xf && ln2 == 0xf && ln3 == 0xf) {
++				drm_dbg_kms(dev, "FRL LTS:3 rate change request\n");
++				return DRM_HDMI_FRL_LTS4;
++			}
++
++			if (ln0 == 0xe || ln1 == 0xe || ln2 == 0xe || ln3 == 0xe) {
++				if (!hdmi->funcs->supported_ffe_level) {
++					drm_err(dev, "FRL LTS:3 FFE level update not expected\n");
++					return DRM_HDMI_FRL_LTSL;
++				}
++
++				if (ffe_lv >= hdmi->funcs->supported_ffe_level) {
++					drm_err(dev, "FRL LTS:3 FFE level limit (%u) reached\n",
++						hdmi->funcs->supported_ffe_level);
++					return DRM_HDMI_FRL_LTSL;
++				}
++
++				ffe_lv++;
++				drm_dbg_kms(dev, "FRL LTS:3 FFE level up to %u\n", ffe_lv);
++
++				ret = hdmi->funcs->frl_set_ffe_level(connector, ffe_lv);
++				if (ret) {
++					drm_err(dev, "FRL LTS:3 set_ffe_level failed: %d\n", ret);
++					return DRM_HDMI_FRL_LTSL;
++				}
++			} else if (ln0 == 0x3 && ln1 == 0x3 && ln2 == 0x3 &&
++				   ln3 == 0x3 && !hdmi->scdc_work_data.flt_no_timeout) {
++				drm_dbg_kms(dev, "FRL LTS:3 ignore Nyquist clock pattern\n");
++			} else {
++				ret = hdmi->funcs->frl_set_ltp(connector, ln0,
++							       ln1, ln2, ln3);
++				if (ret) {
++					drm_err(dev, "FRL LTS:3 set_ltp failed: %d\n", ret);
++					return DRM_HDMI_FRL_LTSL;
++				}
++
++				if (!ln0 && !ln1 && !ln2 && !ln3)
++					return DRM_HDMI_FRL_LTSP;
++			}
++
++			/* Clear FLT_update flag */
++			ret = drm_scdc_writeb(connector->ddc, SCDC_UPDATE_0,
++					      SCDC_FLT_UPDATE);
++			if (ret) {
++				drm_err(dev, "FRL LTS:3 SCDC write failed: %d\n", ret);
++				return DRM_HDMI_FRL_LTSL;
++			}
++		}
++	}
++
++	drm_err(dev, "FRL LTS:3 timed out\n");
++	return DRM_HDMI_FRL_LTSL;
++}
++
++/*
++ * Handle FRL rate change request from sink.
++ */
++static int drm_connector_hdmi_frl_lts4(struct drm_connector *connector)
++{
++	u8 try_rate_per_lane, try_lanes, ffe;
++	int ret;
++
++	ret = drm_scdc_calc_lower_frl(connector->hdmi.scdc_work_data.frl_rate_per_lane,
++				      connector->hdmi.scdc_work_data.frl_lanes,
++				      &try_rate_per_lane, &try_lanes);
++	if (!ret) {
++		drm_err(connector->dev, "FRL LTS:4 failed to compute lower rate\n");
++		return DRM_HDMI_FRL_LTSL;
++	}
++
++	/* FIXME: use the minimum supported frl rate for the current mode */
++	/* if (try_rate_per_lane < connector->hdmi.scdc_work_data.min_frl_rate_per_lane || */
++	/*     try_lanes < connector->hdmi.scdc_work_data.min_frl_lanes) { */
++	/* 	drm_err(connector->dev, "FRL LTS:4 unsupported %ux%u rate\n", */
++	/* 		try_rate_per_lane, try_lanes); */
++	/* 	return DRM_HDMI_FRL_LTSL; */
++	/* } */
++
++	drm_dbg_kms(connector->dev, "FRL LTS:4 switching to %ux%u\n",
++		    try_rate_per_lane, try_lanes);
++
++	ret = drm_scdc_writeb(connector->ddc, SCDC_UPDATE_0, SCDC_FLT_UPDATE);
++	if (ret) {
++		drm_err(connector->dev, "FRL LTS:4 SCDC write failed: %d\n", ret);
++		return DRM_HDMI_FRL_LTSL;
++	}
++
++	ret = connector->hdmi.funcs->frl_configure(connector, try_rate_per_lane, try_lanes);
++	if (ret) {
++		drm_err(connector->dev, "FRL LTS:4 configure failed: %d\n", ret);
++		return DRM_HDMI_FRL_LTSL;
++	}
++
++	ffe = connector->hdmi.funcs->supported_ffe_level;
++	if (ffe) {
++		ret = connector->hdmi.funcs->frl_set_ffe_level(connector, 0);
++		if (ret) {
++			drm_err(connector->dev,
++				"FRL LTS:4 set_ffe_level failed: %d\n", ret);
++			return DRM_HDMI_FRL_LTSL;
++		}
++	}
++
++	connector->hdmi.scdc_work_data.frl_rate_per_lane = try_rate_per_lane;
++	connector->hdmi.scdc_work_data.frl_lanes = try_lanes;
++
++	if (drm_scdc_set_frl(connector, try_rate_per_lane, try_lanes, ffe))
++		ret = drm_scdc_writeb(connector->ddc, SCDC_UPDATE_0, SCDC_FLT_UPDATE);
++	else
++		ret = -EIO;
++
++	if (ret) {
++		drm_err(connector->dev, "FRL LTS:4 SCDC write failed: %d\n", ret);
++		return DRM_HDMI_FRL_LTSL;
++	}
++
++	return DRM_HDMI_FRL_LTS3;
++}
++
++/*
++ * Training passed, monitor for retrain.
++ */
++static int drm_connector_hdmi_frl_ltsp(struct drm_connector *connector)
++{
++	struct drm_device *dev = connector->dev;
++	unsigned int polls = 4000; /* 2s timeout at ~500us per poll */
++	int ret;
++	u8 val;
++
++	ret = drm_scdc_writeb(connector->ddc, SCDC_UPDATE_0, SCDC_FLT_UPDATE);
++	if (ret) {
++		drm_err(dev, "FRL LTS:P SCDC write failed: %d\n", ret);
++		return DRM_HDMI_FRL_LTSL;
++	}
++
++	while (--polls) {
++		usleep_range(400, 500);
++
++		if (!drm_connector_hdmi_frl_active(connector)) {
++			drm_dbg_kms(dev, "FRL LTS:P link disabled\n");
++			return DRM_HDMI_FRL_LTSL;
++		}
++
++		ret = drm_scdc_readb(connector->ddc, SCDC_UPDATE_0, &val);
++		if (ret) {
++			drm_err(dev, "FRL LTS:P SCDC read failed: %d\n", ret);
++			return DRM_HDMI_FRL_LTSL;
++		}
++
++		if (val & SCDC_FRL_START) {
++			ret = connector->hdmi.funcs->frl_tx_start(connector);
++			if (ret) {
++				drm_err(dev, "FRL LTS:P tx_start failed: %d\n", ret);
++				return DRM_HDMI_FRL_LTSL;
++			}
++
++			ret = drm_scdc_writeb(connector->ddc, SCDC_UPDATE_0,
++					      SCDC_FRL_START);
++			if (ret) {
++				drm_err(dev, "FRL LTS:P SCDC write failed: %d\n", ret);
++				return DRM_HDMI_FRL_LTSL;
++			}
++
++			drm_dbg_kms(dev, "FRL LTS:P training succeeded\n");
++			break;
++		}
++
++		if (val & SCDC_FLT_UPDATE) {
++			ret = connector->hdmi.funcs->frl_tx_stop(connector);
++			if (ret) {
++				drm_err(dev, "FRL LTS:P tx_stop failed: %d\n", ret);
++				return DRM_HDMI_FRL_LTSL;
++			}
++
++			ret = drm_scdc_writeb(connector->ddc, SCDC_UPDATE_0,
++					      SCDC_FLT_UPDATE);
++			if (ret) {
++				drm_err(dev, "FRL LTS:P SCDC write failed: %d\n", ret);
++				return DRM_HDMI_FRL_LTSL;
++			}
++
++			return DRM_HDMI_FRL_LTS3;
++		}
++	}
++
++	if (polls == 0) {
++		drm_err(dev, "FRL LTS:P timed out waiting for FRL_START\n");
++		return DRM_HDMI_FRL_LTSL;
++	}
++
++	/*
++	 * According to HDMI 2.1 spec, FLT_update flag should be polled at least
++	 * once per 250 ms when video is active.
++	 */
++	for (polls = 1; ; polls++) {
++		msleep(25);
++
++		if (!drm_connector_hdmi_frl_active(connector)) {
++			drm_dbg_kms(dev, "FRL LTS:P link disabled\n");
++			break;
++		}
++
++		if (polls & 0x3)
++			continue;
++
++		ret = drm_scdc_readb(connector->ddc, SCDC_UPDATE_0, &val);
++		if (ret) {
++			drm_err(dev, "FRL LTS:P SCDC read failed: %d\n", ret);
++			break;
++		}
++
++		if (val & SCDC_FLT_UPDATE) {
++			ret = connector->hdmi.funcs->frl_tx_stop(connector);
++			if (ret) {
++				drm_err(dev, "FRL LTS:P tx_stop failed: %d\n", ret);
++				return DRM_HDMI_FRL_LTSL;
++			}
++
++			ret = drm_scdc_writeb(connector->ddc, SCDC_UPDATE_0,
++					      SCDC_FLT_UPDATE);
++			if (ret) {
++				drm_err(dev, "FRL LTS:P SCDC write failed: %d\n", ret);
++				break;
++			}
++
++			return DRM_HDMI_FRL_LTS3;
++		}
++	}
++
++	return DRM_HDMI_FRL_LTSL;
++}
++
++/*
++ * FLT failed or FRL not selected, fallback to legacy TMDS mode.
++ */
++static void drm_connector_hdmi_frl_ltsl(struct drm_connector *connector)
++{
++	drm_scdc_set_frl(connector, 0, 0, 0);
++	drm_scdc_writeb(connector->ddc, SCDC_UPDATE_0, SCDC_FLT_UPDATE);
++
++	connector->hdmi.funcs->frl_fallback_tmds(connector);
++}
++
++static void drm_connector_hdmi_frl_flt_work(struct drm_connector *connector)
++{
++	enum drm_hdmi_frl_lts state = DRM_HDMI_FRL_LTS1;
++
++	while (true) {
++		/*
++		 * Bail out as soon as the link got disabled, to avoid touching
++		 * the source hardware being concurrently torn down.
++		 */
++		if (state != DRM_HDMI_FRL_LTSL &&
++		    !drm_connector_hdmi_frl_active(connector)) {
++			drm_dbg_kms(connector->dev, "FRL link disabled\n");
++			state = DRM_HDMI_FRL_LTSL;
++		}
++
++		switch (state) {
++		case DRM_HDMI_FRL_LTS1:
++			state = drm_connector_hdmi_frl_lts1(connector);
++			break;
++		case DRM_HDMI_FRL_LTS2:
++			state = drm_connector_hdmi_frl_lts2(connector);
++			break;
++		case DRM_HDMI_FRL_LTS3:
++			state = drm_connector_hdmi_frl_lts3(connector);
++			break;
++		case DRM_HDMI_FRL_LTS4:
++			state = drm_connector_hdmi_frl_lts4(connector);
++			break;
++		case DRM_HDMI_FRL_LTSP:
++			state = drm_connector_hdmi_frl_ltsp(connector);
++			break;
++		case DRM_HDMI_FRL_LTSL:
++			drm_connector_hdmi_frl_ltsl(connector);
++			return;
++		default:
++			drm_err(connector->dev,
++				"unexpected FRL FLT state: %d\n", state);
++			return;
++		}
++	}
++}
++
++/**
++ * drm_connector_hdmi_enable_frl - Start the FRL link training state machine
++ * @connector: HDMI connector
++ * @conn_state: connector state
++ *
++ * Schedules the FLT work item. Must be called from within the atomic
++ * enable path after the source-side FRL prerequisites are in place, e.g.
++ * PHY powered, OPMODE set to FRL, etc.
++ */
++int drm_connector_hdmi_enable_frl(struct drm_connector *connector,
++				  const struct drm_connector_state *conn_state)
++{
++	struct drm_connector_hdmi *hdmi = &connector->hdmi;
++	struct drm_device *dev = connector->dev;
++
++	if (!conn_state || !connector->ddc)
++		return -EINVAL;
++
++	if (!drm_connector_hdmi_frl_supported(connector)) {
++		drm_dbg_kms(dev, "Source doesn't support FRL.\n");
++		return -EINVAL;
++	}
++
++	if (!conn_state->hdmi.frl_rate_per_lane || !conn_state->hdmi.frl_lanes) {
++		drm_connector_hdmi_frl_ltsl(connector);
++		return 0;
++	}
++
++	if (!drm_scdc_sink_supports_frl(connector)) {
++		drm_dbg_kms(dev, "Sink doesn't support FRL.\n");
++		return -EINVAL;
++	}
++
++	drm_connector_hdmi_disable_scrambling(connector);
++
++	if (!hdmi->scdc_work_initialized) {
++		INIT_DELAYED_WORK(&hdmi->scdc_work,
++				  drm_connector_hdmi_scdc_work);
++		hdmi->scdc_work_initialized = true;
++	}
++
++	drm_dbg_kms(dev, "Starting FRL\n");
++
++	WRITE_ONCE(hdmi->frl_enabled, true);
++
++	hdmi->scdc_work_data.frl_rate_per_lane = conn_state->hdmi.frl_rate_per_lane;
++	hdmi->scdc_work_data.frl_lanes = conn_state->hdmi.frl_lanes;
++
++	schedule_delayed_work(&connector->hdmi.scdc_work, 0);
++
++	return 0;
++}
++EXPORT_SYMBOL(drm_connector_hdmi_enable_frl);
++
++/**
++ * drm_connector_hdmi_disable_frl - Stop and synchronise the FRL state machine
++ * @connector: HDMI connector
++ *
++ * Cancels any in-flight FLT work and waits for it to complete. Must be
++ * called from within the atomic disable path before tearing down the
++ * source-side FRL configuration.
++ */
++int drm_connector_hdmi_disable_frl(struct drm_connector *connector)
++{
++	struct drm_connector_hdmi *hdmi = &connector->hdmi;
++	struct drm_device *dev = connector->dev;
++
++	if (!drm_connector_hdmi_frl_active(connector))
++		return 0;
++
++	drm_dbg_kms(dev, "Disabling FRL\n");
++
++	WRITE_ONCE(hdmi->frl_enabled, false);
++
++	/*
++	 * A driver may force frl_enabled at init to trigger a disable
++	 * at boot, bypassing the enable path that sets up the work
++	 * item. Only cancel it once it has actually been initialized.
++	 */
++	if (hdmi->scdc_work_initialized)
++		cancel_delayed_work_sync(&hdmi->scdc_work);
++
++	return 0;
++}
++EXPORT_SYMBOL(drm_connector_hdmi_disable_frl);
 diff --git a/drivers/gpu/drm/display/drm_hdmi_state_helper.c b/drivers/gpu/drm/display/drm_hdmi_state_helper.c
-index 80f950abb7960..be08d5781e283 100644
+index 434d43c4dc860..36e11595a8ec8 100644
 --- a/drivers/gpu/drm/display/drm_hdmi_state_helper.c
 +++ b/drivers/gpu/drm/display/drm_hdmi_state_helper.c
-@@ -560,8 +560,30 @@ hdmi_clock_valid(const struct drm_connector *connector,
- 	const struct drm_connector_hdmi_funcs *funcs = connector->hdmi.funcs;
+@@ -554,26 +554,60 @@ sink_supports_format_bpc(const struct drm_connector *connector,
+ static enum drm_mode_status
+ hdmi_clock_valid(const struct drm_connector *connector,
+ 		 const struct drm_display_mode *mode,
+-		 unsigned long long clock)
++		 unsigned long long clock,
++		 unsigned int *frl_gbps_out)
+ {
+-	const struct drm_connector_hdmi_funcs *funcs = connector->hdmi.funcs;
  	const struct drm_display_info *info = &connector->display_info;
++	const struct drm_connector_hdmi *hdmi = &connector->hdmi;
++	const struct drm_connector_hdmi_funcs *funcs = hdmi->funcs;
++	enum drm_mode_status status;
++	int ret;
  
 -	if (info->max_tmds_clock && clock > info->max_tmds_clock * 1000)
 -		return MODE_CLOCK_HIGH;
-+	if (info->max_tmds_clock && clock > info->max_tmds_clock * 1000) {
-+		unsigned long long req_frl_bw, max_frl_bw;
-+
-+		/* Check if FRL is supported by the sink */
-+		if (!info->hdmi.max_frl_rate_per_lane || !info->hdmi.max_lanes)
++	if (clock > HDMI_2_0_TMDS_CHAR_RATE_MAX_HZ ||
++	    (hdmi->max_tmds_char_rate && clock > hdmi->max_tmds_char_rate) ||
++	    (info->max_tmds_clock && clock > info->max_tmds_clock * 1000)) {
++		unsigned int min_frl_gbps, max_frl_gbps, pref_frl_gbps = 0;
+ 
+-	if (connector->hdmi.max_tmds_char_rate &&
+-	    clock > connector->hdmi.max_tmds_char_rate)
+-		return MODE_CLOCK_HIGH;
++		if (!drm_connector_hdmi_frl_supported(connector) ||
++		    !hdmi_is_valid_frl_config(info->hdmi.max_frl_rate_per_lane,
++					      info->hdmi.max_lanes))
++			return MODE_CLOCK_HIGH;
+ 
+-	if (funcs && funcs->tmds_char_rate_valid) {
+-		enum drm_mode_status status;
++		ret = hdmi_frl_bandwidth_range_from_clock(clock,
++				hdmi->max_frl_rate_per_lane * hdmi->max_frl_lanes,
++				info->hdmi.max_frl_rate_per_lane * info->hdmi.max_lanes,
++				&min_frl_gbps, &max_frl_gbps);
++		if (ret)
 +			return MODE_CLOCK_HIGH;
 +
-+		/* Mandate further (i.e. driver) FRL checks */
-+		if (!funcs || !funcs->frl_rate_valid)
-+			return MODE_CLOCK_HIGH;
++		if (funcs && funcs->frl_rate_valid) {
++			status = funcs->frl_rate_valid(connector, mode, min_frl_gbps,
++						       max_frl_gbps, &pref_frl_gbps);
++			if (status != MODE_OK)
++				return status;
++		}
 +
 +		/*
-+		 * Check required FRL bandwidth assuming 16b/18b encoding:
-+		 * bw (bps) = clock (Hz) * 3 (channels) * 8 (bit) * 18 / 16
++		 * Clamp driver's preferred rate to the range that was offered:
++		 * anything below cannot carry the mode, anything above exceeds
++		 * what the source or the sink supports.
 +		 */
-+		req_frl_bw = clock * 27;
-+		max_frl_bw = info->hdmi.max_frl_rate_per_lane *
-+			     info->hdmi.max_lanes * 1000000000ULL;
-+
-+		if (req_frl_bw > max_frl_bw)
-+			return MODE_CLOCK_HIGH;
-+
-+		return funcs->frl_rate_valid(connector, mode, req_frl_bw, max_frl_bw);
-+	}
++		if (frl_gbps_out)
++			*frl_gbps_out = clamp(min_not_zero(pref_frl_gbps, max_frl_gbps),
++					      min_frl_gbps, max_frl_gbps);
  
- 	if (connector->hdmi.max_tmds_char_rate &&
- 	    clock > connector->hdmi.max_tmds_char_rate)
++		return MODE_OK;
++	}
++
++	if (funcs && funcs->tmds_char_rate_valid) {
+ 		status = funcs->tmds_char_rate_valid(connector, mode, clock);
+ 		if (status != MODE_OK)
+ 			return status;
+ 	}
+ 
++	if (frl_gbps_out)
++		*frl_gbps_out = 0;
++
+ 	return MODE_OK;
+ }
+ 
+@@ -585,21 +619,32 @@ hdmi_compute_clock(const struct drm_connector *connector,
+ {
+ 	enum drm_mode_status status;
+ 	unsigned long long clock;
++	unsigned int frl_rate_needed;
+ 
+ 	clock = drm_hdmi_compute_mode_clock(mode, bpc, fmt);
+ 	if (!clock)
+ 		return -EINVAL;
+ 
+-	status = hdmi_clock_valid(connector, mode, clock);
++	status = hdmi_clock_valid(connector, mode, clock, &frl_rate_needed);
+ 	if (status != MODE_OK)
+ 		return -EINVAL;
+ 
+ 	conn_state->hdmi.tmds_char_rate = clock;
+ 
+-	/* TODO: also check drm_display_info.hdmi.scdc.scrambling.low_rates */
+-	conn_state->hdmi.scrambler_needed = (clock > HDMI_1_3_TMDS_CHAR_RATE_MAX_HZ);
++	if (!frl_rate_needed) {
++		/* TODO: also check drm_display_info.hdmi.scdc.scrambling.low_rates */
++		conn_state->hdmi.scrambler_needed = (clock > HDMI_1_3_TMDS_CHAR_RATE_MAX_HZ);
+ 
+-	return 0;
++		conn_state->hdmi.frl_rate_per_lane = 0;
++		conn_state->hdmi.frl_lanes = 0;
++		return 0;
++	}
++
++	conn_state->hdmi.scrambler_needed = false;
++
++	return hdmi_frl_config_from_bandwidth(frl_rate_needed,
++					      &conn_state->hdmi.frl_rate_per_lane,
++					      &conn_state->hdmi.frl_lanes);
+ }
+ 
+ static bool
+@@ -970,7 +1015,7 @@ drm_hdmi_connector_mode_valid(struct drm_connector *connector,
+ 	if (!clock)
+ 		return MODE_ERROR;
+ 
+-	return hdmi_clock_valid(connector, mode, clock);
++	return hdmi_clock_valid(connector, mode, clock, NULL);
+ }
+ EXPORT_SYMBOL(drm_hdmi_connector_mode_valid);
+ 
 diff --git a/drivers/gpu/drm/display/drm_scdc_helper.c b/drivers/gpu/drm/display/drm_scdc_helper.c
-index 74388481fc556..7e137828c4fae 100644
+index 74388481fc556..fd5b4f836af2a 100644
 --- a/drivers/gpu/drm/display/drm_scdc_helper.c
 +++ b/drivers/gpu/drm/display/drm_scdc_helper.c
-@@ -595,3 +595,188 @@ void drm_scdc_debugfs_init(struct drm_connector *connector, struct dentry *root)
+@@ -595,3 +595,180 @@ void drm_scdc_debugfs_init(struct drm_connector *connector, struct dentry *root)
  	debugfs_create_file("scdc_status", 0444, root, connector, &scdc_status_fops);
  }
  EXPORT_SYMBOL(drm_scdc_debugfs_init);
@@ -1041,10 +1477,8 @@ index 74388481fc556..7e137828c4fae 100644
 +
 +	ret = drm_scdc_frl_rate_to_config(rate_per_lane, lanes);
 +	if (ret < 0 || max_ffe_level > 3) {
-+		drm_dbg_kms(connector->dev,
-+			    "[CONNECTOR:%d:%s] Invalid FRL config: rate=%ux%u ffe=%u\n",
-+			    connector->base.id, connector->name, rate_per_lane,
-+			    lanes, max_ffe_level);
++		drm_scdc_dbg(connector, "Invalid FRL config: rate=%ux%u ffe=%u\n",
++			     rate_per_lane, lanes, max_ffe_level);
 +		return false;
 +	}
 +
@@ -1053,9 +1487,7 @@ index 74388481fc556..7e137828c4fae 100644
 +
 +	ret = drm_scdc_writeb(connector->ddc, SCDC_CONFIG_1, config);
 +	if (ret < 0) {
-+		drm_dbg_kms(connector->dev,
-+			    "[CONNECTOR:%d:%s] Failed to set FRL: %d\n",
-+			    connector->base.id, connector->name, ret);
++		drm_scdc_dbg(connector, "Failed to set FRL: %d\n", ret);
 +		return false;
 +	}
 +
@@ -1119,9 +1551,7 @@ index 74388481fc556..7e137828c4fae 100644
 +
 +	ret = drm_scdc_readb(connector->ddc, SCDC_STATUS_FLAGS_1, &status);
 +	if (ret < 0) {
-+		drm_dbg_kms(connector->dev,
-+			    "[CONNECTOR:%d:%s] Failed to read LTP{0,1}: %d\n",
-+			    connector->base.id, connector->name, ret);
++		drm_scdc_dbg(connector, "Failed to read LTP{0,1}: %d\n", ret);
 +		return false;
 +	}
 +
@@ -1130,9 +1560,7 @@ index 74388481fc556..7e137828c4fae 100644
 +
 +	ret = drm_scdc_readb(connector->ddc, SCDC_STATUS_FLAGS_2, &status);
 +	if (ret < 0) {
-+		drm_dbg_kms(connector->dev,
-+			    "[CONNECTOR:%d:%s] Failed to read LTP{2,3}: %d\n",
-+			    connector->base.id, connector->name, ret);
++		drm_scdc_dbg(connector, "Failed to read LTP{2,3}: %d\n", ret);
 +		return false;
 +	}
 +
@@ -1142,96 +1570,109 @@ index 74388481fc556..7e137828c4fae 100644
 +	return true;
 +}
 +EXPORT_SYMBOL(drm_scdc_get_frl_ltp_request);
-diff --git a/drivers/gpu/drm/drm_bridge.c b/drivers/gpu/drm/drm_bridge.c
-index 9a658decad2ab..1b63c94409a95 100644
---- a/drivers/gpu/drm/drm_bridge.c
-+++ b/drivers/gpu/drm/drm_bridge.c
-@@ -1453,9 +1453,9 @@ EXPORT_SYMBOL(drm_atomic_bridge_chain_check);
-  * @connector: attached connector
-  *
-  * If the bridge supports output detection, as reported by the
-- * DRM_BRIDGE_OP_DETECT bridge ops flag, call &drm_bridge_funcs.detect for the
-- * bridge and return the connection status. Otherwise return
-- * connector_status_unknown.
-+ * DRM_BRIDGE_OP_DETECT bridge ops flag, call &drm_bridge_funcs.detect_ctx
-+ * or &drm_bridge_funcs.detect for the bridge and return the connection status.
-+ * Otherwise return connector_status_unknown.
-  *
-  * RETURNS:
-  * The detection status on success, or connector_status_unknown if the bridge
-@@ -1464,12 +1464,68 @@ EXPORT_SYMBOL(drm_atomic_bridge_chain_check);
- enum drm_connector_status
- drm_bridge_detect(struct drm_bridge *bridge, struct drm_connector *connector)
- {
-+	return drm_bridge_detect_ctx(bridge, connector, NULL);
-+}
-+EXPORT_SYMBOL_GPL(drm_bridge_detect);
-+
-+/**
-+ * drm_bridge_detect_ctx - check if anything is attached to the bridge output
-+ * @bridge: bridge control structure
-+ * @connector: attached connector
-+ * @ctx: acquire_ctx, or NULL to let this function handle locking
-+ *
-+ * If the bridge supports output detection, as reported by the
-+ * DRM_BRIDGE_OP_DETECT bridge ops flag, call &drm_bridge_funcs.detect_ctx
-+ * or &drm_bridge_funcs.detect for the bridge and return the connection status.
-+ * Otherwise return connector_status_unknown.
-+ *
-+ * RETURNS:
-+ * The detection status on success, or connector_status_unknown if the bridge
-+ * doesn't support output detection.
-+ * If @ctx is set, it might also return -EDEADLK.
-+ */
-+int drm_bridge_detect_ctx(struct drm_bridge *bridge,
-+			  struct drm_connector *connector,
-+			  struct drm_modeset_acquire_ctx *ctx)
-+{
-+	struct drm_modeset_acquire_ctx br_ctx;
-+	int ret;
-+
- 	if (!(bridge->ops & DRM_BRIDGE_OP_DETECT))
- 		return connector_status_unknown;
+diff --git a/drivers/gpu/drm/drm_connector.c b/drivers/gpu/drm/drm_connector.c
+index 4935fadc4e88b..b265ab1bf9314 100644
+--- a/drivers/gpu/drm/drm_connector.c
++++ b/drivers/gpu/drm/drm_connector.c
+@@ -609,6 +609,17 @@ int drmm_connector_hdmi_init(struct drm_device *dev,
+ 		return -EINVAL;
+ 	}
  
--	return bridge->funcs->detect(bridge, connector);
-+	if (!bridge->funcs->detect_ctx)
-+		return bridge->funcs->detect(bridge, connector);
-+
-+	if (ctx) {
-+		ret = bridge->funcs->detect_ctx(bridge, connector, ctx);
-+		if (ret == -EDEADLK)
-+			return ret;
-+
-+		goto out;
++	if (hdmi_funcs->supported_hdmi_ver >= HDMI_VERSION_2_1 &&
++	    (!hdmi_funcs->frl_configure ||
++	     !hdmi_funcs->frl_set_ltp ||
++	     !hdmi_funcs->frl_tx_start ||
++	     !hdmi_funcs->frl_tx_stop ||
++	     !hdmi_funcs->frl_fallback_tmds ||
++	     (!hdmi_funcs->frl_set_ffe_level && hdmi_funcs->supported_ffe_level))) {
++		drm_err(dev, "FRL callbacks missing for HDMI 2.1+\n");
++		return -EINVAL;
 +	}
 +
-+	drm_modeset_acquire_init(&br_ctx, 0);
-+retry:
-+	ret = drm_modeset_lock(&connector->dev->mode_config.connection_mutex,
-+			       &br_ctx);
-+	if (!ret)
-+		ret = bridge->funcs->detect_ctx(bridge, connector, &br_ctx);
-+
-+	if (ret == -EDEADLK) {
-+		drm_modeset_backoff(&br_ctx);
-+		goto retry;
+ 	if (!(connector_type == DRM_MODE_CONNECTOR_HDMIA ||
+ 	      connector_type == DRM_MODE_CONNECTOR_HDMIB))
+ 		return -EINVAL;
+@@ -619,12 +630,13 @@ int drmm_connector_hdmi_init(struct drm_device *dev,
+ 
+ 	/*
+ 	 * The supported HDMI version can be used to determine the maximum
+-	 * TMDS character rate allowed by the specification. Some controllers,
++	 * TMDS and FRL rates allowed by the specification. Some controllers,
+ 	 * however, may support a lower rate than that version would imply.
+ 	 *
+-	 * A non-zero hdmi_funcs->supported_tmds_char_rate lets drivers override
+-	 * this default with the actual controller capability. A value of zero
+-	 * keeps the limit inferred from supported_hdmi_ver.
++	 * A non-zero hdmi_funcs->supported_{tmds_char_rate,frl_rate_per_lane}
++	 * lets drivers override the defaults with the actual controller
++	 * capability. A value of zero keeps the limits inferred from
++	 * supported_hdmi_ver.
+ 	 */
+ 	if (hdmi_funcs->supported_hdmi_ver >= HDMI_VERSION_2_0)
+ 		connector->hdmi.max_tmds_char_rate = HDMI_2_0_TMDS_CHAR_RATE_MAX_HZ;
+@@ -633,6 +645,13 @@ int drmm_connector_hdmi_init(struct drm_device *dev,
+ 	else if (hdmi_funcs->supported_hdmi_ver >= HDMI_VERSION_1_0)
+ 		connector->hdmi.max_tmds_char_rate = HDMI_1_0_TMDS_CHAR_RATE_MAX_HZ;
+ 
++	if (hdmi_funcs->supported_hdmi_ver >= HDMI_VERSION_2_1) {
++		connector->hdmi.max_frl_rate_per_lane =
++			hdmi_frl_get_max_lane_rate_gbps(hdmi_funcs->supported_hdmi_ver);
++		connector->hdmi.max_frl_lanes =
++			hdmi_frl_get_max_lane_count(hdmi_funcs->supported_hdmi_ver);
 +	}
 +
-+	drm_modeset_drop_locks(&br_ctx);
-+	drm_modeset_acquire_fini(&br_ctx);
-+out:
-+	if (WARN_ON(ret < 0))
-+		ret = connector_status_unknown;
-+
-+	return ret;
- }
--EXPORT_SYMBOL_GPL(drm_bridge_detect);
-+EXPORT_SYMBOL_GPL(drm_bridge_detect_ctx);
+ 	if (hdmi_funcs->supported_tmds_char_rate) {
+ 		if (hdmi_funcs->supported_tmds_char_rate > connector->hdmi.max_tmds_char_rate) {
+ 			drm_err(dev, "Enforced max_tmds_char_rate exceeds %llu spec limit\n",
+@@ -643,6 +662,46 @@ int drmm_connector_hdmi_init(struct drm_device *dev,
+ 		connector->hdmi.max_tmds_char_rate = hdmi_funcs->supported_tmds_char_rate;
+ 	}
  
- /**
-  * drm_bridge_get_modes - fill all modes currently valid for the sink into the
++	if (hdmi_funcs->supported_frl_rate_per_lane) {
++		if (hdmi_funcs->supported_frl_rate_per_lane >
++				connector->hdmi.max_frl_rate_per_lane) {
++			drm_err(dev, "Enforced max_frl_rate_per_lane exceeds %u spec limit\n",
++				connector->hdmi.max_frl_rate_per_lane);
++			return -EINVAL;
++		}
++
++		connector->hdmi.max_frl_rate_per_lane = hdmi_funcs->supported_frl_rate_per_lane;
++	}
++
++	if (hdmi_funcs->supported_frl_lanes) {
++		if (hdmi_funcs->supported_frl_lanes > connector->hdmi.max_frl_lanes) {
++			drm_err(dev, "Enforced max_frl_lanes exceeds %u spec limit\n",
++				connector->hdmi.max_frl_lanes);
++			return -EINVAL;
++		}
++
++		connector->hdmi.max_frl_lanes = hdmi_funcs->supported_frl_lanes;
++	}
++
++	if (connector->hdmi.max_frl_lanes &&
++	    !hdmi_is_valid_frl_config(connector->hdmi.max_frl_rate_per_lane,
++				      connector->hdmi.max_frl_lanes)) {
++		drm_err(dev, "Invalid FRL rate/lanes configuration\n");
++		return -EINVAL;
++	}
++
++	if (hdmi_funcs->supported_ffe_level) {
++		if (hdmi_funcs->supported_hdmi_ver < HDMI_VERSION_2_1) {
++			drm_err(dev, "FFE level not allowed by spec\n");
++			return -EINVAL;
++		}
++
++		if (hdmi_funcs->supported_ffe_level > HDMI_2_1_FRL_FFE_LEVEL_MAX) {
++			drm_err(dev, "FFE level exceeds spec limit\n");
++			return -EINVAL;
++		}
++	}
++
+ 	/*
+ 	 * drm_connector_attach_max_bpc_property() requires the
+ 	 * connector to have a state.
 diff --git a/drivers/gpu/drm/rockchip/Kconfig b/drivers/gpu/drm/rockchip/Kconfig
-index e7f49fe845eae..12188ad1fb4aa 100644
+index 754d9b977ff19..a474a979810e4 100644
 --- a/drivers/gpu/drm/rockchip/Kconfig
 +++ b/drivers/gpu/drm/rockchip/Kconfig
 @@ -20,7 +20,7 @@ config DRM_ROCKCHIP
@@ -1244,7 +1685,7 @@ index e7f49fe845eae..12188ad1fb4aa 100644
  	  Choose this option if you have a Rockchip soc chipset.
  	  This driver provides kernel mode setting and buffer
 diff --git a/drivers/gpu/drm/rockchip/dw_hdmi_qp-rockchip.c b/drivers/gpu/drm/rockchip/dw_hdmi_qp-rockchip.c
-index 8b0a71a3709f4..431658f89d812 100644
+index 5f48be355b50f..2bbfbb9592386 100644
 --- a/drivers/gpu/drm/rockchip/dw_hdmi_qp-rockchip.c
 +++ b/drivers/gpu/drm/rockchip/dw_hdmi_qp-rockchip.c
 @@ -1,7 +1,7 @@
@@ -1256,7 +1697,15 @@ index 8b0a71a3709f4..431658f89d812 100644
   *
   * Author: Algea Cao <algea.cao@rock-chips.com>
   * Author: Cristian Ciocaltea <cristian.ciocaltea@collabora.com>
-@@ -59,6 +59,7 @@
+@@ -9,6 +9,7 @@
+ 
+ #include <linux/clk.h>
+ #include <linux/gpio/consumer.h>
++#include <linux/hdmi.h>
+ #include <linux/hw_bitfield.h>
+ #include <linux/mfd/syscon.h>
+ #include <linux/media-bus-format.h>
+@@ -59,6 +60,7 @@
  #define RK3588_HDMI0_HPD_INT_CLR	BIT(12)
  #define RK3588_HDMI1_HPD_INT_MSK	BIT(15)
  #define RK3588_HDMI1_HPD_INT_CLR	BIT(14)
@@ -1264,7 +1713,7 @@ index 8b0a71a3709f4..431658f89d812 100644
  #define RK3588_GRF_SOC_CON7		0x031c
  #define RK3588_HPD_HDMI0_IO_EN_MASK	BIT(12)
  #define RK3588_HPD_HDMI1_IO_EN_MASK	BIT(13)
-@@ -67,7 +68,11 @@
+@@ -67,7 +69,11 @@
  #define RK3588_HDMI0_OHPD_INT		BIT(17)
  #define RK3588_HDMI1_LEVEL_INT		BIT(24)
  #define RK3588_HDMI1_OHPD_INT		BIT(25)
@@ -1276,7 +1725,7 @@ index 8b0a71a3709f4..431658f89d812 100644
  #define RK3588_GRF_VO1_CON6		0x0018
  #define RK3588_COLOR_DEPTH_MASK		GENMASK(7, 4)
  #define RK3588_8BPC			0x0
-@@ -77,12 +82,19 @@
+@@ -77,6 +83,8 @@
  #define RK3588_SDAIN_MASK		BIT(10)
  #define RK3588_MODE_MASK		BIT(11)
  #define RK3588_I2S_SEL_MASK		BIT(13)
@@ -1285,119 +1734,73 @@ index 8b0a71a3709f4..431658f89d812 100644
  #define RK3588_GRF_VO1_CON9		0x0024
  #define RK3588_HDMI0_GRANT_SEL		BIT(10)
  #define RK3588_HDMI1_GRANT_SEL		BIT(12)
+@@ -145,19 +153,38 @@ static int __pure dw_hdmi_qp_rockchip_bus_fmt_to_reg(u32 bus_fmt)
+ 	return -EINVAL;
+ }
  
- #define HOTPLUG_DEBOUNCE_MS		150
- #define MAX_HDMI_PORT_NUM		2
-+#define HDMI20_MAX_TMDS_RATE		600000000
-+#define HDMI21_MAX_FRL_LANE_RATE	12
-+#define HDMI21_MAX_FRL_LANE_NUM		4
-+#define HDMI21_MIN_FRL_LANE_RATE	3
-+#define HDMI21_MIN_FRL_LANE_NUM		3
- 
- #define RK_COLOR_FMT_RGB		0x0
- #define RK_COLOR_FMT_YUV422		0x1
-@@ -96,12 +108,12 @@ struct rockchip_hdmi_qp {
- 	struct rockchip_encoder encoder;
- 	struct dw_hdmi_qp *hdmi;
- 	struct phy *phy;
-+	struct dw_hdmi_qp_link_cfg link_cfg;
- 	struct gpio_desc *frl_enable_gpio;
- 	struct delayed_work hpd_work;
- 	int hpd_irq;
- 	int port_id;
- 	const struct rockchip_hdmi_qp_ctrl_ops *ctrl_ops;
--	unsigned long long tmds_char_rate;
- };
- 
- struct rockchip_hdmi_qp_ctrl_ops {
-@@ -148,16 +160,24 @@ static int __pure dw_hdmi_qp_rockchip_bus_fmt_to_reg(u32 bus_fmt)
- static void dw_hdmi_qp_rockchip_encoder_enable(struct drm_encoder *encoder)
+-static void dw_hdmi_qp_rockchip_encoder_enable(struct drm_encoder *encoder)
++static void
++dw_hdmi_qp_rockchip_encoder_atomic_enable(struct drm_encoder *encoder,
++					  struct drm_atomic_commit *state)
  {
  	struct rockchip_hdmi_qp *hdmi = to_rockchip_hdmi_qp(encoder);
-+	const struct dw_hdmi_qp_link_cfg *lcfg = &hdmi->link_cfg;
  	struct drm_crtc *crtc = encoder->crtc;
++	struct drm_connector_state *conn_state;
++	struct drm_connector *connector;
 +	struct rockchip_crtc_state *rks;
  
 -	/* Unconditionally switch to TMDS as FRL is not yet supported */
 -	gpiod_set_value_cansleep(hdmi->frl_enable_gpio, 0);
-+	gpiod_set_value_cansleep(hdmi->frl_enable_gpio, lcfg->frl_enabled);
++	connector = drm_atomic_get_new_connector_for_encoder(state, encoder);
++	if (WARN_ON(!connector))
++		return;
++
++	conn_state = drm_atomic_get_new_connector_state(state, connector);
++	if (WARN_ON(!conn_state))
++		return;
  
  	if (!crtc || !crtc->state)
  		return;
  
 +	rks = to_rockchip_crtc_state(crtc->state);
 +
++	gpiod_set_value_cansleep(hdmi->frl_enable_gpio, rks->frl_enabled);
++
  	if (hdmi->ctrl_ops->enc_init)
 -		hdmi->ctrl_ops->enc_init(hdmi, to_rockchip_crtc_state(crtc->state));
 +		hdmi->ctrl_ops->enc_init(hdmi, rks);
 +
-+	dev_dbg(hdmi->dev, "%s port=%d tmds=%llu frl=%ux%u bpc=%u/%u\n",
-+		__func__, hdmi->port_id, lcfg->tmds_char_rate,
-+		lcfg->frl_rate_per_lane, lcfg->frl_lanes,
-+		rks->output_bpc, lcfg->bpc);
++	dev_dbg(hdmi->dev, "%s port=%d tmds=%llu frl=%ux%u bpc=%u\n",
++		__func__, hdmi->port_id, conn_state->hdmi.tmds_char_rate,
++		conn_state->hdmi.frl_rate_per_lane, conn_state->hdmi.frl_lanes,
++		conn_state->hdmi.output_bpc);
  }
  
  /**
-@@ -196,11 +216,14 @@ dw_hdmi_qp_rockchip_encoder_atomic_check(struct drm_encoder *encoder,
- 					 struct drm_connector_state *conn_state)
- {
- 	const struct drm_display_mode *adj_mode = &crtc_state->adjusted_mode;
-+	const struct drm_display_info *info = &conn_state->connector->display_info;
- 	struct rockchip_crtc_state *s = to_rockchip_crtc_state(crtc_state);
+@@ -219,6 +246,7 @@ dw_hdmi_qp_rockchip_encoder_atomic_check(struct drm_encoder *encoder,
  	struct rockchip_hdmi_qp *hdmi = to_rockchip_hdmi_qp(encoder);
-+	struct dw_hdmi_qp_link_cfg *lcfg = &hdmi->link_cfg;
  	union phy_configure_opts phy_cfg = {};
  	unsigned int overscan;
- 	int ingest_fmt;
 +	enum phy_hdmi_mode mode;
+ 	int ingest_fmt;
  	int ret;
  
- 	ingest_fmt = dw_hdmi_qp_rockchip_get_vop_format(encoder, conn_state);
-@@ -213,7 +236,7 @@ dw_hdmi_qp_rockchip_encoder_atomic_check(struct drm_encoder *encoder,
- 	s->tv_margins.top    = adj_mode->vdisplay * overscan / 200;
- 	s->tv_margins.bottom = s->tv_margins.top;
- 
--	if (hdmi->tmds_char_rate == conn_state->hdmi.tmds_char_rate &&
-+	if (lcfg->tmds_char_rate == conn_state->hdmi.tmds_char_rate &&
- 	    s->output_bpc == conn_state->hdmi.output_bpc &&
- 	    s->bus_format == ingest_fmt)
- 		return 0;
-@@ -237,7 +260,6 @@ dw_hdmi_qp_rockchip_encoder_atomic_check(struct drm_encoder *encoder,
+@@ -256,25 +284,42 @@ dw_hdmi_qp_rockchip_encoder_atomic_check(struct drm_encoder *encoder,
  		return -EINVAL;
  	}
  
 -	phy_cfg.hdmi.tmds_char_rate = conn_state->hdmi.tmds_char_rate;
- 	/*
- 	 * YUV422 always transmits two 12-bit components per clock cycle,
- 	 * regardless of the color depth, which from a rate perspective is
-@@ -247,17 +269,58 @@ dw_hdmi_qp_rockchip_encoder_atomic_check(struct drm_encoder *encoder,
- 	phy_cfg.hdmi.bpc = (s->output_mode == ROCKCHIP_OUT_MODE_YUV422 ?
- 				8 : conn_state->hdmi.output_bpc);
- 
--	ret = phy_configure(hdmi->phy, &phy_cfg);
--	if (!ret) {
--		hdmi->tmds_char_rate = conn_state->hdmi.tmds_char_rate;
--		s->output_type = DRM_MODE_CONNECTOR_HDMIA;
--		s->output_bpc = conn_state->hdmi.output_bpc;
--		s->bus_format = ingest_fmt;
-+	if (conn_state->hdmi.tmds_char_rate > HDMI20_MAX_TMDS_RATE ||
-+	    (info->max_tmds_clock &&
-+	     conn_state->hdmi.tmds_char_rate > info->max_tmds_clock * 1000)) {
+-	phy_cfg.hdmi.bpc = dw_hdmi_qp_rockchip_phy_bpc(s, conn_state);
++	if (conn_state->hdmi.frl_rate_per_lane) {
++		s->frl_enabled = true;
 +		mode = PHY_HDMI_MODE_FRL;
-+
-+		if (info->hdmi.max_frl_rate_per_lane > lcfg->max_frl_rate_per_lane)
-+			phy_cfg.hdmi.frl.rate_per_lane = lcfg->max_frl_rate_per_lane;
-+		else
-+			phy_cfg.hdmi.frl.rate_per_lane = info->hdmi.max_frl_rate_per_lane;
-+
-+		if (info->hdmi.max_lanes > lcfg->max_frl_lanes)
-+			phy_cfg.hdmi.frl.lanes = lcfg->max_frl_lanes;
-+		else
-+			phy_cfg.hdmi.frl.lanes = info->hdmi.max_lanes;
- 	} else {
++		phy_cfg.hdmi.frl.rate_per_lane = conn_state->hdmi.frl_rate_per_lane;
++		phy_cfg.hdmi.frl.lanes = conn_state->hdmi.frl_lanes;
++	} else {
++		s->frl_enabled = false;
 +		mode = PHY_HDMI_MODE_TMDS;
-+
 +		phy_cfg.hdmi.tmds_char_rate = conn_state->hdmi.tmds_char_rate;
++		phy_cfg.hdmi.bpc = dw_hdmi_qp_rockchip_phy_bpc(s, conn_state);
 +	}
 +
 +	ret = phy_set_mode_ext(hdmi->phy, PHY_MODE_HDMI, mode);
@@ -1405,72 +1808,53 @@ index 8b0a71a3709f4..431658f89d812 100644
 +		dev_err(hdmi->dev, "Failed to switch phy mode: %d\n", ret);
 +		return ret;
 +	}
-+
-+	ret = phy_configure(hdmi->phy, &phy_cfg);
+ 
+ 	ret = phy_configure(hdmi->phy, &phy_cfg);
+-	if (!ret) {
+-		hdmi->tmds_char_rate = conn_state->hdmi.tmds_char_rate;
+-		s->output_type = DRM_MODE_CONNECTOR_HDMIA;
+-		s->output_bpc = conn_state->hdmi.output_bpc;
+-		s->bus_format = ingest_fmt;
+-	} else {
 +	if (ret) {
  		dev_err(hdmi->dev, "Failed to configure phy: %d\n", ret);
 +		return ret;
  	}
  
 -	return ret;
-+	lcfg->tmds_char_rate = conn_state->hdmi.tmds_char_rate;
-+
-+	if (mode == PHY_HDMI_MODE_FRL) {
-+		lcfg->frl_enabled = true;
-+		lcfg->frl_rate_per_lane = phy_cfg.hdmi.frl.rate_per_lane;
-+		lcfg->frl_lanes = phy_cfg.hdmi.frl.lanes;
-+	} else {
-+		lcfg->frl_enabled = false;
-+		lcfg->frl_rate_per_lane = 0;
-+		lcfg->frl_lanes = 0;
-+	}
-+
-+	lcfg->bpc = phy_cfg.hdmi.bpc;
++	hdmi->tmds_char_rate = conn_state->hdmi.tmds_char_rate;
 +
 +	s->output_type = DRM_MODE_CONNECTOR_HDMIA;
 +	s->output_bpc = conn_state->hdmi.output_bpc;
 +	s->bus_format = ingest_fmt;
-+	s->frl_enabled = lcfg->frl_enabled;
 +
 +	return 0;
  }
  
  static const struct
-@@ -335,12 +398,68 @@ static void dw_hdmi_qp_rk3588_disable_hpd(struct dw_hdmi_qp *dw_hdmi, void *data
- 	dw_hdmi_qp_rk3588_mask_hpd(hdmi);
+ drm_encoder_helper_funcs dw_hdmi_qp_rockchip_encoder_helper_funcs = {
+-	.enable		= dw_hdmi_qp_rockchip_encoder_enable,
++	.atomic_enable	= dw_hdmi_qp_rockchip_encoder_atomic_enable,
+ 	.atomic_check	= dw_hdmi_qp_rockchip_encoder_atomic_check,
+ };
+ 
+@@ -355,12 +400,41 @@ static void dw_hdmi_qp_rk3588_disable_hpd(struct dw_hdmi_qp *dw_hdmi, void *data
+ 	cancel_delayed_work(&hdmi->hpd_work);
  }
  
-+static const struct dw_hdmi_qp_link_cfg *
-+dw_hdmi_qp_rk3588_get_link_cfg(struct dw_hdmi_qp *dw_hdmi, void *data)
-+{
-+	struct rockchip_hdmi_qp *hdmi = (struct rockchip_hdmi_qp *)data;
-+
-+	return &hdmi->link_cfg;
-+}
-+
 +static int dw_hdmi_qp_rk3588_set_frl_rate(struct dw_hdmi_qp *dw_hdmi, void *data,
 +					  u8 rate_per_lane, u8 lanes)
 +{
 +	struct rockchip_hdmi_qp *hdmi = (struct rockchip_hdmi_qp *)data;
 +	union phy_configure_opts phy_cfg = {};
-+	int ret;
 +
-+	if (!hdmi->link_cfg.frl_enabled || !rate_per_lane || !lanes)
++	if (!rate_per_lane || !lanes)
 +		return -EINVAL;
 +
 +	phy_cfg.hdmi.frl.rate_per_lane = rate_per_lane;
 +	phy_cfg.hdmi.frl.lanes = lanes;
-+	phy_cfg.hdmi.bpc = hdmi->link_cfg.bpc;
 +
-+	ret = phy_configure(hdmi->phy, &phy_cfg);
-+	if (ret) {
-+		dev_err(hdmi->dev, "Failed to set PHY FRL rate: %d\n", ret);
-+	} else {
-+		hdmi->link_cfg.frl_rate_per_lane = rate_per_lane;
-+		hdmi->link_cfg.frl_lanes = lanes;
-+	}
-+
-+	return ret;
++	return phy_configure(hdmi->phy, &phy_cfg);
 +}
 +
 +static int dw_hdmi_qp_rk3588_set_ffe_level(struct dw_hdmi_qp *dw_hdmi, void *data,
@@ -1478,19 +1862,11 @@ index 8b0a71a3709f4..431658f89d812 100644
 +{
 +	struct rockchip_hdmi_qp *hdmi = (struct rockchip_hdmi_qp *)data;
 +	union phy_configure_opts phy_cfg = {};
-+	int ret;
-+
-+	if (!hdmi->link_cfg.frl_enabled)
-+		return -EINVAL;
 +
 +	phy_cfg.hdmi.frl.ffe_level = ffe_level;
 +	phy_cfg.hdmi.frl.set_ffe_level = true;
 +
-+	ret = phy_configure(hdmi->phy, &phy_cfg);
-+	if (ret)
-+		dev_err(hdmi->dev, "Failed to set PHY FFE level: %d\n", ret);
-+
-+	return ret;
++	return phy_configure(hdmi->phy, &phy_cfg);
 +}
 +
  static const struct dw_hdmi_qp_phy_ops rk3588_hdmi_phy_ops = {
@@ -1499,37 +1875,35 @@ index 8b0a71a3709f4..431658f89d812 100644
  	.read_hpd	= dw_hdmi_qp_rk3588_read_hpd,
  	.enable_hpd	= dw_hdmi_qp_rk3588_enable_hpd,
  	.disable_hpd	= dw_hdmi_qp_rk3588_disable_hpd,
-+	.get_link_cfg	= dw_hdmi_qp_rk3588_get_link_cfg,
 +	.set_frl_rate	= dw_hdmi_qp_rk3588_set_frl_rate,
 +	.set_ffe_level	= dw_hdmi_qp_rk3588_set_ffe_level,
  };
  
  static enum drm_connector_status
-@@ -390,6 +509,9 @@ static const struct dw_hdmi_qp_phy_ops rk3576_hdmi_phy_ops = {
+@@ -418,6 +492,8 @@ static const struct dw_hdmi_qp_phy_ops rk3576_hdmi_phy_ops = {
  	.read_hpd	= dw_hdmi_qp_rk3576_read_hpd,
  	.enable_hpd	= dw_hdmi_qp_rk3576_enable_hpd,
  	.disable_hpd	= dw_hdmi_qp_rk3576_disable_hpd,
-+	.get_link_cfg	= dw_hdmi_qp_rk3588_get_link_cfg,
 +	.set_frl_rate	= dw_hdmi_qp_rk3588_set_frl_rate,
 +	.set_ffe_level	= dw_hdmi_qp_rk3588_set_ffe_level,
  };
  
  static void dw_hdmi_qp_rk3588_hpd_work(struct work_struct *work)
-@@ -503,6 +625,9 @@ static void dw_hdmi_qp_rk3576_enc_init(struct rockchip_hdmi_qp *hdmi,
+@@ -531,6 +607,9 @@ static void dw_hdmi_qp_rk3576_enc_init(struct rockchip_hdmi_qp *hdmi,
  	int color = dw_hdmi_qp_rockchip_bus_fmt_to_reg(state->bus_format);
  	u32 val;
  
-+	val = FIELD_PREP_WM16(RK3576_HDMI_FRL_MOD, hdmi->link_cfg.frl_enabled);
++	val = FIELD_PREP_WM16(RK3576_HDMI_FRL_MOD, state->frl_enabled);
 +	regmap_write(hdmi->vo_regmap, RK3576_VO0_GRF_SOC_CON1, val);
 +
  	if (state->output_bpc == 10)
  		val = FIELD_PREP_WM16(RK3576_COLOR_DEPTH_MASK, RK3576_10BPC);
  	else
-@@ -520,6 +645,11 @@ static void dw_hdmi_qp_rk3588_enc_init(struct rockchip_hdmi_qp *hdmi,
+@@ -548,6 +627,11 @@ static void dw_hdmi_qp_rk3588_enc_init(struct rockchip_hdmi_qp *hdmi,
  	int color = dw_hdmi_qp_rockchip_bus_fmt_to_reg(state->bus_format);
  	u32 val;
  
-+	val = FIELD_PREP_WM16(RK3588_HDMI21_MASK, hdmi->link_cfg.frl_enabled);
++	val = FIELD_PREP_WM16(RK3588_HDMI21_MASK, state->frl_enabled);
 +	regmap_write(hdmi->vo_regmap,
 +		     hdmi->port_id ? RK3588_GRF_VO1_CON7 : RK3588_GRF_VO1_CON4,
 +		     val);
@@ -1537,90 +1911,36 @@ index 8b0a71a3709f4..431658f89d812 100644
  	if (state->output_bpc == 10)
  		val = FIELD_PREP_WM16(RK3588_COLOR_DEPTH_MASK, RK3588_10BPC);
  	else
-@@ -547,11 +677,24 @@ static const struct rockchip_hdmi_qp_ctrl_ops rk3588_hdmi_ctrl_ops = {
- 	.hardirq_callback	= dw_hdmi_qp_rk3588_hardirq,
- };
- 
-+enum rockchip_hdmi_qp_ffe_cfg {
-+	FFE_LEVEL_AUTO = 0,
-+	FFE_LEVEL_0,
-+	FFE_LEVEL_1,
-+	FFE_LEVEL_2,
-+	FFE_LEVEL_3,
-+};
-+
- struct rockchip_hdmi_qp_cfg {
- 	unsigned int num_ports;
+@@ -580,6 +664,10 @@ struct rockchip_hdmi_qp_cfg {
  	unsigned int port_ids[MAX_HDMI_PORT_NUM];
  	const struct rockchip_hdmi_qp_ctrl_ops *ctrl_ops;
  	const struct dw_hdmi_qp_phy_ops *phy_ops;
-+	u8 max_frl_rate_per_lane;
-+	u8 max_frl_lanes;
 +	u8 min_frl_rate_per_lane;
 +	u8 min_frl_lanes;
-+	enum rockchip_hdmi_qp_ffe_cfg max_ffe;
++	u8 max_frl_rate_per_lane;
++	u8 max_frl_lanes;
  };
  
  static const struct rockchip_hdmi_qp_cfg rk3576_hdmi_cfg = {
-@@ -571,6 +714,9 @@ static const struct rockchip_hdmi_qp_cfg rk3588_hdmi_cfg = {
+@@ -599,6 +687,8 @@ static const struct rockchip_hdmi_qp_cfg rk3588_hdmi_cfg = {
  	},
  	.ctrl_ops = &rk3588_hdmi_ctrl_ops,
  	.phy_ops = &rk3588_hdmi_phy_ops,
-+	/* FIXME: Intermittent screen flicker if rate exceeds 40 Gbps */
++	/* FIXME: Screen flickering above 10 Gbps/lane, cap until root-caused */
 +	.max_frl_rate_per_lane = 10,
-+	.max_frl_lanes = 4,
  };
  
  static const struct of_device_id dw_hdmi_qp_rockchip_dt_ids[] = {
-@@ -585,12 +731,21 @@ static const struct of_device_id dw_hdmi_qp_rockchip_dt_ids[] = {
- };
- MODULE_DEVICE_TABLE(of, dw_hdmi_qp_rockchip_dt_ids);
+@@ -665,6 +755,9 @@ static int dw_hdmi_qp_rockchip_bind(struct device *dev, struct device *master,
+ 	plat_data.phy_ops = cfg->phy_ops;
+ 	plat_data.phy_data = hdmi;
+ 	plat_data.max_bpc = 10;
++	plat_data.max_frl_rate_per_lane = cfg->max_frl_rate_per_lane;
++	plat_data.max_frl_lanes = cfg->max_frl_lanes;
++	plat_data.max_ffe_level = HDMI_2_1_FRL_FFE_LEVEL_MAX;
  
-+static u8 dw_hdmi_qp_rockchip_ffe_cfg_to_level(enum rockchip_hdmi_qp_ffe_cfg ffe)
-+{
-+	if (ffe == FFE_LEVEL_AUTO)
-+		ffe = FFE_LEVEL_3;
-+
-+	return ffe - 1;
-+}
-+
- static int dw_hdmi_qp_rockchip_bind(struct device *dev, struct device *master,
- 				    void *data)
- {
- 	struct platform_device *pdev = to_platform_device(dev);
- 	struct dw_hdmi_qp_plat_data plat_data = {};
- 	const struct rockchip_hdmi_qp_cfg *cfg;
-+	struct dw_hdmi_qp_link_cfg *lcfg;
- 	struct drm_device *drm = data;
- 	struct drm_connector *connector;
- 	struct drm_encoder *encoder;
-@@ -691,6 +846,26 @@ static int dw_hdmi_qp_rockchip_bind(struct device *dev, struct device *master,
- 	if (IS_ERR(hdmi->phy))
- 		return dev_err_probe(dev, PTR_ERR(hdmi->phy), "Failed to get phy\n");
- 
-+	lcfg = &hdmi->link_cfg;
-+	lcfg->max_frl_rate_per_lane = cfg->max_frl_rate_per_lane ?: HDMI21_MAX_FRL_LANE_RATE;
-+	lcfg->max_frl_lanes = cfg->max_frl_lanes ?: HDMI21_MAX_FRL_LANE_NUM;
-+	lcfg->min_frl_rate_per_lane = cfg->min_frl_rate_per_lane ?: HDMI21_MIN_FRL_LANE_RATE;
-+	lcfg->min_frl_lanes = cfg->min_frl_lanes ?: HDMI21_MIN_FRL_LANE_NUM;
-+
-+	if (lcfg->max_frl_rate_per_lane < lcfg->min_frl_rate_per_lane ||
-+	    lcfg->max_frl_lanes < lcfg->min_frl_lanes ||
-+	    lcfg->max_frl_rate_per_lane > HDMI21_MAX_FRL_LANE_RATE ||
-+	    lcfg->max_frl_rate_per_lane < HDMI21_MIN_FRL_LANE_RATE ||
-+	    lcfg->max_frl_lanes > HDMI21_MAX_FRL_LANE_NUM ||
-+	    lcfg->max_frl_lanes < HDMI21_MIN_FRL_LANE_NUM ||
-+	    lcfg->min_frl_rate_per_lane > HDMI21_MAX_FRL_LANE_RATE ||
-+	    lcfg->min_frl_rate_per_lane < HDMI21_MIN_FRL_LANE_RATE ||
-+	    lcfg->min_frl_lanes > HDMI21_MAX_FRL_LANE_NUM ||
-+	    lcfg->min_frl_lanes < HDMI21_MIN_FRL_LANE_NUM)
-+		return dev_err_probe(hdmi->dev, -EINVAL, "Invalid FRL config\n");
-+
-+	lcfg->max_ffe_level = dw_hdmi_qp_rockchip_ffe_cfg_to_level(cfg->max_ffe);
-+
- 	cfg->ctrl_ops->io_init(hdmi);
- 
- 	INIT_DELAYED_WORK(&hdmi->hpd_work, dw_hdmi_qp_rk3588_hpd_work);
+ 	plat_data.supported_formats = BIT(DRM_OUTPUT_COLOR_FORMAT_RGB444) |
+ 				      BIT(DRM_OUTPUT_COLOR_FORMAT_YCBCR444) |
 diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_drv.h b/drivers/gpu/drm/rockchip/rockchip_drm_drv.h
 index d57620c66f16d..923345777a2fd 100644
 --- a/drivers/gpu/drm/rockchip/rockchip_drm_drv.h
@@ -1634,21 +1954,22 @@ index d57620c66f16d..923345777a2fd 100644
  #define to_rockchip_crtc_state(s) \
  		container_of(s, struct rockchip_crtc_state, base)
 diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
-index e4cb229f84a33..f5d2f47c5dbf0 100644
+index b1b5cc8f139a8..ddf5c1c99361d 100644
 --- a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
 +++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
-@@ -104,6 +104,8 @@ enum vop2_afbc_format {
+@@ -104,6 +104,9 @@ enum vop2_afbc_format {
+ 	VOP2_AFBC_FMT_INVALID = -1,
  };
  
- #define VOP2_MAX_DCLK_RATE		600000000ULL
 +#define VOP2_ACLK_RATE_DEFAULT		500000000UL
 +#define VOP2_ACLK_RATE_FRL		750000000UL
- 
++
  /*
   * bus-format types.
-@@ -1092,6 +1094,17 @@ static void vop2_crtc_atomic_disable(struct drm_crtc *crtc,
+  */
+@@ -1089,6 +1092,17 @@ static void vop2_crtc_atomic_disable(struct drm_crtc *crtc,
  
- 	vp->enabled = false;
+ 	clk_disable_unprepare(vp->dclk);
  
 +	if (vop2->version == VOP_VERSION_RK3588) {
 +		struct rockchip_crtc_state *vcstate = to_rockchip_crtc_state(old_crtc_state);
@@ -1661,10 +1982,10 @@ index e4cb229f84a33..f5d2f47c5dbf0 100644
 +		}
 +	}
 +
- 	vop2->enable_count--;
+ 	vp->enabled = false;
  
- 	if (!vop2->enable_count)
-@@ -1858,6 +1871,13 @@ static void vop2_crtc_atomic_enable(struct drm_crtc *crtc,
+ 	vop2->enable_count--;
+@@ -1874,6 +1888,13 @@ static void vop2_crtc_atomic_enable(struct drm_crtc *crtc,
  
  	vop2->enable_count++;
  
@@ -1679,7 +2000,7 @@ index e4cb229f84a33..f5d2f47c5dbf0 100644
  
  	vop2_crtc_enable_irq(vp, VP_INT_POST_BUF_EMPTY);
 diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.h b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.h
-index 52537278b21f3..f4fd0ea66bc95 100644
+index 1c2d7d97a6c27..cc06904b4053c 100644
 --- a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.h
 +++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.h
 @@ -333,6 +333,7 @@ struct vop2 {
@@ -1690,144 +2011,157 @@ index 52537278b21f3..f4fd0ea66bc95 100644
  	struct clk *hclk;
  	struct clk *aclk;
  	struct clk *pclk;
-diff --git a/drivers/phy/rockchip/phy-rockchip-samsung-hdptx.c b/drivers/phy/rockchip/phy-rockchip-samsung-hdptx.c
-index 24ed0d7eb6f8d..6879eecc5a9fd 100644
---- a/drivers/phy/rockchip/phy-rockchip-samsung-hdptx.c
-+++ b/drivers/phy/rockchip/phy-rockchip-samsung-hdptx.c
-@@ -333,6 +333,7 @@
- #define FRL_3G3L_RATE			900000000
- #define FRL_6G3L_RATE			1800000000
- #define FRL_8G4L_RATE			3200000000
-+#define FRL_FFE_MAX_LEVEL		3
+diff --git a/drivers/video/hdmi.c b/drivers/video/hdmi.c
+index 7eeadac2de696..c84dc91537e53 100644
+--- a/drivers/video/hdmi.c
++++ b/drivers/video/hdmi.c
+@@ -32,6 +32,141 @@
  
- enum dp_link_rate {
- 	DP_BW_RBR,
-@@ -466,6 +467,16 @@ static const struct ropll_config rk_hdptx_tmds_ropll_cfg[] = {
- 	{  25175000ULL,   84,    84,    1,    1,   15,  1,  168,    1,  16,  4,   1,    1, },
- };
+ #define hdmi_log(fmt, ...) dev_printk(level, dev, fmt, ##__VA_ARGS__)
  
-+static const struct ffe_config {
-+	u8 pre_shoot;
-+	u8 de_emphasis;
-+} rk_hdptx_frl_ffe_cfg[FRL_FFE_MAX_LEVEL + 1] = {
-+	{ 0x3, 0x4 },
-+	{ 0x3, 0x6 },
-+	{ 0x3, 0x8 },
-+	{ 0x3, 0x9 },
++/*
++ * Valid HDMI 2.1+ FRL configurations, ordered by increasing total bandwidth
++ * (rate_per_lane * lanes). hdmi_frl_bandwidth_from_clock() relies on this
++ * ordering to return the minimum sufficient bandwidth.
++ */
++static const struct hdmi_frl_config {
++	u8 rate_per_lane;
++	u8 lanes;
++} hdmi_frl_configs[] = {
++	{  3, 3 },
++	{  6, 3 },
++	{  6, 4 },
++	{  8, 4 },
++	{ 10, 4 },
++	{ 12, 4 },
++	{ 16, 4 },
++	{ 20, 4 },
++	{ 24, 4 },
 +};
 +
- static const struct reg_sequence rk_hdptx_common_cmn_init_seq[] = {
- 	REG_SEQ0(CMN_REG(0009), 0x0c),
- 	REG_SEQ0(CMN_REG(000a), 0x83),
-@@ -1321,6 +1332,45 @@ static int rk_hdptx_tmds_ropll_mode_config(struct rk_hdptx_phy *hdptx)
- 	return rk_hdptx_post_enable_lane(hdptx);
- }
- 
-+static int rk_hdptx_frl_ffe_config(struct rk_hdptx_phy *hdptx, u8 ffe_level)
++/**
++ * hdmi_is_valid_frl_config() - Check if the FRL lane rate/count combination
++ *                              is valid per the HDMI 2.1+ spec
++ * @rate_per_lane: Per-lane rate, in Gbps
++ * @lanes: Number of FRL lanes
++ *
++ * Returns: true if the rate_per_lane/lanes pair is a valid HDMI 2.1+ FRL
++ * configuration, false otherwise.
++ */
++bool hdmi_is_valid_frl_config(u8 rate_per_lane, u8 lanes)
 +{
-+	u8 val;
++	int i;
 +
-+	if (ffe_level > FRL_FFE_MAX_LEVEL)
-+		return -EINVAL;
++	for (i = 0; i < ARRAY_SIZE(hdmi_frl_configs); i++) {
++		if (hdmi_frl_configs[i].rate_per_lane == rate_per_lane &&
++		    hdmi_frl_configs[i].lanes == lanes)
++			return true;
++	}
 +
-+	val = rk_hdptx_frl_ffe_cfg[ffe_level].pre_shoot;
-+
-+	regmap_update_bits(hdptx->regmap, LANE_REG(0305),
-+			   LN_TX_DRV_PRE_LVL_CTRL_MASK,
-+			   FIELD_PREP(LN_TX_DRV_PRE_LVL_CTRL_MASK, val));
-+	regmap_update_bits(hdptx->regmap, LANE_REG(0405),
-+			   LN_TX_DRV_PRE_LVL_CTRL_MASK,
-+			   FIELD_PREP(LN_TX_DRV_PRE_LVL_CTRL_MASK, val));
-+	regmap_update_bits(hdptx->regmap, LANE_REG(0505),
-+			   LN_TX_DRV_PRE_LVL_CTRL_MASK,
-+			   FIELD_PREP(LN_TX_DRV_PRE_LVL_CTRL_MASK, val));
-+	regmap_update_bits(hdptx->regmap, LANE_REG(0605),
-+			   LN_TX_DRV_PRE_LVL_CTRL_MASK,
-+			   FIELD_PREP(LN_TX_DRV_PRE_LVL_CTRL_MASK, val));
-+
-+	val = rk_hdptx_frl_ffe_cfg[ffe_level].de_emphasis;
-+
-+	regmap_update_bits(hdptx->regmap, LANE_REG(0304),
-+			   LN_TX_DRV_POST_LVL_CTRL_MASK,
-+			   FIELD_PREP(LN_TX_DRV_POST_LVL_CTRL_MASK, val));
-+	regmap_update_bits(hdptx->regmap, LANE_REG(0404),
-+			   LN_TX_DRV_POST_LVL_CTRL_MASK,
-+			   FIELD_PREP(LN_TX_DRV_POST_LVL_CTRL_MASK, val));
-+	regmap_update_bits(hdptx->regmap, LANE_REG(0504),
-+			   LN_TX_DRV_POST_LVL_CTRL_MASK,
-+			   FIELD_PREP(LN_TX_DRV_POST_LVL_CTRL_MASK, val));
-+	regmap_update_bits(hdptx->regmap, LANE_REG(0604),
-+			   LN_TX_DRV_POST_LVL_CTRL_MASK,
-+			   FIELD_PREP(LN_TX_DRV_POST_LVL_CTRL_MASK, val));
-+	return 0;
++	return false;
 +}
++EXPORT_SYMBOL(hdmi_is_valid_frl_config);
 +
- static void rk_hdptx_dp_reset(struct rk_hdptx_phy *hdptx)
- {
- 	reset_control_assert(hdptx->rsts[RST_LANE].rstc);
-@@ -1735,6 +1785,13 @@ static int rk_hdptx_phy_verify_hdmi_config(struct rk_hdptx_phy *hdptx,
- 		unsigned long long frl_rate = 100000000ULL * hdmi_in->frl.lanes *
- 					      hdmi_in->frl.rate_per_lane;
- 
-+		if (hdmi_in->frl.set_ffe_level) {
-+			if (hdmi_in->frl.ffe_level > FRL_FFE_MAX_LEVEL)
-+				return -EINVAL;
++/**
++ * hdmi_frl_config_from_bandwidth() - Decompose an FRL total bandwidth into
++ *                                    its per-lane rate/lane-count components
++ * @frl_rate: Total FRL bandwidth, in Gbps (rate_per_lane * lanes)
++ * @rate_per_lane: Per-lane rate, in Gbps (output)
++ * @lanes: Number of FRL lanes (output)
++ *
++ * Reverses the rate_per_lane*lanes computation for one of the valid HDMI 2.1+
++ * FRL configurations. Since only a few rate_per_lane/lanes combinations are
++ * valid per the HDMI 2.1+ spec, and their products are pairwise distinct,
++ * @frl_rate unambiguously identifies the source pair.
++ *
++ * Returns: 0 on success, or -EINVAL if @frl_rate does not correspond to
++ * a valid HDMI 2.1 FRL+ configuration.
++ */
++int hdmi_frl_config_from_bandwidth(u32 frl_rate, u8 *rate_per_lane, u8 *lanes)
++{
++	int i;
 +
++	for (i = 0; i < ARRAY_SIZE(hdmi_frl_configs); i++) {
++		if (frl_rate == hdmi_frl_configs[i].rate_per_lane * hdmi_frl_configs[i].lanes) {
++			*rate_per_lane = hdmi_frl_configs[i].rate_per_lane;
++			*lanes = hdmi_frl_configs[i].lanes;
 +			return 0;
 +		}
++	}
 +
- 		switch (hdmi_in->frl.rate_per_lane) {
- 		case 3:
- 		case 6:
-@@ -2081,11 +2138,18 @@ static int rk_hdptx_phy_configure(struct phy *phy, union phy_configure_opts *opt
- 		if (ret) {
- 			dev_err(hdptx->dev, "invalid hdmi params for phy configure\n");
- 		} else {
--			hdptx->pll_config_dirty = true;
--
--			dev_dbg(hdptx->dev, "%s %s rate=%llu bpc=%u\n", __func__,
--				hdptx->hdmi_cfg.mode ? "FRL" : "TMDS",
--				hdptx->hdmi_cfg.rate, hdptx->hdmi_cfg.bpc);
-+			if (hdptx->hdmi_cfg.mode == PHY_HDMI_MODE_FRL &&
-+			    opts->hdmi.frl.set_ffe_level) {
-+				dev_dbg(hdptx->dev, "%s ffe_level=%u\n", __func__,
-+					opts->hdmi.frl.ffe_level);
-+				ret = rk_hdptx_frl_ffe_config(hdptx, opts->hdmi.frl.ffe_level);
-+			} else {
-+				hdptx->pll_config_dirty = true;
++	return -EINVAL;
++}
++EXPORT_SYMBOL(hdmi_frl_config_from_bandwidth);
 +
-+				dev_dbg(hdptx->dev, "%s %s rate=%llu bpc=%u\n", __func__,
-+					hdptx->hdmi_cfg.mode ? "FRL" : "TMDS",
-+					hdptx->hdmi_cfg.rate, hdptx->hdmi_cfg.bpc);
-+			}
- 		}
- 
- 		return ret;
-@@ -2346,14 +2410,16 @@ static int rk_hdptx_phy_clk_determine_rate(struct clk_hw *hw,
- 	 * to ensure rk_hdptx_phy_clk_set_rate() will be always invoked.
- 	 * Otherwise, restrict the rate according to the PHY link setup.
- 	 */
--	if (hdptx->pll_config_dirty)
--		req->rate = 0;
--	else if (hdptx->hdmi_cfg.mode == PHY_HDMI_MODE_FRL)
++/**
++ * hdmi_frl_bandwidth_range_from_clock() - Find the range of FRL bandwidths
++ *                                         that can carry a mode
++ * @clock: Mode pixel clock, in Hz
++ * @source_max_gbps: Maximum FRL bandwidth the source can drive, in Gbps
++ * @sink_max_gbps: Maximum FRL bandwidth the sink can accept, in Gbps
++ * @min_gbps: Minimum sufficient FRL bandwidth, in Gbps (output)
++ * @max_gbps: Maximum usable FRL bandwidth, in Gbps (output)
++ *
++ * Computes the FRL bandwidth required to carry a mode with the given pixel
++ * clock, assuming 16b/18b encoding over three TMDS channels:
++ *
++ *   rate (bps) = clock (Hz) * 3 (channels) * 8 (bits) * 18 / 16
++ *
++ * and returns the range of valid HDMI 2.1+ FRL configurations that can carry
++ * it within the source and sink capability window.
++ *
++ * @min_gbps is the lowest configuration sufficient for the mode; @max_gbps
++ * is the highest configuration permitted by the capabilities, independent of
++ * the mode. Both are valid FRL total bandwidths, and @min_gbps <= @max_gbps.
++ *
++ * Note that this does not account for FRL link layer overhead beyond the
++ * 16b/18b encoding expansion.
++ *
++ * Returns: 0 on success, or -EINVAL if the capability window is empty or no
++ * valid FRL configuration can carry the mode within it.
++ */
++int hdmi_frl_bandwidth_range_from_clock(unsigned long long clock,
++					unsigned int source_max_gbps,
++					unsigned int sink_max_gbps,
++					unsigned int *min_gbps,
++					unsigned int *max_gbps)
++{
++	unsigned long long mode_frl_bps = clock * 27;
++	unsigned int cap_max_gbps = min(source_max_gbps, sink_max_gbps);
++	unsigned int found_min = 0, found_max = 0;
++	int i;
 +
-+	if (hdptx->hdmi_cfg.mode == PHY_HDMI_MODE_FRL)
- 		req->rate = hdptx->hdmi_cfg.rate;
- 	else
- 		req->rate = DIV_ROUND_CLOSEST_ULL(hdptx->hdmi_cfg.rate * 8,
- 						  hdptx->hdmi_cfg.bpc);
- 
-+	if (hdptx->pll_config_dirty && req->rate == clk_hw_get_rate(hw))
-+		req->rate = 0;
++	for (i = 0; i < ARRAY_SIZE(hdmi_frl_configs); i++) {
++		unsigned int gbps = hdmi_frl_configs[i].rate_per_lane *
++				    hdmi_frl_configs[i].lanes;
 +
- 	return 0;
- }
- 
++		if (gbps > cap_max_gbps)
++			break;
++
++		found_max = gbps;
++
++		if (!found_min && mode_frl_bps <= gbps * 1000000000ULL)
++			found_min = gbps;
++	}
++
++	if (!found_min)
++		return -EINVAL;
++
++	*min_gbps = found_min;
++	*max_gbps = found_max;
++
++	return 0;
++}
++EXPORT_SYMBOL(hdmi_frl_bandwidth_range_from_clock);
++
+ static u8 hdmi_infoframe_checksum(const u8 *ptr, size_t size)
+ {
+ 	u8 csum = 0;
 diff --git a/include/drm/bridge/dw_hdmi_qp.h b/include/drm/bridge/dw_hdmi_qp.h
-index ad33f9cafdebd..87d473a0051a9 100644
+index ad33f9cafdebd..35a4c86050d97 100644
 --- a/include/drm/bridge/dw_hdmi_qp.h
 +++ b/include/drm/bridge/dw_hdmi_qp.h
-@@ -1,23 +1,41 @@
+@@ -1,12 +1,14 @@
  /* SPDX-License-Identifier: GPL-2.0-or-later */
  /*
   * Copyright (c) 2021-2022 Rockchip Electronics Co., Ltd.
@@ -1843,92 +2177,241 @@ index ad33f9cafdebd..87d473a0051a9 100644
  struct device;
  struct drm_encoder;
  struct dw_hdmi_qp;
- struct platform_device;
- 
-+struct dw_hdmi_qp_link_cfg {
-+	unsigned long long tmds_char_rate;
-+	bool frl_enabled;
-+	u8 frl_rate_per_lane;
-+	u8 frl_lanes;
-+	u8 max_frl_rate_per_lane;
-+	u8 max_frl_lanes;
-+	u8 min_frl_rate_per_lane;
-+	u8 min_frl_lanes;
-+	u8 max_ffe_level;
-+	unsigned int bpc;
-+};
-+
- struct dw_hdmi_qp_phy_ops {
- 	int (*init)(struct dw_hdmi_qp *hdmi, void *data);
- 	void (*disable)(struct dw_hdmi_qp *hdmi, void *data);
+@@ -18,6 +20,8 @@ struct dw_hdmi_qp_phy_ops {
  	enum drm_connector_status (*read_hpd)(struct dw_hdmi_qp *hdmi, void *data);
  	void (*enable_hpd)(struct dw_hdmi_qp *hdmi, void *data);
  	void (*disable_hpd)(struct dw_hdmi_qp *hdmi, void *data);
-+	const struct dw_hdmi_qp_link_cfg *(*get_link_cfg)(struct dw_hdmi_qp *hdmi, void *data);
 +	int (*set_frl_rate)(struct dw_hdmi_qp *hdmi, void *data, u8 rate_per_lane, u8 lanes);
 +	int (*set_ffe_level)(struct dw_hdmi_qp *hdmi, void *data, u8 ffe_level);
  };
  
  struct dw_hdmi_qp_plat_data {
+@@ -30,6 +34,10 @@ struct dw_hdmi_qp_plat_data {
+ 	unsigned int supported_formats;
+ 	/* Maximum bits per color channel: 8, 10 or 12 */
+ 	unsigned int max_bpc;
++	/* FRL limits */
++	u8 max_frl_rate_per_lane;
++	u8 max_frl_lanes;
++	u8 max_ffe_level;
+ };
+ 
+ struct dw_hdmi_qp *dw_hdmi_qp_bind(struct platform_device *pdev,
+diff --git a/include/drm/display/drm_hdmi_helper.h b/include/drm/display/drm_hdmi_helper.h
+index 2cdd6e3bc090b..183239ac84337 100644
+--- a/include/drm/display/drm_hdmi_helper.h
++++ b/include/drm/display/drm_hdmi_helper.h
+@@ -36,6 +36,12 @@ drm_hdmi_acr_get_n_cts(unsigned long long tmds_char_rate,
+ 		       unsigned int *out_n,
+ 		       unsigned int *out_cts);
+ 
++void
++drm_hdmi_acr_get_frl_n_cts(unsigned int frl_rate_per_lane,
++			   unsigned int sample_rate,
++			   unsigned int *out_n,
++			   unsigned int *out_cts);
++
+ bool
+ drm_hdmi_mode_needs_scrambling(const struct drm_display_mode *mode,
+ 			       unsigned int bpc, enum drm_output_color_format fmt);
+@@ -50,4 +56,7 @@ int
+ drm_connector_hdmi_sync_scdc(struct drm_connector *connector, bool plugged,
+ 			     struct drm_modeset_acquire_ctx *ctx);
+ 
++int drm_connector_hdmi_enable_frl(struct drm_connector *connector,
++				  const struct drm_connector_state *conn_state);
++int drm_connector_hdmi_disable_frl(struct drm_connector *connector);
+ #endif
 diff --git a/include/drm/display/drm_scdc.h b/include/drm/display/drm_scdc.h
-index 7f0b05b2f2800..8d6d074743bf1 100644
+index 7f0b05b2f2800..982f21f08c026 100644
 --- a/include/drm/display/drm_scdc.h
 +++ b/include/drm/display/drm_scdc.h
-@@ -31,6 +31,8 @@
- #define SCDC_UPDATE_0 0x10
- #define  SCDC_RSED_UPDATE (1 << 6)
- #define  SCDC_FLT_UPDATE (1 << 5)
-+#define  SCDC_FRL_START (1 << 4)
-+#define  SCDC_SOURCE_TEST_UPDATE (1 << 3)
- #define  SCDC_READ_REQUEST_TEST (1 << 2)
- #define  SCDC_CED_UPDATE (1 << 1)
- #define  SCDC_STATUS_UPDATE (1 << 0)
-@@ -46,11 +48,24 @@
- #define  SCDC_SCRAMBLING_STATUS (1 << 0)
+@@ -24,84 +24,105 @@
+ #ifndef DRM_SCDC_H
+ #define DRM_SCDC_H
  
- #define SCDC_CONFIG_0 0x30
-+#define  SCDC_FLT_NO_RETRAIN (1 << 1)
- #define  SCDC_READ_REQUEST_ENABLE (1 << 0)
- 
- #define SCDC_CONFIG_1 0x31
+-#define SCDC_SINK_VERSION 0x01
+-
+-#define SCDC_SOURCE_VERSION 0x02
+-
+-#define SCDC_UPDATE_0 0x10
+-#define  SCDC_RSED_UPDATE (1 << 6)
+-#define  SCDC_FLT_UPDATE (1 << 5)
+-#define  SCDC_READ_REQUEST_TEST (1 << 2)
+-#define  SCDC_CED_UPDATE (1 << 1)
+-#define  SCDC_STATUS_UPDATE (1 << 0)
+-
+-#define SCDC_UPDATE_1 0x11
+-
+-#define SCDC_TMDS_CONFIG 0x20
+-#define  SCDC_TMDS_BIT_CLOCK_RATIO_BY_40 (1 << 1)
+-#define  SCDC_TMDS_BIT_CLOCK_RATIO_BY_10 (0 << 1)
+-#define  SCDC_SCRAMBLING_ENABLE (1 << 0)
+-
+-#define SCDC_SCRAMBLER_STATUS 0x21
+-#define  SCDC_SCRAMBLING_STATUS (1 << 0)
+-
+-#define SCDC_CONFIG_0 0x30
+-#define  SCDC_READ_REQUEST_ENABLE (1 << 0)
+-
+-#define SCDC_CONFIG_1 0x31
 -#define  SCDC_FRL_RATE   0x0f
 -#define  SCDC_FFE_LEVELS 0xf0
-+#define  SCDC_FFE_LEVELS_MASK 0xf0
-+#define  SCDC_FFE_LEVELS SCDC_FFE_LEVELS_MASK
-+#define  SCDC_FRL_RATE_MASK 0x0f
-+#define  SCDC_FRL_RATE SCDC_FRL_RATE_MASK
-+#define  SCDC_FRL_RATE_DISABLE 0
-+#define  SCDC_FRL_RATE_3GBPS_3LANE 1
-+#define  SCDC_FRL_RATE_6GBPS_3LANE 2
-+#define  SCDC_FRL_RATE_6GBPS_4LANE 3
-+#define  SCDC_FRL_RATE_8GBPS_4LANE 4
-+#define  SCDC_FRL_RATE_10GBPS_4LANE 5
-+#define  SCDC_FRL_RATE_12GBPS_4LANE 6
+-
+-#define SCDC_STATUS_FLAGS_0 0x40
+-#define  SCDC_DSC_FAIL (1 << 7)
+-#define  SCDC_FLT_READY (1 << 6)
+-#define  SCDC_LN3_LOCK (1 << 4)
+-#define  SCDC_CH2_LOCK (1 << 3)
+-#define  SCDC_CH1_LOCK (1 << 2)
+-#define  SCDC_CH0_LOCK (1 << 1)
+-#define  SCDC_CH_LOCK_MASK (SCDC_LN3_LOCK | SCDC_CH2_LOCK | SCDC_CH1_LOCK | \
+-			    SCDC_CH0_LOCK)
+-#define  SCDC_CLOCK_DETECT (1 << 0)
+-
+-#define SCDC_STATUS_FLAGS_1 0x41
+-#define  SCDC_LN_EVEN_TRAIN_PTRN 0x0f
+-#define  SCDC_LN_ODD_TRAIN_PTRN 0xf0
+-#define SCDC_STATUS_FLAGS_2 0x42
+-
+-#define SCDC_ERR_DET_0_L 0x50
+-#define SCDC_ERR_DET_0_H 0x51
+-#define SCDC_ERR_DET_1_L 0x52
+-#define SCDC_ERR_DET_1_H 0x53
+-#define SCDC_ERR_DET_2_L 0x54
+-#define SCDC_ERR_DET_2_H 0x55
+-#define  SCDC_CHANNEL_VALID (1 << 7)
+-
+-#define SCDC_ERR_DET_CHECKSUM 0x56
+-
+-#define SCDC_ERR_DET_3_L 0x57
+-#define SCDC_ERR_DET_3_H 0x58
+-
+-#define SCDC_ERR_DET_RS_L 0x59
+-#define SCDC_ERR_DET_RS_H 0x5a
+-
+-#define SCDC_TEST_CONFIG_0 0xc0
+-#define  SCDC_TEST_READ_REQUEST (1 << 7)
+-#define  SCDC_TEST_READ_REQUEST_DELAY(x) ((x) & 0x7f)
+-
+-#define SCDC_MANUFACTURER_IEEE_OUI 0xd0
+-#define SCDC_MANUFACTURER_IEEE_OUI_SIZE 3
+-
+-#define SCDC_DEVICE_ID 0xd3
+-#define SCDC_DEVICE_ID_SIZE 8
+-
+-#define SCDC_DEVICE_HARDWARE_REVISION 0xdb
++#include <linux/bits.h>
 +
-+#define SCDC_SOURCE_TEST_CONFIG 0x35
-+#define  SCDC_FLT_NO_TIMEOUT (1 << 5)
++#define SCDC_SINK_VERSION			0x01
++
++#define SCDC_SOURCE_VERSION			0x02
++
++#define SCDC_UPDATE_0				0x10
++#define  SCDC_RSED_UPDATE			BIT(6)
++#define  SCDC_FLT_UPDATE			BIT(5)
++#define  SCDC_FRL_START				BIT(4)
++#define  SCDC_SOURCE_TEST_UPDATE		BIT(3)
++#define  SCDC_READ_REQUEST_TEST			BIT(2)
++#define  SCDC_CED_UPDATE			BIT(1)
++#define  SCDC_STATUS_UPDATE			BIT(0)
++
++#define SCDC_UPDATE_1				0x11
++
++#define SCDC_TMDS_CONFIG			0x20
++#define  SCDC_TMDS_BIT_CLOCK_RATIO_BY_40	BIT(1)
++#define  SCDC_SCRAMBLING_ENABLE			BIT(0)
++
++#define SCDC_SCRAMBLER_STATUS			0x21
++#define  SCDC_SCRAMBLING_STATUS			BIT(0)
++
++#define SCDC_CONFIG_0				0x30
++#define  SCDC_FLT_NO_RETRAIN			BIT(1)
++#define  SCDC_READ_REQUEST_ENABLE		BIT(0)
++
++#define SCDC_CONFIG_1				0x31
++#define  SCDC_FRL_RATE				0x0f
++#define  SCDC_FFE_LEVELS			0xf0
++#define  SCDC_FFE_LEVELS_MASK			GENMASK(7, 4)
++#define  SCDC_FRL_RATE_MASK			GENMASK(3, 0)
++#define  SCDC_FRL_RATE_DISABLE			0
++#define  SCDC_FRL_RATE_3GBPS_3LANE		1
++#define  SCDC_FRL_RATE_6GBPS_3LANE		2
++#define  SCDC_FRL_RATE_6GBPS_4LANE		3
++#define  SCDC_FRL_RATE_8GBPS_4LANE		4
++#define  SCDC_FRL_RATE_10GBPS_4LANE		5
++#define  SCDC_FRL_RATE_12GBPS_4LANE		6
++
++#define SCDC_SOURCE_TEST_CONFIG			0x35
++#define  SCDC_FLT_NO_TIMEOUT			BIT(5)
++
++#define SCDC_STATUS_FLAGS_0			0x40
++#define  SCDC_DSC_FAIL				BIT(7)
++#define  SCDC_FLT_READY				BIT(6)
++#define  SCDC_LN3_LOCK				BIT(4)
++#define  SCDC_CH2_LOCK				BIT(3)
++#define  SCDC_CH1_LOCK				BIT(2)
++#define  SCDC_CH0_LOCK				BIT(1)
++#define  SCDC_CH_LOCK_MASK			(SCDC_LN3_LOCK | SCDC_CH2_LOCK | \
++						 SCDC_CH1_LOCK | SCDC_CH0_LOCK)
++#define  SCDC_CLOCK_DETECT			BIT(0)
++
++#define SCDC_STATUS_FLAGS_1			0x41
++#define  SCDC_LN_EVEN_TRAIN_PTRN		0x0f
++#define  SCDC_LN_ODD_TRAIN_PTRN			0xf0
++#define  SCDC_FRL_LN1_LTP_REQ_MASK		GENMASK(7, 4)
++#define  SCDC_FRL_LN0_LTP_REQ_MASK		GENMASK(3, 0)
++
++#define SCDC_STATUS_FLAGS_2			0x42
++#define  SCDC_FRL_LN3_LTP_REQ_MASK		GENMASK(7, 4)
++#define  SCDC_FRL_LN2_LTP_REQ_MASK		GENMASK(3, 0)
++
++#define SCDC_ERR_DET_0_L			0x50
++#define SCDC_ERR_DET_0_H			0x51
++#define SCDC_ERR_DET_1_L			0x52
++#define SCDC_ERR_DET_1_H			0x53
++#define SCDC_ERR_DET_2_L			0x54
++#define SCDC_ERR_DET_2_H			0x55
++#define  SCDC_CHANNEL_VALID			BIT(7)
++
++#define SCDC_ERR_DET_CHECKSUM			0x56
++
++#define SCDC_ERR_DET_3_L			0x57
++#define SCDC_ERR_DET_3_H			0x58
++
++#define SCDC_ERR_DET_RS_L			0x59
++#define SCDC_ERR_DET_RS_H			0x5a
++
++#define SCDC_TEST_CONFIG_0			0xc0
++#define  SCDC_TEST_READ_REQUEST			BIT(7)
++#define  SCDC_TEST_READ_REQUEST_DELAY(x)	((x) & 0x7f)
++
++#define SCDC_MANUFACTURER_IEEE_OUI		0xd0
++#define SCDC_MANUFACTURER_IEEE_OUI_SIZE		3
++
++#define SCDC_DEVICE_ID				0xd3
++#define SCDC_DEVICE_ID_SIZE			8
++
++#define SCDC_DEVICE_HARDWARE_REVISION		0xdb
+ #define  SCDC_GET_DEVICE_HARDWARE_REVISION_MAJOR(x) (((x) >> 4) & 0xf)
+ #define  SCDC_GET_DEVICE_HARDWARE_REVISION_MINOR(x) (((x) >> 0) & 0xf)
  
- #define SCDC_STATUS_FLAGS_0 0x40
- #define  SCDC_DSC_FAIL (1 << 7)
-@@ -64,9 +79,13 @@
- #define  SCDC_CLOCK_DETECT (1 << 0)
+-#define SCDC_DEVICE_SOFTWARE_MAJOR_REVISION 0xdc
+-#define SCDC_DEVICE_SOFTWARE_MINOR_REVISION 0xdd
++#define SCDC_DEVICE_SOFTWARE_MAJOR_REVISION	0xdc
++#define SCDC_DEVICE_SOFTWARE_MINOR_REVISION	0xdd
  
- #define SCDC_STATUS_FLAGS_1 0x41
-+#define  SCDC_FRL_LN1_LTP_REQ_MASK 0xf0
-+#define  SCDC_FRL_LN0_LTP_REQ_MASK 0x0f
- #define  SCDC_LN_EVEN_TRAIN_PTRN 0x0f
- #define  SCDC_LN_ODD_TRAIN_PTRN 0xf0
- #define SCDC_STATUS_FLAGS_2 0x42
-+#define  SCDC_FRL_LN3_LTP_REQ_MASK 0xf0
-+#define  SCDC_FRL_LN2_LTP_REQ_MASK 0x0f
+-#define SCDC_MANUFACTURER_SPECIFIC 0xde
+-#define SCDC_MANUFACTURER_SPECIFIC_SIZE 34
++#define SCDC_MANUFACTURER_SPECIFIC		0xde
++#define SCDC_MANUFACTURER_SPECIFIC_SIZE		34
  
- #define SCDC_ERR_DET_0_L 0x50
- #define SCDC_ERR_DET_0_H 0x51
+ #endif
 diff --git a/include/drm/display/drm_scdc_helper.h b/include/drm/display/drm_scdc_helper.h
-index 7ce4b8af893d4..171c8d4e57aed 100644
+index 6a8be1f16ce0a..2944f812e796c 100644
 --- a/include/drm/display/drm_scdc_helper.h
 +++ b/include/drm/display/drm_scdc_helper.h
-@@ -173,4 +173,10 @@ int drm_scdc_read_state(struct drm_connector *connector,
+@@ -174,4 +174,10 @@ int drm_scdc_read_state(struct drm_connector *connector,
  			struct drm_scdc_state *state);
  void drm_scdc_debugfs_init(struct drm_connector *connector, struct dentry *root);
  
@@ -1940,74 +2423,113 @@ index 7ce4b8af893d4..171c8d4e57aed 100644
 +				  u8 *ln0, u8 *ln1, u8 *ln2, u8 *ln3);
  #endif
 diff --git a/include/drm/drm_bridge.h b/include/drm/drm_bridge.h
-index 61165c68e347d..08262e84bfae6 100644
+index 753f193c28032..393ee057a0bdc 100644
 --- a/include/drm/drm_bridge.h
 +++ b/include/drm/drm_bridge.h
-@@ -429,10 +429,12 @@ struct drm_bridge_funcs {
- 	 *
- 	 * Check if anything is attached to the bridge output.
- 	 *
--	 * This callback is optional, if not implemented the bridge will be
--	 * considered as always having a component attached to its output.
--	 * Bridges that implement this callback shall set the
--	 * DRM_BRIDGE_OP_DETECT flag in their &drm_bridge->ops.
-+	 * This is the non-atomic version of detect_ctx() callback, and is
-+	 * optional. If both are implemented, it is ignored. If none is
-+	 * implemented, the bridge will be considered as always having a
-+	 * component attached to its output. Bridges that implement this
-+	 * callback shall set the DRM_BRIDGE_OP_DETECT flag in their
-+	 * &drm_bridge->ops.
- 	 *
- 	 * RETURNS:
- 	 *
-@@ -441,6 +443,32 @@ struct drm_bridge_funcs {
- 	enum drm_connector_status (*detect)(struct drm_bridge *bridge,
- 					    struct drm_connector *connector);
- 
-+	/**
-+	 * @detect_ctx:
-+	 *
-+	 * Check if anything is attached to the bridge output.
-+	 *
-+	 * This is the atomic version of detect() callback, and is optional.
-+	 * If both are implemented, it takes precedence. If none is implemented,
-+	 * the bridge will be considered as always having a component attached
-+	 * to its output. Bridges that implement this callback shall set the
-+	 * DRM_BRIDGE_OP_DETECT flag in their &drm_bridge->ops.
-+	 *
-+	 * To avoid races against concurrent connector state updates, the
-+	 * helper libraries always call this with ctx set to a valid context,
-+	 * and &drm_mode_config.connection_mutex will always be locked with
-+	 * the ctx parameter set to this ctx. This allows taking additional
-+	 * locks as required.
-+	 *
-+	 * RETURNS:
-+	 *
-+	 * &drm_connector_status indicating the bridge output status,
-+	 * or the error code returned by drm_modeset_lock(), -EDEADLK.
-+	 */
-+	int (*detect_ctx)(struct drm_bridge *bridge,
-+			  struct drm_connector *connector,
-+			  struct drm_modeset_acquire_ctx *ctx);
-+
- 	/**
- 	 * @get_modes:
- 	 *
-@@ -610,6 +638,29 @@ struct drm_bridge_funcs {
+@@ -610,6 +610,119 @@ struct drm_bridge_funcs {
  	 */
  	int (*hdmi_scrambler_disable)(struct drm_bridge *bridge);
  
 +	/**
++	 * @hdmi_frl_configure:
++	 *
++	 * Configure the bridge / source PHY for the given HDMI 2.1 Fixed
++	 * Rate Link (FRL) operating point.
++	 *
++	 * Called by the FRL helpers to switch the PHY to the requested
++	 * per-lane rate and lane count.
++	 *
++	 * This callback is optional but it must be implemented by bridges
++	 * that set the DRM_BRIDGE_OP_HDMI_FRL flag in their &drm_bridge->ops.
++	 */
++	int (*hdmi_frl_configure)(struct drm_bridge *bridge,
++				  u8 rate_per_lane, u8 lanes);
++
++	/**
++	 * @hdmi_frl_set_ltp:
++	 *
++	 * Apply the per-lane Link Training Pattern (LTP) requested by the sink.
++	 *
++	 * The four arguments are the raw request values read from SCDC. The
++	 * bridge is expected to translate them into the IP-specific lane
++	 * training register format and write them to hardware.
++	 *
++	 * This callback is optional but it must be implemented by bridges
++	 * that set the DRM_BRIDGE_OP_HDMI_FRL flag in their &drm_bridge->ops.
++	 */
++	int (*hdmi_frl_set_ltp)(struct drm_bridge *bridge,
++				u8 ln0, u8 ln1, u8 ln2, u8 ln3);
++
++	/**
++	 * @hdmi_frl_tx_start:
++	 *
++	 * Resume the video pipeline once FRL link training has reached LTSP.
++	 *
++	 * Implementations are expected to unmute AV and start the control
++	 * packets transmission.
++	 *
++	 * This callback is optional but it must be implemented by bridges
++	 * that set the DRM_BRIDGE_OP_HDMI_FRL flag in their &drm_bridge->ops.
++	 */
++	int (*hdmi_frl_tx_start)(struct drm_bridge *bridge);
++
++	/**
++	 * @hdmi_frl_tx_stop:
++	 *
++	 * Quiesce the bridge video pipeline during FRL link training.
++	 *
++	 * Implementations are expected to mute AV and stop the control
++	 * packets transmission.
++	 *
++	 * This callback is optional but it must be implemented by bridges
++	 * that set the DRM_BRIDGE_OP_HDMI_FRL flag in their &drm_bridge->ops.
++	 */
++	int (*hdmi_frl_tx_stop)(struct drm_bridge *bridge);
++
++	/**
++	 * @hdmi_frl_fallback_tmds:
++	 *
++	 * Fall back the link operation mode to TMDS when FRL is not supported
++	 * by the sink, not required for the current mode, or when FRL link
++	 * training has failed.
++	 *
++	 * Implementations are expected to program the PHY for the TMDS
++	 * character rate of the current mode and leave the link ready to
++	 * transmit video. This callback may be invoked when TMDS operation
++	 * is already active and must be idempotent.
++	 *
++	 * This callback is optional but it must be implemented by bridges
++	 * that set the DRM_BRIDGE_OP_HDMI_FRL flag in their &drm_bridge->ops.
++	 */
++	int (*hdmi_frl_fallback_tmds)(struct drm_bridge *bridge);
++
++	/**
++	 * @hdmi_frl_set_ffe_level:
++	 *
++	 * Optional callback used to increase the per-lane TxFFE
++	 * (Transmitter Feed-Forward Equalization) level when the sink
++	 * requests stronger equalization during LTS:3.
++	 *
++	 * Bridges that implement this callback must set the
++	 * DRM_BRIDGE_OP_HDMI_FRL flag in their &drm_bridge->ops.
++	 *
++	 * @ffe_level: target TxFFE level (0..3).
++	 */
++	int (*hdmi_frl_set_ffe_level)(struct drm_bridge *bridge, u8 ffe_level);
++
++	/**
 +	 * @hdmi_frl_rate_valid:
 +	 *
-+	 * Check whether a particular FRL data rate (given in bps) is
-+	 * supported by the driver by using a FRL link rate that doesn't
-+	 * exceed the maximum advertised by the sink (also given in bps).
++	 * Check whether a particular mode is supported by the driver within
++	 * a given FRL rate range (min and max expressed in Gbps).
++	 *
++	 * Optionally, @pref_frl_rate can be used by the driver to restrict
++	 * the mode to a specific rate (in Gbps) within this range.
 +	 *
 +	 * This callback is optional and should only be implemented by the
-+	 * bridges that take part in the HDMI connector implementation and
-+	 * need to advertise FRL support.  Bridges that implement it shall
-+	 * set the DRM_BRIDGE_OP_HDMI flag in their &drm_bridge->ops.
++	 * bridges that take part in the HDMI connector implementation.
++	 * Bridges that implement it shall set the DRM_BRIDGE_OP_HDMI flag in
++	 * their &drm_bridge->ops.
 +	 *
 +	 * Returns:
 +	 *
@@ -2017,51 +2539,126 @@ index 61165c68e347d..08262e84bfae6 100644
 +	enum drm_mode_status
 +	(*hdmi_frl_rate_valid)(const struct drm_bridge *bridge,
 +			       const struct drm_display_mode *mode,
-+			       unsigned long long frl_data_rate,
-+			       unsigned long long frl_max_link_rate);
++			       unsigned int min_frl_rate,
++			       unsigned int max_frl_rate,
++			       unsigned int *pref_frl_rate);
 +
  	/**
  	 * @hdmi_clear_avi_infoframe:
  	 *
-@@ -945,8 +996,8 @@ struct drm_bridge_timings {
- enum drm_bridge_ops {
- 	/**
- 	 * @DRM_BRIDGE_OP_DETECT: The bridge can detect displays connected to
--	 * its output. Bridges that set this flag shall implement the
--	 * &drm_bridge_funcs->detect callback.
-+	 * its output. Bridges that set this flag shall implement either the
-+	 * &drm_bridge_funcs->detect or &drm_bridge_funcs->detect_ctx callbacks.
+@@ -1151,6 +1264,29 @@ struct drm_bridge {
  	 */
- 	DRM_BRIDGE_OP_DETECT = BIT(0),
- 	/**
-@@ -1524,6 +1575,9 @@ drm_atomic_helper_bridge_propagate_bus_fmt(struct drm_bridge *bridge,
+ 	unsigned long long max_tmds_char_rate;
  
- enum drm_connector_status
- drm_bridge_detect(struct drm_bridge *bridge, struct drm_connector *connector);
-+int drm_bridge_detect_ctx(struct drm_bridge *bridge,
-+			  struct drm_connector *connector,
-+			  struct drm_modeset_acquire_ctx *ctx);
- int drm_bridge_get_modes(struct drm_bridge *bridge,
- 			 struct drm_connector *connector);
- const struct drm_edid *drm_bridge_edid_read(struct drm_bridge *bridge,
++	/**
++	 * @max_frl_rate_per_lane: Maximum FRL rate per lane, in Gbps, the
++	 * HDMI bridge supports. A value of 0 means the core should use the
++	 * default limit implied by @supported_hdmi_ver. This is only relevant
++	 * if @DRM_BRIDGE_OP_HDMI is set.
++	 */
++	u8 max_frl_rate_per_lane;
++
++	/**
++	 * @max_frl_lanes: Maximum FRL lane count the HDMI bridge supports.
++	 * A value of 0 means the core should use the default limit implied
++	 * by @supported_hdmi_ver. This is only relevant if @DRM_BRIDGE_OP_HDMI
++	 * is set.
++	 */
++	u8 max_frl_lanes;
++
++	/**
++	 * @max_ffe_level: Maximum TxFFE (Transmitter Feed-Forward Equalization)
++	 * level the HDMI bridge supports. Valid range is 0..3, as defined by
++	 * HDMI 2.1 spec. This is only relevant if @DRM_BRIDGE_OP_HDMI is set.
++	 */
++	u8 max_ffe_level;
++
+ 	/**
+ 	 * @max_bpc: Maximum bits per char the HDMI bridge supports. Allowed
+ 	 * values are 8, 10 and 12. This is only relevant if
 diff --git a/include/drm/drm_connector.h b/include/drm/drm_connector.h
-index 5e0d65adb2443..7f26219415b31 100644
+index 2a804d42d4b1f..6cb1bd910a096 100644
 --- a/include/drm/drm_connector.h
 +++ b/include/drm/drm_connector.h
-@@ -1480,6 +1480,28 @@ struct drm_connector_hdmi_funcs {
+@@ -1210,6 +1210,23 @@ struct drm_connector_hdmi_state {
+ 	 * deliberately not requested by the helper.
+ 	 */
+ 	bool scrambler_needed;
++
++	/**
++	 * @frl_rate_per_lane: Per-lane FRL bit rate, in Gbps, for the
++	 * negotiated mode/bpc/format.
++	 *
++	 * Set by drm_atomic_helper_connector_hdmi_check() when the mode
++	 * cannot be carried over plain TMDS.
++	 */
++	u8 frl_rate_per_lane;
++
++	/**
++	 * @frl_lanes: Number of FRL lanes for the negotiated mode/bpc/format.
++	 *
++	 * Set by drm_atomic_helper_connector_hdmi_check() when the mode
++	 * cannot be carried over plain TMDS.
++	 */
++	u8 frl_lanes;
+ };
+ 
+ /**
+@@ -1516,6 +1533,34 @@ struct drm_connector_hdmi_funcs {
+ 	 */
+ 	unsigned long long supported_tmds_char_rate;
+ 
++	/**
++	 * @supported_frl_rate_per_lane:
++	 *
++	 * Maximum FRL rate per lane supported by the controller, in Gbps.
++	 * A value of 0 means the core should use the default limit implied by
++	 * @supported_hdmi_ver.
++	 */
++	u8 supported_frl_rate_per_lane;
++
++	/**
++	 * @supported_frl_lanes:
++	 *
++	 * Maximum FRL lane count supported by the controller.
++	 * A value of 0 means the core should use the default limit implied by
++	 * @supported_hdmi_ver.
++	 */
++	u8 supported_frl_lanes;
++
++	/**
++	 * @supported_ffe_level: Maximum TxFFE (Transmitter Feed-Forward
++	 * Equalization) level supported by the source for the advertised FRL
++	 * rate.
++	 *
++	 * Valid range is 0..3, as defined by HDMI 2.1 spec. Only meaningful
++	 * when drm_connector_hdmi_frl_supported() returns true.
++	 */
++	u8 supported_ffe_level;
++
+ 	/**
+ 	 * @supported_formats:
+ 	 *
+@@ -1547,6 +1592,35 @@ struct drm_connector_hdmi_funcs {
  				const struct drm_display_mode *mode,
  				unsigned long long tmds_rate);
  
 +	/**
 +	 * @frl_rate_valid:
 +	 *
-+	 * This callback is invoked at atomic_check time to figure out
-+	 * whether a particular FRL data rate (given in bps) is supported
-+	 * by the driver by using a FRL link rate that doesn't exceed the
-+	 * maximum advertised by the sink (also expressed in bps).
++	 * This callback is invoked at atomic_check time to let the driver
++	 * apply additional constraints on top of the FRL rate range
++	 * already deemed valid for @mode by the Source and the Sink.
 +	 *
-+	 * The @frl_rate_valid callback is only mandatory when drivers
-+	 * need to advertise FRL support.
++	 * @min_frl_rate and @max_frl_rate give the inclusive range of
++	 * supported FRL rates, in Gbps. The driver may optionally write a
++	 * preferred rate into @pref_frl_rate, which must fall within that
++	 * range; the core clamps it regardless, but drivers should not
++	 * rely on that. @pref_frl_rate is 0 on entry, and is left
++	 * untouched if the driver has no preference, in which case the
++	 * core defaults to @max_frl_rate.
++	 *
++	 * The @frl_rate_valid callback is optional.
 +	 *
 +	 * Returns:
 +	 *
@@ -2071,33 +2668,294 @@ index 5e0d65adb2443..7f26219415b31 100644
 +	enum drm_mode_status
 +	(*frl_rate_valid)(const struct drm_connector *connector,
 +			  const struct drm_display_mode *mode,
-+			  unsigned long long frl_data_rate,
-+			  unsigned long long frl_max_link_rate);
++			  unsigned int min_frl_rate,
++			  unsigned int max_frl_rate,
++			  unsigned int *pref_frl_rate);
 +
  	/**
  	 * @read_edid:
  	 *
-diff --git a/include/linux/phy/phy-hdmi.h b/include/linux/phy/phy-hdmi.h
-index d4cf4430ee8f3..1d4b624750797 100644
---- a/include/linux/phy/phy-hdmi.h
-+++ b/include/linux/phy/phy-hdmi.h
-@@ -19,6 +19,10 @@ enum phy_hdmi_mode {
-  * @tmds_char_rate: HDMI TMDS Character Rate in Hertz.
-  * @frl.rate_per_lane: HDMI FRL Rate per Lane in Gbps.
-  * @frl.lanes: HDMI FRL lanes count.
-+ * @frl.ffe_level: Transmitter Feed Forward Equalizer Level.
-+ *	Optional, only meaningful when set_ffe_level flag is on.
-+ * @frl.set_ffe_level: Flag indicating whether or not to reconfigure ffe_level.
-+ *	All the other struct fields must be ignored when this is used.
-  *
-  * This structure is used to represent the configuration state of a HDMI phy.
-  */
-@@ -29,6 +33,8 @@ struct phy_configure_opts_hdmi {
- 		struct {
- 			u8 rate_per_lane;
- 			u8 lanes;
-+			u8 ffe_level;
-+			u8 set_ffe_level : 1;
- 		} frl;
- 	};
- };
+@@ -1592,6 +1666,98 @@ struct drm_connector_hdmi_funcs {
+ 	 */
+ 	int (*scrambler_disable)(struct drm_connector *connector);
+ 
++	/**
++	 * @frl_configure:
++	 *
++	 * This callback is invoked by the FRL helpers to configure the source
++	 * PHY for a given FRL operating point.
++	 *
++	 * The @frl_configure callback is mandatory if HDMI 2.1 FRL is to be
++	 * supported.
++	 *
++	 * Returns:
++	 * 0 on success, a negative error code otherwise.
++	 */
++	int (*frl_configure)(struct drm_connector *connector,
++			     u8 rate_per_lane, u8 lanes);
++
++	/**
++	 * @frl_set_ltp:
++	 *
++	 * This callback is invoked by the FRL helpers to apply the per-lane
++	 * Link Training Pattern (LTP) requested by the sink.
++	 *
++	 * The @frl_set_ltp callback is mandatory if HDMI 2.1 FRL is to be
++	 * supported.
++	 *
++	 * Returns:
++	 * 0 on success, a negative error code otherwise.
++	 */
++	int (*frl_set_ltp)(struct drm_connector *connector,
++			   u8 ln0, u8 ln1, u8 ln2, u8 ln3);
++
++	/**
++	 * @frl_tx_start:
++	 *
++	 * This callback is invoked by the FRL helpers to un-mute the bridge's
++	 * video pipeline and resume normal packet transmission.
++	 *
++	 * The @frl_tx_start callback is mandatory if HDMI 2.1 FRL is to be
++	 * supported.
++	 *
++	 * Returns:
++	 * 0 on success, a negative error code otherwise.
++	 */
++	int (*frl_tx_start)(struct drm_connector *connector);
++
++	/**
++	 * @frl_tx_stop:
++	 *
++	 * This callback is invoked by the FRL helpers to quiesce the bridge's
++	 * video pipeline so that link training can run undisturbed.
++	 *
++	 * The @frl_tx_stop callback is mandatory if HDMI 2.1 FRL is to be
++	 * supported.
++	 *
++	 * Returns:
++	 * 0 on success, a negative error code otherwise.
++	 */
++	int (*frl_tx_stop)(struct drm_connector *connector);
++
++	/**
++	 * @frl_fallback_tmds:
++	 *
++	 * This callback is invoked by the FRL helpers when FRL is not supported
++	 * by the sink, not required for the current mode, or when FRL link
++	 * training has failed so that the link operation mode falls back to
++	 * TMDS.
++	 *
++	 * The @frl_fallback_tmds callback is mandatory if HDMI 2.1 FRL is to
++	 * be supported.
++	 *
++	 * Returns:
++	 * 0 on success, a negative error code otherwise.
++	 */
++	int (*frl_fallback_tmds)(struct drm_connector *connector);
++
++	/**
++	 * @frl_set_ffe_level:
++	 *
++	 * Optional callback invoked by the FRL link training helper from
++	 * LTS:3 when the sink requests a TxFFE (Transmitter Feed-Forward
++	 * Equalization) level increase on one or more lanes. The helper
++	 * increments the level incrementally up to
++	 * &drm_connector_hdmi.max_ffe_level before giving up.
++	 *
++	 * Bridges that do not implement this callback will cause the helper
++	 * to fall back to LTS:L (legacy TMDS) on any FFE level update
++	 * request from the sink.
++	 *
++	 * Returns:
++	 * 0 on success, a negative error code otherwise.
++	 */
++	int (*frl_set_ffe_level)(struct drm_connector *connector, u8 ffe_level);
++
+ 	/**
+ 	 * @avi:
+ 	 *
+@@ -2204,25 +2370,86 @@ struct drm_connector_hdmi {
+ 	 */
+ 	unsigned long long max_tmds_char_rate;
+ 
++	/**
++	 * @max_frl_rate_per_lane: Maximum FRL rate per lane, in Gbps,
++	 * supported by the controller.
++	 *
++	 * By default, this is inferred from
++	 * &drm_connector_hdmi_funcs.supported_frl_rate_per_lane. However,
++	 * controllers may support a lower rate than that specification version
++	 * would imply. If that is the case, drivers are expected to set
++	 * drm_connector_hdmi_funcs.supported_frl_rate_per_lane to a non-zero
++	 * value indicating the actual limit.
++	 */
++	u8 max_frl_rate_per_lane;
++
++	/**
++	 * @max_frl_lanes: Maximum FRL lane count supported by the controller.
++	 *
++	 * This is inferred from &drm_connector_hdmi_funcs.supported_frl_lanes,
++	 * by default. However, controllers may support a lower rate than that
++	 * specification version would imply. If that is the case, drivers are
++	 * expected to set drm_connector_hdmi_funcs.supported_frl_lanes to a
++	 * non-zero value indicating the actual limit.
++	 */
++	u8 max_frl_lanes;
++
+ 	/**
+ 	 * @scrambler_enabled: Tracks whether HDMI 2.0 scrambler is currently enabled.
+ 	 */
+ 	bool scrambler_enabled;
+ 
+ 	/**
+-	 * @scdc_work: Work item currently used to monitor sink-side scrambling
++	 * @frl_enabled: Tracks whether HDMI 2.1 FRL is currently enabled.
++	 */
++	bool frl_enabled;
++
++	/**
++	 * @scdc_work: Work item that has a dual role, depending on the
++	 * link operating mode.
++	 *
++	 * For HDMI 2.0 (TMDS), it is used to monitor sink-side scrambling
+ 	 * status and retry setup if the sink resets it.
++	 *
++	 * For HDMI 2.1 (FRL), it runs the SCDC link training (FLT) state
++	 * machine.
+ 	 */
+ 	struct delayed_work scdc_work;
+ 
+ 	/**
+ 	 * @scdc_work_initialized: Tracks whether @scdc_work has been set up via
+-	 * INIT_DELAYED_WORK(). The work item is initialized lazily on the first
+-	 * scrambling enable, so this guards the teardown paths against touching
+-	 * an uninitialized work item.
++	 * INIT_DELAYED_WORK().
++	 *
++	 * The work item is expected to be initialized lazily on the first
++	 * usage, depending on the link operating mode: for HDMI 2.0, to be
++	 * done on scrambling enable; while for HDMI 2.1, on FRL enable.
++	 *
++	 * Hence this guards the teardown paths against touching an
++	 * uninitialized work item.
+ 	 */
+ 	bool scdc_work_initialized;
+ 
++	/**
++	 * @scdc_work_data: Data for @scdc_work exclusive usage.
++	 */
++	struct {
++		/**
++		 * @frl_rate_per_lane: Current FRL bit rate, in Gbps.
++		 */
++		u8 frl_rate_per_lane;
++
++		/**
++		 * @frl_lanes: Current number of FRL lanes.
++		 */
++		u8 frl_lanes;
++
++		/**
++		 * @flt_no_timeout: Tracks whether the sink has placed the link
++		 * into FLT no-timeout test mode (see SCDC_FLT_NO_TIMEOUT).
++		 */
++		bool flt_no_timeout;
++	} scdc_work_data;
++
+ 	/**
+ 	 * @funcs: HDMI connector Control Functions and controller capabilities
+ 	 */
+@@ -2818,6 +3045,23 @@ drm_connector_hdmi_scrambler_supported(const struct drm_connector *connector)
+ 		connector->hdmi.funcs->supported_hdmi_ver >= HDMI_VERSION_2_0;
+ }
+ 
++/**
++ * drm_connector_hdmi_frl_supported - does connector support HDMI 2.1 FRL?
++ * @connector: DRM connector
++ *
++ * Checks whether or not @connector driver supports HDMI 2.1 Fixed Rate Link
++ * (FRL), based on the HDMI version advertised by the controller.
++ *
++ * Returns:
++ * True if the connector supports FRL, false otherwise.
++ */
++static inline bool
++drm_connector_hdmi_frl_supported(const struct drm_connector *connector)
++{
++	return connector->hdmi.funcs &&
++		connector->hdmi.funcs->supported_hdmi_ver >= HDMI_VERSION_2_1;
++}
++
+ void drm_connector_oob_hotplug_event(struct fwnode_handle *connector_fwnode,
+ 				     enum drm_connector_status status);
+ enum drm_connector_color_format
+diff --git a/include/linux/hdmi.h b/include/linux/hdmi.h
+index 7d96821b486d0..4376929d25f8f 100644
+--- a/include/linux/hdmi.h
++++ b/include/linux/hdmi.h
+@@ -68,6 +68,65 @@ enum hdmi_infoframe_type {
+ #define HDMI_1_3_TMDS_CHAR_RATE_MAX_HZ    340000000
+ #define HDMI_2_0_TMDS_CHAR_RATE_MAX_HZ    600000000
+ 
++/* HDMI spec min/max FRL lane rates, in Gbps */
++#define HDMI_2_1_FRL_LANE_RATE_MIN_GBPS		  3
++#define HDMI_2_1_FRL_LANE_RATE_MAX_GBPS		 12
++#define HDMI_2_2_FRL_LANE_RATE_MAX_GBPS		 24
++/* HDMI spec min/max FRL lane counts */
++#define HDMI_2_1_FRL_LANE_COUNT_MIN		  3
++#define HDMI_2_1_FRL_LANE_COUNT_MAX		  4
++/* HDMI spec max TxFFE level */
++#define HDMI_2_1_FRL_FFE_LEVEL_MIN		  0
++#define HDMI_2_1_FRL_FFE_LEVEL_MAX		  3
++
++/**
++ * hdmi_frl_get_max_lane_rate_gbps - Get the maximum FRL per-lane rate
++ *                                   for a given HDMI version
++ * @ver: HDMI specification version
++ *
++ * Returns the maximum Fixed Rate Link (FRL) per-lane data rate, in Gbps,
++ * supported by the given HDMI specification version.
++ *
++ * Return: Maximum FRL lane rate in Gbps for @ver, or 0 if @ver does not
++ * support FRL (i.e. is older than HDMI_VERSION_2_1).
++ */
++static inline u8 hdmi_frl_get_max_lane_rate_gbps(enum hdmi_version ver)
++{
++	if (ver >= HDMI_VERSION_2_2)
++		return HDMI_2_2_FRL_LANE_RATE_MAX_GBPS;
++	else if (ver == HDMI_VERSION_2_1)
++		return HDMI_2_1_FRL_LANE_RATE_MAX_GBPS;
++
++	return 0;
++}
++
++/**
++ * hdmi_frl_get_max_lane_count - Get the maximum number of FRL lanes for
++ *                               a given HDMI version
++ * @ver: HDMI specification version (enum hdmi_version)
++ *
++ * Returns the maximum number of Fixed Rate Link (FRL) lanes supported by
++ * the given HDMI specification version.
++ *
++ * Return: Maximum FRL lane count for @ver, or 0 if @ver does not support
++ * FRL (i.e. is older than HDMI_VERSION_2_1).
++ */
++static inline u8 hdmi_frl_get_max_lane_count(enum hdmi_version ver)
++{
++	if (ver >= HDMI_VERSION_2_1)
++		return HDMI_2_1_FRL_LANE_COUNT_MAX;
++
++	return 0;
++}
++
++bool hdmi_is_valid_frl_config(u8 rate_per_lane, u8 lanes);
++int hdmi_frl_config_from_bandwidth(u32 frl_rate, u8 *rate_per_lane, u8 *lanes);
++int hdmi_frl_bandwidth_range_from_clock(unsigned long long clock,
++					unsigned int source_max_gbps,
++					unsigned int sink_max_gbps,
++					unsigned int *min_gbps,
++					unsigned int *max_gbps);
++
+ #define HDMI_IEEE_OUI 0x000c03
+ #define HDMI_FORUM_IEEE_OUI 0xc45dd8
+ #define HDMI_INFOFRAME_HEADER_SIZE  4

@@ -21,12 +21,12 @@ USAGE
 profile="${1:-}"
 case "$profile" in
 	public)
-		upstream_version="7.3.0~rc2+git20260913+rk3588maxlinepublic"
-		integration_commit="1e66ae0b4633f6a3de00b7bd705b10c45f44ff8a"
+		upstream_version="7.4.0+git20261220+rk3588maxlinepublic"
+		integration_commit="38e1e020273ee29cce5dd82eefe4def97defec88"
 		;;
 	wip)
-		upstream_version="7.3.0~rc2+git20260913+rk3588maxlinewip"
-		integration_commit="7306d4ede54c9a78cebd3ed31156bdeecc57dc2d"
+		upstream_version="7.4.0+git20261220+rk3588maxlinewip"
+		integration_commit="8652a544539ae8fc8f8f58e1da752010c4de1758"
 		;;
 	*)
 		usage
@@ -48,7 +48,7 @@ source_package="linux-rockchip64-ysp-maxline-$profile"
 source_only="${MAXLINE_SOURCE_PACKAGE:-0}"
 artifacts_dir="${MAXLINE_ARTIFACTS:-$repo_root/packaging/ppa/out/artifacts}"
 source_dir="$output_dir/${source_package}-${upstream_version}"
-base_commit="df2908090cda368b01ff43709f51890076c56157"
+base_commit="87b69755cfd30f028f8f8822a7f1ea88036f7d88"
 reuse_build_dir="${MAXLINE_BUILD_DIR:-}"
 reuse_source_dir="${MAXLINE_SOURCE_DIR:-}"
 
@@ -150,6 +150,7 @@ if [[ "$source_only" == 1 ]]; then
 	done
 	echo "source package written to $artifacts_dir:"
 	ls -1 "$artifacts_dir/${source_package}_"* 2>/dev/null
+	exit 0
 fi
 
 sha256sum "$output_dir"/*.deb

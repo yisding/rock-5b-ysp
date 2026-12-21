@@ -316,10 +316,11 @@ userspace field selection.
 - [`2026-08-04`](2026-08-04-iep2-field-parity-closed-and-i1o1-bff-bug.md) — IEP2 field parity settled: the mode suffix selects the field and `dil_order` does nothing, so MPP's hardcoded I1O1T is wrong for BFF streams
 - [`2026-08-03`](2026-08-03-rk3588-iep2-nondeterministic-output.md) — RK3588 IEP2 runs clean under KASAN; its output non-determinism is a missing dma-buf cache sync in Rockchip's test harness, not the driver
 
-### Mainline and maximum-mainline (7)
+### Mainline and maximum-mainline (8)
 
 Where upstream already is, what it is missing, and where our port will collide with it.
 
+- [`2026-12-21`](2026-12-21-maxline-rebased-to-linux-7-4.md) — Maxline rebased to Linux 7.4 and re-audited against every carried series
 - [`2026-09-13`](2026-09-13-kernel-lines-updated-to-latest-upstreams.md) — All four ROCK 5B kernel lines updated to their latest upstreams
 - [`2026-08-02`](2026-08-02-vsi-iommu-mainline-convergence-and-resync-collision.md) — Mainline absorbed the VSI IOMMU driver and its RK3588 DT node in v7.2-rc1, and our forward port will collide with both
 - [`2026-08-02`](2026-08-02-rk3588-maxline-proposal-refresh.md) — RK3588 maxline refreshed to current proposals, Linus master, and linux-next
@@ -384,6 +385,7 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 `status.md` always uses current numbers.
 
 <!-- findings-index:start -->
+- [`2026-12-21-maxline-rebased-to-linux-7-4.md`](2026-12-21-maxline-rebased-to-linux-7-4.md) — Maxline rebased to Linux 7.4 and re-audited against every carried series
 - [`2026-12-20-rewrite-driver-critique-recovery-ownership-rule-duplication.md`](2026-12-20-rewrite-driver-critique-recovery-ownership-rule-duplication.md) — Rewrite driver critique: input handling holds up; recovery, ownership bookkeeping and duplicated RGA rules are the weak parts
 - [`2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md`](2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md) — Rewrite RGA2 corrupts kernel memory when both USERPTR bases are misaligned; refusing them fixes it
 - [`2026-12-17-rewrite-rga-review-gate-mismatches.md`](2026-12-17-rewrite-rga-review-gate-mismatches.md) — Review of the rewrite RGA request gates found three more refusals and an fd leak; fixed on both tips

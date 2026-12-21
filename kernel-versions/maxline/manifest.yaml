@@ -1,40 +1,55 @@
 format: 2
-generated: 2026-09-13
+generated: 2026-12-21
 base:
-  ref: v7.3-rc2
-  fetched: 2026-09-13
-  kernel_version: 7.3.0-rc2
-  commit: df2908090cda368b01ff43709f51890076c56157
+  ref: v7.4
+  fetched: 2026-12-20
+  kernel_version: 7.4.0
+  commit: 87b69755cfd30f028f8f8822a7f1ea88036f7d88
   source: https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git
 profiles:
   public:
-    integration_branch: maxline-public-20260913
-    integration_commit: 1e66ae0b4633f6a3de00b7bd705b10c45f44ff8a
-    commits_after_base: 248
+    integration_branch: maxline-public-20261220
+    integration_commit: 38e1e020273ee29cce5dd82eefe4def97defec88
+    commits_after_base: 189
     patch: patches/maxline-public.patch
-    patch_sha256: 6ba6bd663c07ec593f881a6e65faab4d45b06698d220d7129ff0ee5a63d3c9a2
-    release: 7.3.0-rc2-ysp-maxline-public-rockchip64
-    package_version: 7.3.0~rc2+git20260913+rk3588maxlinepublic-0ubuntu1
+    patch_sha256: c0891e1b28fe4ada31ecaa35c295050cc661964bd3d9d452004c754f7c3812cb
+    release: 7.4.0-ysp-maxline-public-rockchip64
+    package_version: 7.4.0+git20261220+rk3588maxlinepublic-0ubuntu1
   wip:
-    integration_branch: maxline-wip-20260913
-    integration_commit: 7306d4ede54c9a78cebd3ed31156bdeecc57dc2d
-    commits_after_public: 19
+    integration_branch: maxline-wip-20261220
+    integration_commit: 8652a544539ae8fc8f8f58e1da752010c4de1758
+    commits_after_public: 24
     patch: patches/maxline-wip.patch
-    patch_sha256: d980213908315a7b37dcfe7d91be7f0a0e2fc5d237d688e5982f6fafaa9d4ad0
-    release: 7.3.0-rc2-ysp-maxline-wip-rockchip64
-    package_version: 7.3.0~rc2+git20260913+rk3588maxlinewip-0ubuntu1
+    patch_sha256: 433a21d54dcefe80c22f9c798e4b3e6361bc2f1f016daf03907a0571371bf2e4
+    release: 7.4.0-ysp-maxline-wip-rockchip64
+    package_version: 7.4.0+git20261220+rk3588maxlinewip-0ubuntu1
 predecessor:
-  # The 2026-08-23 shipped-v7.2 pin this refresh replaces.
-  base_ref: v7.2
-  base_commit: 8d3ae59288f1e7d58d76558a6ee96d533bc5019f
-  public_commit: a52ffff8cb35f2c2bd99450ca22f5d1e268cc18a
-  wip_commit: 5466810e49f94d670a65b97db745c8bdc6596f08
-  commits_after_base: 299
+  # The 2026-09-13 v7.3-rc2 pin this refresh replaces. Its packages are the
+  # ones still Published in ppa:yi-ding/ubuntu-rock-5b-experimental.
+  base_ref: v7.3-rc2
+  base_commit: df2908090cda368b01ff43709f51890076c56157
+  public_commit: 1e66ae0b4633f6a3de00b7bd705b10c45f44ff8a
+  wip_commit: 7306d4ede54c9a78cebd3ed31156bdeecc57dc2d
+  commits_after_base: 248
+  package_version_public: 7.3.0~rc2+git20260913+rk3588maxlinepublic-0ubuntu1
+  package_version_wip: 7.3.0~rc2+git20260913+rk3588maxlinewip-0ubuntu1
+  launchpad_build_public_id: 33593389
+  launchpad_build_wip_id: 33593390
+linux_next_donor:
+  # Source of the `linux-next` ledger rows: maintainer-applied commits
+  # cherry-picked with -x. Not a build base.
+  ref: next-20261218
+  commit: 1c7085b7b1c1
+  source: https://git.kernel.org/pub/scm/linux/kernel/git/next/linux-next.git
+wip_donor:
+  # Source of the WIP FRL tail.
+  branch: rockchip-v7.4
+  commit: 35a86880f1cc1503a297c0b950d258cb069e9fa4
+  source: https://gitlab.collabora.com/hardware-enablement/rockchip-3588/linux.git
 linux_next_validation:
   # Historical snapshot from the 2026-08-02 refresh. The packaged profiles
-  # target v7.3-rc2; these refs were not replayed during either the
-  # release-base rebase or this one, and describe superseded validation
-  # branches only.
+  # target v7.4; these validation branches have not been replayed since and
+  # describe superseded trees only.
   ref: next-20260731
   commit: 415606a7be939835db9b0d6b711887586646346d
   source: https://git.kernel.org/pub/scm/linux/kernel/git/next/linux-next.git
@@ -45,67 +60,164 @@ linux_next_validation:
   wip_commit: 15a5179dc3b2318e6c56d300e2f4c74ef0a3fb7b
   commits_after_public: 19
 subsystem_next_refs:
-  # Historical; not re-read for the 2026-09-13 refresh, which audited public
+  # Historical; not re-read since 2026-08-02. Later refreshes audited public
   # proposal revisions through the patchwork API instead.
   drm_misc_for_linux_next: bc47d5937f21c5fc94504f03e18f1adb56d97634
   media_pending_next: 31152f5b0f8719f92063b8c6196cd5e34106c73d
   phy_next: ee6aa0f01d4e8eddf1c7fda49d65c7ef12444e78
   usb_next: 5d5fd841c34649f1b09220fe58e59dffd61c447d
-series_refresh_20260913:
+series_refresh_20261220:
   # Public revisions replaced in this pass, resolved through
-  # https://patchwork.kernel.org/api/1.2/ because lore.kernel.org now serves an
-  # anti-bot challenge to non-browser clients.
+  # https://patchwork.kernel.org/api/1.2/ because lore.kernel.org serves an
+  # anti-bot challenge to non-browser clients. Every record was received_all.
   dw-dp-improvements:
-    from: v8
-    to: v11
-    patchwork_series: 1141654
-    mbox_sha256: 7e6aa0bda0001de52cfd8ed9488802649b7c14914220db9ec4452a6c1a9d6bf3
-  usbdp-cleanup:
-    from: v13
-    to: v14
-    patchwork_series: 1145712
-    mbox_sha256: 08ede8fc6c2994a0eddf01f23b861857b100e1a7566ac9c96b3cd60ef8e46faf
-  rkisp2:
+    from: v11
+    to: v13
+    patchwork_series: 1241375
+    mbox_sha256: 79bfa4854e6fcbfeb1f0bbd1acb85a6555dd8f7aee570e8f11767e6f6ed01879
+  hdmi-yuv:
+    from: v3
+    to: v6
+    patchwork_series: 1202597
+    mbox_sha256: 92b78811680b4b229d8f8b205787de2ba36fcfd3d40c8c7517ddfc56c6dedcc4
+  rga3-multicore:
+    from: v1
+    to: v2
+    patchwork_series: 1166580
+    mbox_sha256: 0335c447fbc37098904f9255962845ea4e07b5ea07545af14a62545eea694aa0
+  rkvdec-multicore:
     from: v1
     to: v3
-    patchwork_series: 1152590
-    mbox_sha256: e20cf6aaf430e69921be69971f1c7303acf75482cbcd08c51db5d709275c3cb0
+    patchwork_series: 1240037
+    mbox_sha256: a16ab7d8ba46c0f1c65dc10de5594ea6d39d2bf244206052e9fe508ed7d861f5
   samsung-csi-dcphy:
+    from: v4
+    to: v9
+    patchwork_series: 1231392
+    mbox_sha256: 0e4c88d0abb271ce02c21fc993d6b980c4b521b3391058eaa102dedb35020346
+  v4l2-codec-tracepoints:
     from: v2
-    to: v4
-    patchwork_series: 1149752
-    mbox_sha256: 6faadae5a34d611380fa26feff78e8900f619d498366de4e090d5cfc1b7ec9e6
-  rk3588-crypto:
-    from: v2
-    to: v3
-    patchwork_series: 1146829
-    mbox_sha256: e769c48f13d7072e3f8fcdc95defdcd7fd4939deff02244c8743b63aa0194791
-series_deferred_20260913:
-  rocket-dvfs:
-    patchwork_series: 1158085
-    version: v1
+    to: v6
+    patchwork_series: 1239962
+    mbox_sha256: e9f1cbfaff067e5fca60a8a87f43a4645fe752118677adfa16d5380d8d1919bd
+  v4l2-fdinfo:
+    from: v3
+    to: v7
+    patchwork_series: 1237294
+    mbox_sha256: e1777b8879dd7a12562764f878ec38a3c5fe3b97eb4bd52c9ec2b1ec90cc2c6f
+  hdmi-2-scrambling:
+    from: v10
+    to: v12
+    patchwork_series: 1179342
+    mbox_sha256: 6c15120deda3718a817b4ea5aa4c8a962ff49a69c325d9f221e25f21b65f3bf0
+    note: all 16 patches are in v7.4; recorded, not applied
+series_added_20261220:
+  hdmi-connector-cleanup:
+    version: v4
+    patches: 24
+    patchwork_series: 1247214
+    mbox_sha256: 7158bc29c3a33c84835d02b8dde58f6571f5b08aa6bb5c58d06fd57f8d383d3a
+  dwc3-rockchip-glue:
+    version: v19
+    patches: 6
+    patchwork_series: 1211105
+    mbox_sha256: 8b3ff0c798223c1d9e11ca22985a75cb601e98539973246befac951777634ab4
+  usbdp-part3:
+    version: v17
     patches: 7
+    patchwork_series: 1211124
+    mbox_sha256: 994cd2634578f7c94bf00109854a649f4ace222f331c47a4713b1efaf03ce575
+  vop2-axi-reset-iommu:
+    version: v3
+    patches: 1
+    patchwork_series: 1234996
+    mbox_sha256: 2ab85fda3393daae9602831298ab5d62475744569679f9050c6071b27b681071
+  hdmi-audio-phy-serialize:
+    version: v9
+    patches: 1
+    patchwork_series: 1239600
+    mbox_sha256: fba9f5720b9883eb7cc7590c20cb1d2e47cf96a63633c3e84fb5cfe7cb9d9906
+series_from_linux_next_20261220:
+  # First as-applied commit of each row in next-20261218.
+  rockchip-pcie-system-pm:
+    version: v9
+    commits: 9
+    first_commit: 46d1b4f773b3a8d640c4cb44ccc2daf60043b737
+  pci-dw-rockchip-next:
+    commits: 5
+    first_commit: 7f16826bdd250e132900075510b42df9b93ebc13
+    note: >-
+      31728d80e39f "Use cached PCIe capability offset" is reverted in the
+      integration; it needs dw_pcie_get_pcie_cap() from a DWC core change
+      maxline does not carry.
+  vc4-hdmi-scrambling:
+    version: v4
+    commits: 9
+    first_commit: 946fe5be9731d31e703f8d003c735dd85fcdc0fa
+  hdmi-audio-warnings:
+    commits: 1
+    first_commit: 247695b19afcea036873882ebe5db94a4e80e867
+  rock5b-dp-altmode-dts:
+    version: v2
+    commits: 2
+    first_commit: 43abd94b4f4c9d39a39b8a95fe271ae1ad9a0109
+  hdmi-yuv-vop2-resets-dts:
+    commits: 1
+    first_commit: f245313cd545f58dbb777fcfc6aaf33376e25c0a
+    note: patch 15/15 of hdmi-yuv v6, taken as applied
+series_superseded_20261220:
+  vop2-clock-reset:
+    by: hdmi-yuv
     reason: >-
-      Requires struct rocket_device::max_cores and the multi-core slot rework
-      from the unmerged "accel/rocket: RK3576 NPU (RKNN) enablement" v12
-      series, which maxline does not carry. Patches 1-3 apply; patch 4 cannot
-      build a base tree. Taking DVFS means taking RK3576 enablement first.
+      HDMI YUV v6 patches 1, 7 and 15 add the same AXI/DCLK reset binding,
+      driver handling and DTS as the 2024 v4 series.
+series_deferred_20261220:
+  rocket-dvfs:
+    version: v2
+    reason: >-
+      Still requires struct rocket_device::max_cores and the multi-core slot
+      rework from the unmerged "accel/rocket: RK3576 NPU (RKNN) enablement"
+      series, which maxline does not carry.
+  not_evaluated:
+    # Public series in Collabora's 2026-12-20 status table that maxline does
+    # not carry. Recorded from the table; none was inspected for conflicts.
+    - HDMI 8K v3
+    - HDMI VRR v2
+    - IEP2 v6
+    - VDPU720 JPEG decoder v8
+    - Hantro fault recovery v4
+    - VOP2 clocking/sync fixes v4
+    - DW-DP HDR v1
+    - GPIO-HPD eDP v9
+    - CAN TX stall fix v10
+    - USB port pairing v6
+    - PHP IOMMU v1
+    - SMMUv3 PM v11
+    - PCIe IOMMU runtime PM v11
+    - GPIO hibernation fix v2
+    - generic USB-C DP-AltMode hotplug bridge v13
+    - USB2 SError fix v5 (queued for 7.5)
+    - MAC-address DT alias v6 (queued for 7.5)
+    - SPI atomic v4 (queued for 7.5)
+    - PCIe IOMMU clock v5 (queued for 7.5)
+    - DFI clocks v3 (queued for 7.5)
+    - HDMI-RX bridge prep v4 (queued for 7.5)
+    - VICAP Y8/Y10 v2 (queued for 7.5)
 config:
   path: config/arm64-rockchip64.config
   sha256: a571b504f7bdf7aa3db37c7097390a9a2781561852af4587d0476b5ed9cf2450
 public_series_ledger: public-series.tsv
 wip_donor_ledger: wip-donors.tsv
 verification:
-  date: 2026-09-13
+  date: 2026-12-21
   report: verification.md
   architecture: arm64
   compile_gate: Image modules dtbs
-  public_compile: pass
-  wip_compile: focused_pass_locally_full_pass_on_launchpad
+  public_compile: focused_pass_full_build_pending
+  wip_compile: focused_pass
   source_package_build: pass
-  uploaded_to: ppa:yi-ding/ubuntu-rock-5b-experimental
-  launchpad_build_public: pass
-  launchpad_build_wip: pass
-  launchpad_build_public_id: 33593389
-  launchpad_build_wip_id: 33593390
+  uploaded_to: none
+  uploaded_note: >-
+    The v7.4 pin has not been uploaded. The archive still serves the
+    predecessor pin's packages.
   booted_on_rock_5b: false

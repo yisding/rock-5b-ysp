@@ -43,7 +43,7 @@ remain scannable.
 | 10 | Binary publishing | ❌ Repository licensing is defined, but no GitHub release, artifact set, or checksummed manifest exists. | 2026-08-05 | [`packaging/`](packaging/README.md), [`LICENSE.md`](LICENSE.md) |
 | 11 | Kodi HW decode | 🚧 Decoder selection and media prerequisites are ready; Kodi build, tty1 playback, and packaging remain unproven, and the PPA publishes no Kodi package. | 2026-08-04 | [`apps/kodi/`](apps/kodi/README.md) |
 | 12 | ROCK 5B SD/SPI boot chain | ⚠️ SPI → NVMe works; failing vendor raw artifacts have zero-byte U-Boot control DTBs, while the untested 26.5.1 `current` candidate has a valid DTB. | 2026-07-11 | [U-Boot comparison](./boot-firmware/docs/version-comparison.md) |
-| 13 | Maximum-mainline kernel | 🚧 Both stacks were rebased from shipped Linux 7.2 to **`v7.3-rc2`**. The release absorbed 55 of the 299 public commits, retiring ten complete proposal series, and the public stack was then refreshed to the current revision of five more (DW-DP v11, usbdp v14, rkisp2 v3, Samsung DC-PHY v4, RK3588 crypto v3), ending at 248 commits with the 19-commit WIP tail replayed on top. The `accel/rocket` RK3588 DVFS series is deliberately deferred: it needs the unmerged RK3576 NPU enablement base that maxline does not carry. The `public` profile passes a full native arm64 `Image modules dtbs` build and the pinned configuration survives `olddefconfig` with every listed RK3588 feature; `wip` passes a focused compile over every directory its tail touches, with the FRL objects genuinely built, but still owes a full-tree build. Both profiles now have signed source packages, reached a PPA for the first time (`ubuntu-rock-5b-experimental`), and both built successfully on Launchpad's arm64 builders with Published binaries — `wip`'s Launchpad build is now the first full-tree compile it has ever had, on the production toolchain. No maxline profile has been installed, booted, or hardware-tested. | 2026-09-13 | [update finding](./findings/2026-09-13-kernel-lines-updated-to-latest-upstreams.md), [`maxline/`](./kernel-versions/maxline/README.md) |
+| 13 | Maximum-mainline kernel | 🚧 Both stacks moved from `v7.3-rc2` to released Linux **`v7.4`**. The release absorbed more than 80 of the 248 public commits (HDMI 2.0 scrambling, USBDP cleanup parts 1–2, SCDC debugfs, the HDMI audio N/CTS fix, RK3588 CAN-FD), and the rest were replayed from current sources rather than rebased: seven series at newer public revisions (DW-DP v13, HDMI YUV v6, RGA3 multicore v2, RKVDEC multicore v3, Samsung DC-PHY v9, V4L2 tracepoints v6, fdinfo v7), five as their linux-next as-applied commits (PCIe system PM v9, the vc4 HDMI conversion, the ROCK 5B USB-C DP AltMode device tree), and five new rows, ending at 189 public commits. The WIP tail was rebuilt from Collabora's current `rockchip-v7.4` FRL stack (24 commits) because FRL was redesigned since the old donor snapshot. Both profiles pass **focused** native arm64 compile gates over every directory their deltas touch, the device trees build, and the carried code the pinned configuration skips (vc4, DRM KUnit) compiles under an extended configuration; the gate caught two defects no merge reported. The full-tree `Image modules dtbs` build of `public` had not finished when this was recorded, and `wip` still owes one. The exported patches reproduce both trees exactly and both profiles build source packages, but **the `v7.4` pin is not uploaded**: `ubuntu-rock-5b-experimental` still serves the 2026-09-13 `v7.3-rc2` packages. The shared ROCK 5B device tree now carries the DP AltMode wiring (FUSB302 still `status = "fail"`), and a 7.4 kernel from this configuration has no Android binder because upstream removed the C driver. No maxline profile has been installed, booted, or hardware-tested. | 2026-12-21 | [7.4 refresh finding](./findings/2026-12-21-maxline-rebased-to-linux-7-4.md), [`maxline/`](./kernel-versions/maxline/README.md) |
 | 14 | Desktop-app HW video (browsers) | 🚧 The current VA-API release passes its retained driver gates, and Google Chrome selects hardware decode for proven H.264 and VP9 cases. The exact PPA binary is not installed, browser replay remains manual, and the live Chrome GPU process was unsandboxed; automated pixel checks, sandbox proof, and the remaining app/display boundaries are open. | 2026-08-05 | [Chrome/driver finding](./findings/2026-08-04-google-chrome-rockchip-vaapi-green-stable-export.md), [`rockchip-vaapi` project](./video-libraries/vaapi/README.md) |
 | 15 | CPU voltage binning (PVTM/eFuse) | ❌ No patch, branch, or build exists. The board's BSP-selected L5/L7/L7 voltage columns are measured and materially lower than mainline's worst-die table below 2.4 GHz; the two-track port plan is gated by cold-boot, SRAM-margin, and shared-DSU-rail validation. | 2026-07-27 | [port plan](./kernel-versions/docs/pvtm-opp-binning-plan.md), [measured index](./findings/2026-07-27-rk3588-pvtm-volt-sel-measured.md) |
 
@@ -68,7 +68,7 @@ dashboard date when public state changes.
 | 10 | Binary publishing | Select the first release's exact source/binary artifacts, verify each artifact's complete corresponding-source and third-party redistribution obligations, then publish a versioned checksummed manifest. | [license scope](./LICENSE.md), [artifact policy](./packaging/README.md) |
 | 11 | Kodi HW decode | Build Kodi GBM/GLES and validate RKMPP playback with `kodi-gbm` on tty1. | [Kodi tty1 runbook](./apps/kodi/docs/build-hwaccel.md#5-test-on-tty1-gbm-needs-drm-master) |
 | 12 | ROCK 5B SD/SPI boot chain | Substitute the 26.5.1 `current` FIT, loader, and then both on a captured 26.2.1 SD baseline; record where each boot stops or succeeds. | [raw-SD hypothesis test](./scripts/README.md#rock-5b-raw-sd-u-boot-hypothesis-test) |
-| 13 | Maximum-mainline kernel | Both Launchpad builds now confirm `wip` compiles full-tree; install `public` with serial recovery and prove boot, storage, network, display, suspend, and rollback before `wip`. | [recovery-first test order](./kernel-versions/maxline/README.md#install-and-test-order) |
+| 13 | Maximum-mainline kernel | Record the full-tree `Image modules dtbs` result for the `v7.4` pin (`public`, then `wip`), then decide whether to upload it; after that, install `public` with serial recovery and prove boot, storage, network, display, suspend, and rollback before `wip`. | [verification record](./kernel-versions/maxline/verification.md#2026-12-21-compile-results-on-v74), [recovery-first test order](./kernel-versions/maxline/README.md#install-and-test-order) |
 | 14 | Desktop-app HW video (browsers) | Install and replay the exact PPA VA-API binary, then automate pixel-checked Chrome H.264/VP9/HEVC selection while proving the live GPU process is sandboxed. | [Chrome automation/sandbox gate](./findings/2026-08-04-google-chrome-rockchip-vaapi-green-stable-export.md#boundary-and-next-gate), [package replay gate](./video-libraries/vaapi/README.md) |
 | 15 | CPU voltage binning (PVTM/eFuse) | Boot a non-PPA static L5/L7 board override and prove each policy's selected rail voltage under verified compute load, including cold-boot and data-integrity checks. | [validation plan](./kernel-versions/docs/pvtm-opp-binning-plan.md#5-validation-plan-both-tracks), [measured baseline](./findings/2026-07-27-rk3588-pvtm-volt-sel-measured.md) |
 
@@ -101,7 +101,7 @@ state observed on its last-checked date.
 | W10 | [GRD release and recovery branches](#watch-w10) | 2026-08-04 | Release remains `c4ef3c9`; the unshipped forced-IDR recovery branch remains `100da72`. Package/board state routes to W05 and track 7. |
 | W16 | [Forward-port kernel-fix tail](#watch-w16) | 2026-12-16 | Source tail is `0001`–`0109` on 6.18.68 (`a19115942524`, also the fork tip). The board boots that exact PPA package since 2026-12-15 and it passed production conformance; 6.18.67 was never booted. |
 | W26 | [Co-installed kernel branches split `/boot/dtb` vs `/boot/Image`](#watch-w26) | 2026-08-08 | Repointing `/boot/dtb` to the YSP set and rebooting restored MPP/RGA devices plus ABI/MPP conformance. The last-writer-wins split can recur after another multi-branch package transaction. |
-| W17 | [Maximum-mainline proposal-set drift](#watch-w17) | 2026-09-13 | Re-audited on `v7.3-rc2`: ten series went upstream, five were refreshed, one deferred. `lore` now blocks automation; use the patchwork API. |
+| W17 | [Maximum-mainline proposal-set drift](#watch-w17) | 2026-12-20 | Re-audited on `v7.4`: six more series went upstream, seven were refreshed, five came from linux-next as applied, five are new, one is superseded. Some twenty public series in Collabora's status table are not carried. |
 | W18 | [rockchip-vaapi fork state](#watch-w18) | 2026-08-05 | Public fork `main` is `70f26d9`; recorded upstream is `e8c64dd`. W05 and track 14 own publication, installed-package, and browser state. |
 | W20 | [Intermittent Plymouth initramfs-daemon boot stall](#watch-w20) | 2026-07-23 | The stall recurred with the parser fix installed, falsifying that loop as the sole cause. Disable Plymouth for mitigation; capture the next wedged daemon live. |
 | W22 | [RK3588 per-die voltage binning absent from mainline](#watch-w22) | 2026-07-27 | Still absent at maxline `fac7077731585`; the maintained plan and finding own the measured board entitlement and implementation consequences. |
@@ -787,7 +787,30 @@ state observed on its last-checked date.
   branches move independently. The checked-in profiles remain reproducible,
   but "maximum current public support" becomes stale without changing this
   repository.
-- **Last checked:** 2026-09-13
+- **Last checked:** 2026-12-20
+- **State 2026-12-20:** Moved to released Linux `v7.4@87b69755cfd3` and
+  re-audited against patchwork, `next-20261218`, and Collabora's status table.
+  `v7.4` made more than 80 of the 248 public commits redundant and retired six
+  ledger rows to `upstream`: `hdmi-2-scrambling` (all of v12), `usbdp-cleanup`
+  parts 1 and 2, `hdmi-scdc-debugfs`, `hdmi-qp-audio-ncts`, `rk3588-can`, and
+  `naneng-tx-detect-erratum`. Seven series were refreshed — DW-DP v11→v13,
+  HDMI YUV v3→v6, RGA3 multicore v1→v2, RKVDEC multicore v1→v3, Samsung DC-PHY
+  v4→v9, V4L2 tracepoints v2→v6, fdinfo v3→v7. Five rows now come from
+  linux-next as applied (PCIe system PM v9 and its neighbours, the vc4 HDMI
+  conversion, the HDMI audio `-EOPNOTSUPP` fix, the ROCK 5B DP AltMode device
+  tree), five rows are new (HDMI connector API cleanup v4, dwc3 Rockchip glue
+  v19, USBDP part 3 v17, the VOP2 AXI-reset IOMMU fix v3, HDMI audio/PHY
+  serialization v9), and `vop2-clock-reset` is superseded by HDMI YUV v6. The
+  WIP tail was rebuilt from Collabora `rockchip-v7.4@35a86880f1cc` because FRL
+  was redesigned. Still deferred: `accel/rocket` DVFS, now v2. Collabora lists
+  RK3588 hardware crypto as not applicable upstream; maxline keeps v3. About
+  twenty public series in the status table are **not carried and were not
+  evaluated** — HDMI 8K v3, VRR v2, IEP2 v6, the VDPU720 JPEG decoder v8,
+  Hantro fault recovery v4, and others listed in the
+  [refresh finding](findings/2026-12-21-maxline-rebased-to-linux-7-4.md#upstream-verdicts-recorded-not-acted-on).
+  The status table says HDMI YUV, USBDP part 3, and the scrambling test tail
+  are "7.5-rc1", but none was in `next-20261218`. Focused compile gates pass
+  for both profiles; the full-tree build was still running.
 - **State 2026-09-13:** Rebased onto released Linux `v7.3-rc2@df2908090cda3`
   and re-audited against patchwork. The release absorbed 55 of the 299 public
   commits and retired ten complete series to `upstream`: `pci-port-reset`,
