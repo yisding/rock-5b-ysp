@@ -1,3 +1,27 @@
+linux-rockchip64-ysp-alpha-6.18 (6.18.68+rk3588rewritealpha20261220-0ubuntu1) resolute; urgency=medium
+
+  * Re-layer the rewrite composite onto Linux 6.18.68 (a3c82e3f4eda). The
+    Armbian rockchip64-current patch layer was regenerated for 6.18.68 from
+    build checkout bb94f01e (`./compile.sh kernel-patches-to-git
+    BOARD=rock-5b BRANCH=current KERNELBRANCH=tag:v6.18.68`, with the four
+    core patches the local rewrite flavors disable left out), producing
+    snapshot commit ee90bda2aaf4; all 482 commits of the rewrite series then
+    replayed onto it without a single conflict.
+  * The rewrite payload is byte-identical to rk3588-rewrite-6.18 at
+    1197604321b6. That is the line whose KASAN build passed the full
+    conformance set on the board at ab169b790c70, plus one commit fixing
+    four review defects that has run only under KVM KUnit.
+  * Refresh the package config from Armbian's linux-rockchip64-current
+    config at that checkout, with the same rewrite overlay as before: both
+    rewrite drivers and their KUnit suites built in, vendor MPP service,
+    vendor multi-RGA and the stock V4L2 RGA driver off. No KASAN, lockdep
+    or kmemleak.
+  * Replaces the 6.18.51 package pin, which predates the 2026-11-22 driver
+    review fixes and every librga, USERPTR and fuzz fix since.
+  * This release configuration has not been installed or booted.
+
+ -- Yi Ding <yi.s.ding@gmail.com>  Sun, 20 Dec 2026 22:30:00 -0800
+
 linux-rockchip64-ysp-alpha-6.18 (6.18.51+rk3588rewritealpha20260913-0ubuntu1) resolute; urgency=medium
 
   * Re-layer the rewrite composite onto Linux 6.18.51 (f6388029ea9e2). The
