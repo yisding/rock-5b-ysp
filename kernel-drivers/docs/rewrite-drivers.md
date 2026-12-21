@@ -34,6 +34,15 @@ What the track does claim, and what an audit can check:
 - **Every kernel-facing interface is public**, which is the property that makes
   the track maintainable across kernel versions and is the actual point of it.
 
+> **Qualified 2026-12-20 by** the
+> [driver critique](../../findings/2026-12-20-rewrite-driver-critique-recovery-ownership-rule-duplication.md#4-two-headline-claims-are-overstated).
+> The third claim holds for MMIO, IRQ, clock, reset, dma-buf and runtime PM. It
+> does not hold for the IOMMU: at `rk3588-rewrite-6.18@ab169b790c70` the drivers
+> call eleven entry points this branch adds to `rockchip-iommu.c`,
+> `vsi-iommu.c` and `dma-iommu.c`, and RGA allocates IOVA by hand on the domain
+> the DMA API owns. The
+> [consolidation plan](./rewrite-consolidation-plan.md) owns the follow-up.
+
 The accurate one-line description is *"an independent implementation written
 against the BSP source as a behavioural reference, with no vendor expression
 copied and derivations attributed inline."* The phrase "clean-room" survives
