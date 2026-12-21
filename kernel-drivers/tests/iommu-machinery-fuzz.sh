@@ -11,8 +11,13 @@
 #   * vsi-iommu.c        master: the standalone AV1 decoder (verisilicon IOMMU).
 #
 # Each phase pairs a CORRECTNESS ORACLE with FAULT/LEAK monitoring:
-#   A) RGA   -- rga-iommu-fuzz forces scattered userptr so the driver-owned
-#               IOMMU remap path runs, then checks the result byte-for-byte.
+#   A) RGA   -- rga-iommu-fuzz submits scattered userptr on the default
+#               scheduler (RGA3 IOMMU and RGA2 MMU paths) and checks the result
+#               byte-for-byte. On the rewrite, the IOMMU DMA mapping already
+#               makes scattered pages one IOVA range, so the driver-owned
+#               remap (route B) runs only when forced: phase A3 pins the
+#               fuzzer to RGA3 with the debugfs force_remap knob set, when the
+#               kernel has one. The forward-port reaches its fallback unforced.
 #   B) DECODE-- decode-differential.sh: HW decode vs SW reference, PASS iff PSNR=inf
 #               (bit-exact) for H264/H265/VP9/AV1. AV1 is the vsi-iommu path.
 #   C) CONCURRENT -- run A and a multi-instance AV1 decode together so both IOMMU
@@ -281,10 +286,19 @@ if [ "${EUID:-$(id -u)}" -ne 0 ]; then
   log "        debugfs counter/leak snapshot is read directly and needs root. For full"
   log "        coverage+leak signal, run the whole script as root: sudo $0 $*"
 fi
-if grep -qm1 'rga_dma_check_iova_span' /proc/kallsyms 2>/dev/null; then
+rga_force_remap_knob=
+for knob in /sys/kernel/debug/rk_rga_rewrite/userptr_iommu/force_remap \
+            /sys/kernel/debug/rkrga/userptr_iommu/force_remap \
+            /sys/kernel/debug/rk_rga_rewrite/route_b/force_remap \
+            /sys/kernel/debug/rkrga/route_b/force_remap; do
+  if [ -w "$knob" ]; then rga_force_remap_knob="$knob"; break; fi
+done
+if [ -n "$rga_force_remap_knob" ]; then
+  log "  RGA userptr-IOMMU fallback: forced in phase A3 through $rga_force_remap_knob"
+elif grep -qm1 'rga_dma_check_iova_span' /proc/kallsyms 2>/dev/null; then
   log "  RGA userptr-IOMMU fallback: present (rga_dma_check_iova_span in kallsyms)"
 else
-  log "  RGA userptr-IOMMU fallback: NOT DETECTED in running kernel symbols -- RGA scatter phase may fail closed"
+  log "  RGA userptr-IOMMU fallback: no force_remap knob writable and rga_dma_check_iova_span absent -- fallback attribution is indirect"
 fi
 for f in /dev/rga /dev/mpp_service; do [ -e "$f" ] && log "  $f: ok" || log "  $f: MISSING"; done
 
@@ -333,6 +347,30 @@ run_phase() { # name  logfile  cmd...
 if [[ "$PHASES" == *A* ]]; then
   run_phase A-rga-scatter "$OUT/A-rga.log" \
     "$FUZZ" -n "$RGA_ITERS" -o all -t both -s 1
+fi
+
+# --------------------------------------------------------------- phase A3 ----
+# Route B on RGA3 only: RGA2 has no IOMMU, so a forced remap of a job the
+# scheduler puts on RGA2 fails with EOPNOTSUPP. Pin the fuzzer to RGA3 while
+# the knob is set, and put the knob back however the script exits.
+rga_force_remap_saved=
+restore_rga_force_remap() {
+  if [ -n "$rga_force_remap_knob" ] && [ -n "$rga_force_remap_saved" ]; then
+    printf '%s\n' "$rga_force_remap_saved" > "$rga_force_remap_knob" 2>/dev/null || true
+    rga_force_remap_saved=
+  fi
+}
+if [[ "$PHASES" == *A* ]] && [ -n "$rga_force_remap_knob" ]; then
+  rga_force_remap_saved=$(cat "$rga_force_remap_knob" 2>/dev/null || echo 0)
+  trap restore_rga_force_remap EXIT
+  trap 'restore_rga_force_remap; exit 130' INT TERM
+  if printf '1\n' > "$rga_force_remap_knob"; then
+    run_phase A3-rga3-userptr-iommu "$OUT/A3-rga3.log" \
+      "$FUZZ" -n "$RGA_ITERS" -o all -t both -s 3 -c rga3
+  else
+    log "  !! could not set $rga_force_remap_knob"; overall=1
+  fi
+  restore_rga_force_remap
 fi
 
 # ---------------------------------------------------------------- phase B ----

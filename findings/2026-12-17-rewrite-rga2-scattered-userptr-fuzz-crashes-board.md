@@ -324,6 +324,35 @@ map failure. `ffmpeg_encode_h264_options` gave 45.1 dB average, 38.7 dB worst
 frame (47.4 / 43.6 dB on the previous run, 42.6 / 27.7 dB on 2026-12-17); this
 metric varies between runs and was not investigated further.
 
+## Opt-in stages on `P7e7d-Cad24`
+
+Run `20261220-172119` (`--only rkmppenc,ioctl-fuzz-kasan,iommu-stress,recovery-stress`)
+finished with the board up: the 2026-12-17 crash did not recur.
+`recovery-stress` passed. The three failures are harness or setup problems,
+not driver faults:
+
+- **`iommu-stress`** ran every phase with rc 0, no IOMMU or DMA fault, no
+  leaked mapping and clean shadow attribution; the RGA scatter fuzzer was
+  320/320 bit-exact. It failed only its route-B coverage check: the
+  userptr-IOMMU `attempt` and `ok` counters did not move. On the rewrite the
+  IOMMU DMA mapping already joins scattered pages into one IOVA range, so
+  route B runs only when the debugfs `force_remap` knob is set; the stage
+  assumed the forward-port, where the fallback fires unforced. The stage now
+  adds phase A3, the fuzzer pinned to RGA3 with `force_remap` set (RGA2 has no
+  IOMMU, so a forced remap there fails), restoring the knob on exit. In the
+  default-scheduler phases RGA2 took 3056 USERPTR map attempts with no
+  failure, and `misaligned_base_reject_count` rose by 672 for bases neither
+  engine can fetch, which the fuzzer expects to be refused.
+- **`ioctl-fuzz-kasan`** passed fail-nth rounds 1 and 2 and stopped at round
+  3 with 91 setup errors (93 and 95 on 2026-12-17). When an ioctl reaches
+  fewer than *n* fault sites the injection fires in the fuzzer's own
+  `/proc/self/fail-nth` readback, which returned `EFAULT`; the fuzzer counted
+  that as a harness failure. It now rereads the counter and counts the case
+  as a pending injection. Rounds 1-4 then pass (round 3: 439 injected, 94
+  pending; round 4: 215 injected, 316 pending) with no kernel report.
+- **`rkmppenc`** did not run: the `rkmppenc` application is not installed on
+  the board.
+
 ## Evidence and reproduction
 
 - **Crash 1:** run `20261217-142408`, `iommu-stress` stage. The Oops text is
@@ -358,6 +387,7 @@ metric varies between runs and was not investigated further.
 ## Next gate
 
 `P7e7d-Cad24` is the `rewrite-debug` build of `ab169b790c70` (50 min with
-ccache; image deb sha256 `babe6689…ed1ff2259d0`). On it, run the opt-in
-`rkmppenc`, `ioctl-fuzz-kasan`, `iommu-stress` and `recovery-stress` stages;
-`iommu-stress` is the stage that crashed the board on 2026-12-17.
+ccache; image deb sha256 `babe6689…ed1ff2259d0`). On it, rerun
+`ioctl-fuzz-kasan` and `iommu-stress` with the fixed harness; `iommu-stress`
+must report route-B `attempt` and `ok` deltas from phase A3 with no failures
+and no active mapping left.

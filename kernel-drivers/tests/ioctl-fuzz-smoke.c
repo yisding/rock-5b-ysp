@@ -214,10 +214,29 @@ static void fail_nth_after(const char *label, bool verbose)
 		return;
 
 	if (read_fail_nth_value(&remaining)) {
+		int read_errno = errno;
+
+		/*
+		 * The counter keeps running after the ioctl returns. When the
+		 * ioctl reached fewer than nth fault sites, the injection fires
+		 * in this readback's own syscalls instead (EFAULT from the
+		 * usercopy, ENOMEM from an allocation) and disarms itself. A
+		 * second read then succeeds: the ioctl never reached the fault,
+		 * which is a pending injection, not a harness failure.
+		 */
+		if ((read_errno == EFAULT || read_errno == ENOMEM) &&
+		    !read_fail_nth_value(&remaining)) {
+			fail_nth.pending++;
+			if (verbose)
+				printf("  %-28s fail-nth fired in readback errno=%d; ioctl reached fewer than %u fault sites\n",
+				       label, read_errno, fail_nth.nth);
+			clear_fail_nth();
+			return;
+		}
 		fail_nth.setup_errors++;
 		if (verbose)
 			printf("  %-28s fail-nth readback failed errno=%d (%s)\n",
-			       label, errno, strerror(errno));
+			       label, read_errno, strerror(read_errno));
 		clear_fail_nth();
 		return;
 	}
