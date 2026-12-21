@@ -13,12 +13,10 @@
 > Board/build host: Radxa ROCK 5B, native arm64
 > Host OS: Armbian 26.5.1 / Ubuntu 26.04 (`resolute`)
 > Running recovery kernel: `6.18.68-ysp-rockchip64`
-> Result: both profiles replayed onto `v7.4`. Focused native arm64 compile
-> gates pass for both, the device trees build, and the code the pinned
-> configuration skips compiles under an extended configuration. Both
-> profiles produced unsigned source packages. The full-tree
-> `Image modules dtbs` build of `public` was still running when this was
-> recorded. Nothing
+> Result: both profiles replayed onto `v7.4`. The full-tree native arm64
+> `Image modules dtbs` build passes for both with no compiler warning, and
+> the code the pinned configuration skips compiles under an extended
+> configuration. Both profiles produced unsigned source packages. Nothing
 > has been uploaded, installed, or booted.
 
 ## Repository handoff
@@ -234,6 +232,11 @@ drivers/gpu/drm/drm_bridge.o drivers/video/hdmi.o drivers/phy/rockchip/`, then
 `dtbs`. The WIP delta touches no file under `arch/`, so that device-tree
 build stands for both profiles.
 
+The full-tree `wip` build then reused the `public` object tree: with the
+`public` build finished and measured, the WIP head was checked out detached
+in the `public` worktree and the same full-tree command was run again into
+`builds/public`.
+
 The pinned configuration leaves vc4, sun4i, visl, and the DRM KUnit suites
 off, so a third object tree, `builds/extra`, was configured from the resolved
 WIP configuration plus `COMPILE_TEST`, `MEDIA_TEST_SUPPORT`,
@@ -329,9 +332,8 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin make \
 | `dtbs` (250 Rockchip device trees) | `wip`, identical `arch/` to `public` | 0 | 0 |
 | vc4, sun4i, visl, DRM KUnit under the extended configuration | `wip` | 0 | 0 |
 
-The `public` warning count is from an incremental re-run after the two fixes
-below, so it is a build-success result for the touched directories, not a
-warning census of a cold build.
+The focused gates ran first, to surface integration errors before the
+many-hour full-tree build, and their objects were reused by it.
 
 The ROCK 5B DTB is 200,870 bytes, up from 198,330 on `v7.3-rc2`; the delta now
 carries the USB-C DP AltMode graph.
@@ -401,11 +403,66 @@ the merge machinery:
 
 ### Full-tree gate
 
-The full-tree `Image modules dtbs` build of `public` was still running when
-this section was written; it had compiled about 8,200 objects without an
-error. Its exit status, module count, `Image` size, and `vmlinux` size are
-owed here, and so is a full-tree build of `wip`. Until they are recorded, the
-focused gates above are the whole of the compile evidence for this pin.
+Both profiles pass `make -k -j8 Image modules dtbs` with the pinned
+configuration, finished 2026-12-21:
+
+| Measure | `public` @ `38e1e020273e` | `wip` @ `8652a544539a` |
+| --- | ---: | ---: |
+| Exit status | 0 | 0 |
+| Compiler errors / warnings | 0 / 0 | 0 / 0 |
+| Kernel release of the bare tree | `7.4.0+` | `7.4.0+` |
+| `arch/arm64/boot/Image` bytes | 39,844,352 | 39,844,352 |
+| `vmlinux` bytes (unstripped) | 472,007,576 | 472,113,552 |
+| Modules (`modules.order`) | 3,480 | 3,480 |
+| Rockchip DTBs | 250 | 250 |
+| `rk3588-rock-5b.dtb` bytes | 200,870 | 200,870 |
+
+How to read those numbers:
+
+- **`public` was not one cold run.** Its object tree was filled by two
+  interrupted full-tree attempts, the focused gate, and the final run, about
+  12,700 compilations in all. The two `error:` lines across those logs are
+  the two defects described above, both fixed before the final run, and no
+  log has a compiler warning. The final run exited 0 on the pinned head with
+  a clean worktree.
+- **`wip` was built incrementally over the `public` object tree**, by
+  checking out the WIP head in the same worktree and re-running the same
+  command. That recompiled the 263 objects that depend on the 20 files the
+  WIP delta changes and relinked `vmlinux`, `Image`, and every module. It is
+  a full-tree result for the WIP source, but not an independent cold build:
+  everything the WIP delta does not reach is the `public` object. A separate
+  object tree for `wip` would have had no compiler-cache hits, because the
+  cache keys include the worktree path.
+- **The two `Image` files are the same size** because the WIP delta adds
+  about 106 KB to the unstripped `vmlinux` and the image is padded to a page
+  boundary; they are different kernels. In the WIP `vmlinux`, the FRL entry
+  points are linked in: six `dw_hdmi_qp_bridge_frl_*` functions,
+  `drm_scdc_set_frl`, `drm_scdc_get_frl_ltp_request`,
+  `drm_scdc_calc_lower_frl`, `drm_connector_hdmi_enable_frl`, and the
+  `drm_bridge_connector_frl_*` callbacks.
+- **`7.4.0+` is the bare-tree release string.** The package build sets
+  `7.4.0-ysp-maxline-{public,wip}-rockchip64`.
+
+Linked modules the refreshed series own, from the `public` build. `wip`
+changes none of them: FRL lives in built-in DRM code under this
+configuration, and the WIP delta does not touch the HDPTX PHY.
+
+| Module | Bytes |
+| --- | ---: |
+| `rockchip-vdec.ko` | 6,045,648 |
+| `rockchip-isp2.ko` | 3,914,704 |
+| `rockchip-cif.ko` | 2,175,864 |
+| `rockchip-rga.ko` | 1,909,472 |
+| `rocket.ko` | 1,578,792 |
+| `synopsys-hdmirx.ko` | 1,438,488 |
+| `rk_crypto2.ko` | 1,065,192 |
+| `phy-rockchip-samsung-hdptx.ko` | 806,848 |
+| `phy-rockchip-samsung-dcphy.ko` | 603,112 |
+
+These are unstripped `.ko` files with BTF; packaged modules are smaller.
+`rockchip-vdec.ko` carries `rkvdec_vdpu381_vp9_fmt_ops`. DW-DP, DW HDMI QP,
+VOP2, the dwc3 Rockchip glue, the USBDP PHY, and the DWC PCIe host are
+built in (`=y`), so they have no module to measure.
 
 ### Source packages and patch reproduction
 
@@ -642,16 +699,14 @@ future revision of the RK3588 crypto series.
 
 ## Explicit boundary and next action
 
-On `v7.4`, both profiles pass focused compile gates over the directories
-their deltas touch, their device trees build, and the carried code the pinned
-configuration skips compiles under an extended configuration.
-The full-tree
-build of `public` is recorded in the compile section above; a full-tree build
-of `wip` is still owed. Both profiles build unsigned source packages, and
-**none was uploaded**: `ppa:yi-ding/ubuntu-rock-5b-experimental` still serves
-the 2026-09-13 `v7.3-rc2` packages, whose Launchpad builds remain the only
-full-tree build `wip` has ever had. **No maxline package has been installed
-or booted.** There is no claim for NVMe/root survival, Ethernet, USB, PCIe,
+On `v7.4`, both profiles pass the full-tree `Image modules dtbs` build with
+no warning, and the carried code the pinned configuration skips compiles
+under an extended configuration. The `wip` result is incremental over the
+`public` object tree, not an independent cold build. Both profiles build
+unsigned source packages, and **none was uploaded**:
+`ppa:yi-ding/ubuntu-rock-5b-experimental` still serves the 2026-09-13
+`v7.3-rc2` packages. No binary package has been built from this pin, locally
+or on Launchpad. **No maxline package has been installed or booted.** There is no claim for NVMe/root survival, Ethernet, USB, PCIe,
 suspend, display, audio, DisplayPort AltMode, camera, codec, NPU, crypto,
 HDMI-RX, FRL, or VP9 runtime behavior.
 

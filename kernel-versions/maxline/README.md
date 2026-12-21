@@ -246,26 +246,22 @@ without also changing their `debian/rules`.
 
 ## Verified build
 
-Both profiles pass **focused** native arm64 compile gates on `v7.4` with the
-pinned configuration after `olddefconfig`. `public` builds every directory
-its delta touches without a warning, all 250 Rockchip device trees build
-without a warning, and the ROCK 5B DTB is 200,870 bytes. `wip` builds the DRM
-bridge, display-helper, Rockchip, and PHY directories its tail touches, with
-the FRL symbols present in the bridge and SCDC helper objects.
-`rkvdec-vdpu381-vp9.o` still defines `rkvdec_vdpu381_vp9_fmt_ops`.
+Both profiles pass the full-tree native arm64 `Image modules dtbs` build on
+`v7.4` with the pinned configuration after `olddefconfig`, with no compiler
+warning. Each links a 39,844,352-byte `Image` and 3,480 modules; all 250
+Rockchip device trees build, and the ROCK 5B DTB is 200,870 bytes.
+`rockchip-vdec.ko` (6,045,648 bytes unstripped) still carries
+`rkvdec_vdpu381_vp9_fmt_ops`, and the FRL entry points are linked into the
+`wip` kernel. The `wip` build is incremental over the `public` object tree —
+a full-tree result for its source, but not an independent cold build.
 
 The pinned configuration does not compile everything the deltas carry. vc4,
 sun4i, visl, and the DRM KUnit suites are off, so the vc4 scrambling
 conversion and the new HDMI 2.0 tests were compiled separately with those
 options enabled, and they build clean.
 
-The full-tree `Image modules dtbs` build of `public` had not finished when
-this pin was recorded, because the build host was shared. Until
-[`verification.md`](verification.md) records it, treat the whole-tree result,
-module count, and `Image` size as owed, and do not read the focused gates as
-a full build.
-
-The focused gate caught two defects that no merge tool reported: a linux-next
+A focused gate over the touched directories ran before the full-tree build
+and caught two defects that no merge tool reported: a linux-next
 pick that needs a DWC helper from a change maxline does not carry, and the
 rkisp2 v3 driver's `set_fmt` pad op, whose signature `v7.4` changed. A
 conflict-free replay across a release boundary is not evidence that the tree

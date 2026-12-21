@@ -213,8 +213,8 @@ verification:
   report: verification.md
   architecture: arm64
   compile_gate: Image modules dtbs
-  public_compile: focused_pass_full_build_pending
-  wip_compile: focused_pass
+  public_compile: pass
+  wip_compile: pass
   source_package_build: pass
   uploaded_to: none
   uploaded_note: >-

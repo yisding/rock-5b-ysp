@@ -5,8 +5,8 @@
 > `rockchip-v7.4@35a86880f1cc`, and the patchwork series pinned in
 > [`public-series.tsv`](../kernel-versions/maxline/public-series.tsv)
 > Date: 2026-12-21
-> Trust: SOURCE-INSPECTED (audit and integration) / COMPILE-VERIFIED (focused
-> gates for both profiles; full-tree build pending) / MEASURED (build artifacts and
+> Trust: SOURCE-INSPECTED (audit and integration) / COMPILE-VERIFIED (both
+> profiles, native arm64 `Image modules dtbs`) / MEASURED (build artifacts and
 > source packages). No boot or hardware result; nothing was uploaded.
 
 ## Result
@@ -178,9 +178,13 @@ without their platforms). All build clean, including `vc4_hdmi.o` and the
 new HDMI 2.0 connector, bridge, and state-helper tests. The i915 color-format
 tail is the one carried piece that no arm64 build can compile.
 
-**Stage 2, full-tree `Image modules dtbs` — see
-[`verification.md`](../kernel-versions/maxline/verification.md).** It was
-still running when this finding was written.
+**Stage 2, full-tree `Image modules dtbs` — pass.** Both profiles exit 0
+with no compiler warning, and each links a 39,844,352-byte `Image` and 3,480
+modules. `wip` was built incrementally over the `public` object tree: the
+263 objects its delta reaches were recompiled and everything was relinked,
+so it is a full-tree result for the WIP source but not an independent cold
+build. The measurements are in
+[`verification.md`](../kernel-versions/maxline/verification.md#full-tree-gate).
 
 The focused gate caught two defects that no merge tool reported:
 
