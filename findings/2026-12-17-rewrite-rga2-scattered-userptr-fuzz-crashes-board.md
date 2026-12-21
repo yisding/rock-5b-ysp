@@ -305,6 +305,25 @@ a DMA-BUF RGA2 cannot map still fails at map time, as before. The KUnit case
 source and destination, an odd NV12 base and a 2-byte RGBA base (both kept on
 RGA3), a DMA-BUF, and an RGA3 pin; KVM KUnit passes 111 + 157 on both lines.
 
+## Conformance on `P7e7d-Cad24`
+
+`P7e7d-Cad24` booted on 2026-12-20 with `uname -v` ending `gab169b790c70`,
+boot KUnit 111 + 157, and `plymouth.enable=0` on the command line. Run
+`20261220-170450` passed all twelve stages in 9.4 min with the same required
+and diagnostic results as `20261220-150944` (MPP 12/12, librga 31/31,
+GStreamer 103/103, FFmpeg 14/14 required). Every dmesg scan was clean and no
+RGA timeout, IOMMU fault or sink hit was counted.
+
+**The routing removed the refusals.** `misaligned_base_reject_count` did not
+move in any suite (it rose by 98 in GStreamer on `P974c-Cad24`), and
+`parallel_enc_h264` and `parallel_roundtrip_h264` logged no `RGA_BLIT fail`.
+The 98 blits ran on RGA2: during the GStreamer stage
+`userptr_rga2_mmu_mapping_count` rose by 240 against 142, and RGA
+`started_job_count` by 1278 against 1180, both exactly 98 more, with no RGA2
+map failure. `ffmpeg_encode_h264_options` gave 45.1 dB average, 38.7 dB worst
+frame (47.4 / 43.6 dB on the previous run, 42.6 / 27.7 dB on 2026-12-17); this
+metric varies between runs and was not investigated further.
+
 ## Evidence and reproduction
 
 - **Crash 1:** run `20261217-142408`, `iommu-stress` stage. The Oops text is
@@ -338,8 +357,7 @@ RGA3), a DMA-BUF, and an RGA3 pin; KVM KUnit passes 111 + 157 on both lines.
 
 ## Next gate
 
-Boot `P7e7d-Cad24`, the `rewrite-debug` build of `ab169b790c70` (50 min with
-ccache; image deb sha256 `babe6689…ed1ff2259d0`), and rerun the conformance set:
-`parallel_enc_h264` and `parallel_roundtrip_h264` must run with no
-`misaligned_base_reject_count` increase and no `RGA_BLIT fail`. Then rerun
-the `ioctl-fuzz-kasan`, `iommu-stress` and `recovery-stress` stages.
+`P7e7d-Cad24` is the `rewrite-debug` build of `ab169b790c70` (50 min with
+ccache; image deb sha256 `babe6689…ed1ff2259d0`). On it, run the opt-in
+`rkmppenc`, `ioctl-fuzz-kasan`, `iommu-stress` and `recovery-stress` stages;
+`iommu-stress` is the stage that crashed the board on 2026-12-17.
