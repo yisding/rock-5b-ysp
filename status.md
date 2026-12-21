@@ -101,7 +101,7 @@ state observed on its last-checked date.
 | W10 | [GRD release and recovery branches](#watch-w10) | 2026-08-04 | Release remains `c4ef3c9`; the unshipped forced-IDR recovery branch remains `100da72`. Package/board state routes to W05 and track 7. |
 | W16 | [Forward-port kernel-fix tail](#watch-w16) | 2026-12-16 | Source tail is `0001`–`0109` on 6.18.68 (`a19115942524`, also the fork tip). The board boots that exact PPA package since 2026-12-15 and it passed production conformance; 6.18.67 was never booted. |
 | W26 | [Co-installed kernel branches split `/boot/dtb` vs `/boot/Image`](#watch-w26) | 2026-08-08 | Repointing `/boot/dtb` to the YSP set and rebooting restored MPP/RGA devices plus ABI/MPP conformance. The last-writer-wins split can recur after another multi-branch package transaction. |
-| W17 | [Maximum-mainline proposal-set drift](#watch-w17) | 2026-12-20 | Re-audited on `v7.4`: six more series went upstream, seven were refreshed, five came from linux-next as applied, five are new, one is superseded. Some twenty public series in Collabora's status table are not carried. |
+| W17 | [Maximum-mainline proposal-set drift](#watch-w17) | 2026-12-20 | Re-audited on `v7.4`: six more series went upstream, seven were refreshed, five came from linux-next as applied, five are new, one is superseded. The 21 public series in Collabora's status table that are not carried were trial-applied: 15 apply and build on a local branch, 6 need a port. None is pinned. |
 | W18 | [rockchip-vaapi fork state](#watch-w18) | 2026-08-05 | Public fork `main` is `70f26d9`; recorded upstream is `e8c64dd`. W05 and track 14 own publication, installed-package, and browser state. |
 | W20 | [Intermittent Plymouth initramfs-daemon boot stall](#watch-w20) | 2026-07-23 | The stall recurred with the parser fix installed, falsifying that loop as the sole cause. Disable Plymouth for mitigation; capture the next wedged daemon live. |
 | W22 | [RK3588 per-die voltage binning absent from mainline](#watch-w22) | 2026-07-27 | Still absent at maxline `fac7077731585`; the maintained plan and finding own the measured board entitlement and implementation consequences. |
@@ -804,10 +804,17 @@ state observed on its last-checked date.
   WIP tail was rebuilt from Collabora `rockchip-v7.4@35a86880f1cc` because FRL
   was redesigned. Still deferred: `accel/rocket` DVFS, now v2. Collabora lists
   RK3588 hardware crypto as not applicable upstream; maxline keeps v3. About
-  twenty public series in the status table are **not carried and were not
-  evaluated** — HDMI 8K v3, VRR v2, IEP2 v6, the VDPU720 JPEG decoder v8,
-  Hantro fault recovery v4, and others listed in the
+  twenty public series in the status table are **not carried** — HDMI 8K
+  v3, VRR v2, IEP2 v6, the VDPU720 JPEG decoder v8, Hantro fault recovery v4,
+  and others listed in the
   [refresh finding](findings/2026-12-21-maxline-rebased-to-linux-7-4.md#upstream-verdicts-recorded-not-acted-on).
+  A [trial on 2026-12-21](findings/2026-12-21-maxline-uncarried-series-trial.md)
+  applied all 21: eleven apply cleanly, four needed context-only fixes, and
+  the 15 build together as 100 commits on a local, unpinned branch. Six need
+  a real port: HDMI 8K, HDMI VRR, DW-DP HDR (compiles against a connector
+  field the carried HDMI cleanup removes), SMMUv3 PM, Hantro fault recovery,
+  and the generic USB-C DP hotplug bridge. Carrying the 15 is a re-pin that
+  has not been done; PHP IOMMU v1 would turn on an SMMU in the storage path.
   The status table says HDMI YUV, USBDP part 3, and the scrambling test tail
   are "7.5-rc1", but none was in `next-20261218`. Both profiles pass the
   full-tree compile gate.

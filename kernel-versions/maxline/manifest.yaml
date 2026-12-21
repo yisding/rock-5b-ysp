@@ -178,31 +178,39 @@ series_deferred_20261220:
       Still requires struct rocket_device::max_cores and the multi-core slot
       rework from the unmerged "accel/rocket: RK3576 NPU (RKNN) enablement"
       series, which maxline does not carry.
-  not_evaluated:
-    # Public series in Collabora's 2026-12-20 status table that maxline does
-    # not carry. Recorded from the table; none was inspected for conflicts.
-    - HDMI 8K v3
-    - HDMI VRR v2
-    - IEP2 v6
-    - VDPU720 JPEG decoder v8
-    - Hantro fault recovery v4
-    - VOP2 clocking/sync fixes v4
-    - DW-DP HDR v1
-    - GPIO-HPD eDP v9
-    - CAN TX stall fix v10
-    - USB port pairing v6
-    - PHP IOMMU v1
-    - SMMUv3 PM v11
-    - PCIe IOMMU runtime PM v11
-    - GPIO hibernation fix v2
-    - generic USB-C DP-AltMode hotplug bridge v13
-    - USB2 SError fix v5 (queued for 7.5)
-    - MAC-address DT alias v6 (queued for 7.5)
-    - SPI atomic v4 (queued for 7.5)
-    - PCIe IOMMU clock v5 (queued for 7.5)
-    - DFI clocks v3 (queued for 7.5)
-    - HDMI-RX bridge prep v4 (queued for 7.5)
-    - VICAP Y8/Y10 v2 (queued for 7.5)
+  trial_applied_20261221:
+    # The 21 public series in Collabora's 2026-12-20 status table that maxline
+    # does not carry, trial-applied to the public head. None is pinned.
+    report: ../../findings/2026-12-21-maxline-uncarried-series-trial.md
+    trial_branch: maxline-public-20261221-trial
+    trial_commit: c922e20ff192071a6105dcace5d7e7a02ddc76e9
+    trial_commits_after_public: 100
+    trial_compile: pass_incremental
+    pushed: false
+    applies_cleanly:
+      - IEP2 v6
+      - VOP2 clocking/sync fixes v4
+      - CAN TX stall fix v10
+      - USB port pairing v6
+      - PHP IOMMU v1
+      - PCIe IOMMU clock v5
+      - USB2 SError fix v5
+      - MAC-address DT alias v6
+      - SPI atomic v4
+      - DFI clocks v3
+      - VICAP Y8/Y10 v2
+    applies_after_context_fix:
+      - VDPU720 JPEG decoder v8
+      - GPIO hibernation fix v2
+      - GPIO-HPD eDP v9
+      - HDMI-RX bridge prep v4
+    needs_port:
+      - HDMI 8K v3
+      - HDMI VRR v2
+      - DW-DP HDR v1
+      - SMMUv3 PM v11 (also listed as PCIe IOMMU runtime PM v11)
+      - Hantro fault recovery v4
+      - generic USB-C DP-AltMode hotplug bridge v13
 config:
   path: config/arm64-rockchip64.config
   sha256: a571b504f7bdf7aa3db37c7097390a9a2781561852af4587d0476b5ed9cf2450

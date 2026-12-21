@@ -230,7 +230,9 @@ request:
   v13; queued for 7.5: USB2 SError fix v5, MAC-address DT alias v6, SPI
   atomic v4, PCIe IOMMU clock v5, DFI clocks v3, HDMI-RX bridge prep v4,
   VICAP Y8/Y10 v2. Each is a candidate for the next refresh; none was
-  evaluated for conflicts here.
+  evaluated for conflicts here. A
+  [follow-up trial](2026-12-21-maxline-uncarried-series-trial.md) applied
+  all of them: fifteen apply and build, six need a port.
 
 ## Working in the shared shallow kernel repository
 
