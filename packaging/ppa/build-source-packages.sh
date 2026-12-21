@@ -84,7 +84,7 @@ CODEC_UDEV_RULE="${CODEC_UDEV_RULE:-$ROOT/kernel-drivers/scripts/99-rockchip-cod
 
 usage() {
     cat <<'USAGE'
-Usage: build-source-packages.sh [mpp] [librga] [ffmpeg] [ffmpeg-rockchip] [gnome-remote-desktop|grd] [plymouth] [codec-udev] [gdm-hwenc] [kernel] [kernel-sgguard] [kernel-alpha-6.18] [kernel-alpha-7.2-rc3] [kernel-alpha-7.2-rc5] [kernel-alpha-7.3-rc2]
+Usage: build-source-packages.sh [mpp] [librga] [ffmpeg] [ffmpeg-rockchip] [gnome-remote-desktop|grd] [plymouth] [openssh] [codec-udev] [gdm-hwenc] [kernel] [kernel-sgguard] [kernel-alpha-6.18] [kernel-alpha-7.2-rc3] [kernel-alpha-7.2-rc5] [kernel-alpha-7.3-rc2]
 
 Build unsigned source packages for the Rock 5B PPAs.
 Artifacts are written under packaging/ppa/out/artifacts by default.
@@ -126,6 +126,11 @@ copy their canonical rules into the generated source trees at export time.
 The plymouth target delegates to its package-specific helper, which downloads
 and verifies Ubuntu Resolute's exact source package before applying the tracked
 one-patch backport. It is not part of the default set.
+
+The openssh target delegates to its package-specific helper, which downloads
+and verifies the pinned Ubuntu development-series source and re-versions it
+unchanged as a resolute backport for the experimental PPA. It is not part of
+the default set.
 USAGE
 }
 
@@ -562,6 +567,10 @@ build_plymouth() {
     OUT="$OUT" "$ROOT/packaging/ppa/plymouth/build-source-package.sh"
 }
 
+build_openssh() {
+    OUT="$OUT" "$ROOT/packaging/ppa/openssh/build-source-package.sh"
+}
+
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
     usage
     exit 0
@@ -581,6 +590,7 @@ for package in "$@"; do
         ffmpeg-rockchip|nyanmisaka-ffmpeg-rockchip) build_ffmpeg_rockchip ;;
         gnome-remote-desktop|grd) build_grd ;;
         plymouth) build_plymouth ;;
+        openssh) build_openssh ;;
         codec-udev|rk3588-codec-udev) build_codec_udev ;;
         gdm-hwenc|gnome-remote-desktop-gdm-hwenc) build_gdm_hwenc ;;
         kernel|forward-port-kernel|linux-rockchip64-ysp) build_kernel_forward_port ;;

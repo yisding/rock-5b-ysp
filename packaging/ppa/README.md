@@ -38,7 +38,7 @@ even after deletion.
 | `ppa:yi-ding/rock5b-ffmpeg81-rockchip` | Isolated ABI-changing FFmpeg 8.1 Rockchip forward port; depends on the normal PPA for MPP/RGA |
 | `ppa:yi-ding/rock5b-kernel618-rewrite` | Co-installable experimental Linux 6.18 rewrite package |
 | `ppa:yi-ding/rock5b-kernel72rc2-rewrite` | Co-installable experimental 7.2-rc rewrite package; archive name is historical |
-| `ppa:yi-ding/ubuntu-rock-5b-experimental` | Isolated diagnostic/recovery candidates, migration holding copies, and the co-installable maximum-mainline `public`/`wip` kernels |
+| `ppa:yi-ding/ubuntu-rock-5b-experimental` | Isolated diagnostic/recovery candidates, migration holding copies, the co-installable maximum-mainline `public`/`wip` kernels, and the [OpenSSH backport](openssh/README.md), which does replace the distro `openssh-*` packages on any host that enables the archive |
 
 The normal PPA targets Ubuntu 26.04 Resolute on arm64. Architecture-independent
 packages build on arm64 and publish as `Architecture: all`. Dedicated archives
@@ -85,6 +85,7 @@ different identities.
 | Path | Durable responsibility |
 |------|------------------------|
 | [`plymouth/`](plymouth/README.md) | Verify the exact distro source and apply the incomplete-CSI boot-hang backport. |
+| [`openssh/`](openssh/README.md) | Re-version Ubuntu's development-series OpenSSH unchanged as a resolute backport; its source package goes to `ubuntu-rock-5b-experimental`. |
 | [`codec-udev/`](codec-udev/README.md) | Package the canonical unprivileged codec-device access rule. |
 | `mpp/debian/` | Package the selected MPP runtime, compatibility library, demos, and headers. |
 | `librga/debian/` | Package the selected librga runtime and development files. |

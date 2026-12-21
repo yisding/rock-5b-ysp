@@ -1,0 +1,9 @@
+openssh (1:10.6p2-1ubuntu2~rk1) resolute; urgency=medium
+
+  * Backport Ubuntu tenacious 1:10.6p2-1ubuntu2 to resolute for the ROCK 5B
+    experimental PPA. No source or packaging changes.
+  * As in tenacious, this build has no GSS-API authentication or key
+    exchange, and resolute has no openssh-gssapi source to restore them.
+    Do not install it on a host that needs Kerberos SSH logins.
+
+ -- Yi Ding <yi.s.ding@gmail.com>  Sun, 20 Dec 2026 12:00:00 -0800

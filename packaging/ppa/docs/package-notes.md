@@ -10,6 +10,7 @@ that their own READMEs remain canonical.
 | Package family | Stable role | Detailed owner |
 |----------------|-------------|----------------|
 | Plymouth | Apply one verified distro-source boot-hang backport | [`plymouth/`](../plymouth/README.md) |
+| OpenSSH | Backport the development-series release to resolute with no source change | [`openssh/`](../openssh/README.md) |
 | Codec access | Grant unprivileged MPP, RGA, and DMA-heap access | [`codec-udev/`](../codec-udev/README.md) |
 | MPP | Package the codec runtime, compatibility library, demos, and headers | [MPP project](../../../vendor-libraries/mpp/README.md) |
 | librga | Package the RGA runtime and development files while preserving the SONAME | [librga project](../../../vendor-libraries/rga/README.md) |
@@ -28,6 +29,16 @@ for exact artifact identity.
 and verifies the distro source files, overlays exactly one DEP-3 quilt backport
 for the incomplete-CSI boot hang, and adds the package changelog entry. Its
 README owns source-integrity and patch mechanics; W05 owns publication.
+
+## OpenSSH
+
+[`openssh/build-source-package.sh`](../openssh/build-source-package.sh) pins
+and verifies Ubuntu's development-series source files and prepends one
+changelog entry; it applies no patch. Unlike every other overlay here it is not
+ROCK 5B-specific and carries no hardware delta: it exists so the board can run
+a newer upstream release than resolute ships. It lives in the experimental
+archive because it replaces the distro `openssh-*` packages and drops GSS-API.
+Its README owns the version rule, the upgrade evidence, and the re-cut trigger.
 
 ## Codec device access
 

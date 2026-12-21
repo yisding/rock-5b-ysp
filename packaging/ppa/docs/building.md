@@ -40,6 +40,7 @@ Build selected targets by passing their names, for example:
 bash packaging/ppa/build-source-packages.sh mpp librga ffmpeg
 bash packaging/ppa/build-source-packages.sh ffmpeg-rockchip gnome-remote-desktop
 bash packaging/ppa/build-source-packages.sh plymouth gdm-hwenc
+bash packaging/ppa/build-source-packages.sh openssh
 bash kernel-drivers/scripts/build-kernel.sh ppa-forward-port
 bash packaging/ppa/build-source-packages.sh kernel-alpha-6.18 kernel-alpha-7.2-rc3
 ```
