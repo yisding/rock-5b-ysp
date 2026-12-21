@@ -582,8 +582,12 @@ BSP-derived RGA                   rewrite RGA
 The modular BSP layout is easier to browse file by file. The rewrite keeps an
 ownership transition close to the state it changes, but its single-file
 drivers are harder to review as diffs and more likely to create merge
-conflicts. Embedded KUnit explains much of their apparent size, but it also
-interleaves test and runtime code in unusually large translation units.
+conflicts. Embedded KUnit explains much of their apparent size, but not all of
+it: on 2026-12-20 the production code alone is 17,402 MPP and 16,465 RGA lines,
+which puts MPP within 5% of the forward port's RK3588 core
+([size accounting](./rewrite-drivers.md#size-accounting-at-the-2026-12-20-tip)).
+KUnit also interleaves test and runtime code in unusually large translation
+units.
 
 ### 7.1 Ownership-refactor result and remaining boundary
 

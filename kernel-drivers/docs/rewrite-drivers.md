@@ -280,16 +280,17 @@ those requests, choose an RGA2/RGA3-capable core, map buffers against that core'
 DMA device, and emit the command words itself. That format and feature matrix is
 why both the vendor RGA3 driver and the rewrite are bigger than their MPP peers.
 
-That also changes the line-count expectation. The MPP rewrite still looks
-structurally much smaller than the BSP forward-port because it mostly transports
-userspace-built register jobs and keeps the codec recipe policy in MPP userspace.
-The RGA rewrite has already grown substantially as parity moved from
-copy/resize/fill into real `librga` and FFmpeg profiles: every extra RGA feature
-adds validation, format/layout math, command emission, lifetime handling, and
-tests. Its raw checked-in source is now slightly larger than the vendor RGA3
-directory, but that comparison is dominated by the rewrite's embedded KUnit
-suite. The non-KUnit rewrite driver remains about 43% smaller; the exact
-accounting is below.
+That shaped the original line-count expectation: MPP would stay much smaller
+than the forward port because it only transports userspace-built register jobs,
+and RGA would grow with every feature because each one adds validation,
+format/layout math, command emission and lifetime handling. The second half
+held. The first did not. On 2026-12-20 the MPP rewrite's production code is
+within 5% of the forward port's RK3588 core, and the RGA rewrite's is 22–27%
+smaller than `rga3/`. The
+[2026-12-20 accounting](#size-accounting-at-the-2026-12-20-tip) below has the
+figures and the reasons; the
+[July snapshot](#historical-pre-refactor-rga-size-accounting) after it records
+the earlier state, when the non-KUnit drivers were 37–49% smaller.
 
 The RGA rewrite is not a fundamentally different hardware model from the vendor
 RGA3 driver: the ABI and silicon force the same broad stages (copy request,
@@ -300,10 +301,97 @@ legacy SoC compatibility, KERNEL_VERSION gates, and page-table walking. The
 rewrite keeps the `/dev/rga` ABI but uses session-owned ids, refcounted imports
 and whole jobs, execution-owned per-core mappings, immutable task plans, public
 dma-buf/DMA APIs, and explicit `-EOPNOTSUPP` boundaries for profiles it does not
-yet emit. If it ends up near
-the vendor size, the win is still clearer ownership, less BSP baggage, and an
-auditable public-API driver. If it drifts into copied vendor tables and quirks,
-that advantage shrinks.
+yet emit. It has ended up near the vendor size, so the case for it now rests
+on ownership and auditability, not on being smaller. The
+[2026-12-20 critique](../../findings/2026-12-20-rewrite-driver-critique-recovery-ownership-rule-duplication.md)
+examines how far the code delivers those two properties.
+
+### Size accounting at the 2026-12-20 tip
+
+Measured at `rk3588-rewrite-6.18@ab169b790c70` from Git objects. "Production"
+is each driver's C file outside its main embedded KUnit block; the few
+test-only hooks elsewhere in the file are not subtracted. The forward-port
+figures count `*.c` and `*.h`: for MPP the RK3588 core plus AV1
+(`mpp_common`, `mpp_service`, `mpp_iommu`, `mpp_rkvenc2`, `mpp_rkvdec2`,
+`mpp_rkvdec2_link`, `mpp_av1dec` and `mpp_debug.h`), and for RGA all of
+`rga3/`. This is source accounting, not an object-size or complexity
+measurement.
+
+| Driver | Rewrite production | Rewrite KUnit | Forward-port copy on the rewrite branch | Maintained forward port `rk3588-video-6.18@a19115942524` |
+|--------|-------------------:|--------------:|----------------------------------------:|-----------------------------------------------------------:|
+| MPP | 17,402 | 9,193 | 16,630 | 17,633 |
+| RGA | 16,465 | 12,520 | 21,090 | 22,431 |
+
+The MPP rewrite is 4.6% larger than the older forward-port copy and 1.3%
+smaller than the maintained one. The RGA rewrite is 21.9% and 26.6% smaller.
+
+Production lines over the branch history, by author date:
+
+| Date | Commits so far | MPP | RGA | What had just happened |
+|------|---------------:|----:|----:|------------------------|
+| 2026-07-01 | 1 | 3,197 | 6,721 | First commit |
+| 2026-07-05 | 217 | 6,343 | 10,215 | Feature build-out |
+| 2026-07-19 | 224 | 8,515 | 11,256 | Conformance-driven fixes |
+| 2026-07-26 | 250 | 10,717 | 13,473 | Recovery hardening, 5.10 reconciliation |
+| 2026-08-07 | 317 | 12,546 | 14,736 | AV1 backend merged, adversarial-review fixes |
+| 2026-08-11 | 357 | 16,910 | 15,851 | Ownership refactor, Phases 1–5 |
+| 2026-11-24 | 389 | 17,402 | 16,057 | Rebase, driver-review and fixture commits |
+| 2026-12-20 | 398 | 17,402 | 16,465 | December request-gate and RGA2 fixes |
+
+Neither driver's production code shrank between any two rows. MPP was about three-quarters of the forward port's size until the
+ownership refactor added 4,364 production lines in four days without adding a
+feature.
+
+Where the lines are, split by function name with the first matching keyword
+winning. Treat the shares as approximate:
+
+| MPP responsibility | Lines | Share |
+|--------------------|------:|------:|
+| Ownership and recovery (activation, claim, quarantine, closure, reset, fault, timeout) | 4,069 | 23% |
+| Declarations outside functions (structs, enums, forward declarations) | 2,932 | 17% |
+| Message parsing, translation and imports | 1,963 | 11% |
+| CCU, link table and cluster | 1,946 | 11% |
+| Power, clocks, probe, IRQ plumbing | 1,745 | 10% |
+| Scheduling and job plumbing | 1,189 | 7% |
+| AV1 backend | 862 | 5% |
+| RKVENC2, DCHS and slice FIFO | 843 | 5% |
+| RKVDEC2 backend | 620 | 4% |
+| Debug and counters | 563 | 3% |
+| Other | 670 | 4% |
+
+| RGA responsibility | Lines | Share |
+|--------------------|------:|------:|
+| Validators and gates | 2,870 | 17% |
+| Declarations outside functions | 2,635 | 16% |
+| Buffers, IOMMU and RGA2 MMU | 2,392 | 15% |
+| Emitters and plan | 1,941 | 12% |
+| Ownership and recovery | 1,399 | 8% |
+| Power, clocks, probe, IRQ plumbing | 1,189 | 7% |
+| Layout and format math | 1,098 | 7% |
+| ioctl, session and request | 979 | 6% |
+| Scheduling and job plumbing | 552 | 3% |
+| Fences | 369 | 2% |
+| Debug and counters | 210 | 1% |
+| Other | 831 | 5% |
+
+Three things explain the result:
+
+1. **The ABI is the fixed cost.** Keeping `/dev/mpp_service` and `/dev/rga`
+   means doing the forward port's job. Most of the RGA rewrite is validation,
+   layout, mapping and emission that the request format demands whatever the
+   internal design.
+2. **The backend saving was spent on ownership.** The three MPP codec backends
+   take about 2,300 lines in the rewrite, against 10,508 for
+   `mpp_rkvenc2.c`, `mpp_rkvdec2.c`, `mpp_rkvdec2_link.c` and `mpp_av1dec.c` in
+   the maintained forward port (the link file overlaps the CCU row above).
+   Per-attempt ownership and recovery, together with the file's declarations,
+   take about 7,000.
+3. **Nothing was removed.** Each defect added a guard, a state or a counter.
+   The critique found fields that are written and never read and RGA rules that
+   are encoded several times.
+
+The [consolidation plan](./rewrite-consolidation-plan.md) owns the response and
+tracks production lines as one of its measures.
 
 ### Historical pre-refactor RGA size accounting
 
@@ -312,9 +400,10 @@ to explain why raw line count did not motivate it. It uses the common 6.18 forwa
 `12a7da02bea83` and rewrite tip `835b19f81d2b` from
 [source-tree pins](../../docs/source-trees.md) §8. It counts tracked `*.c`,
 `*.h`, `Kconfig`, and `Makefile` lines from Git objects, so ignored build
-products in either worktree cannot inflate it. The current Phase 4/5 source is
-larger and is accounted separately in the
-[architecture comparison](./driver-architecture-comparison.md#7-source-structure-and-test-architecture).
+products in either worktree cannot inflate it. The Phase 4/5 source is larger
+and is accounted in the
+[architecture comparison](./driver-architecture-comparison.md#7-source-structure-and-test-architecture);
+the 2026-12-20 tip is accounted in the section above.
 
 | Content | Forward-port `rga3/` | Rewrite `rga-rewrite/` |
 |---------|---------------------:|-----------------------:|

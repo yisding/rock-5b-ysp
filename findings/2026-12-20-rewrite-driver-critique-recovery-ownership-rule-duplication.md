@@ -166,10 +166,16 @@ where this coupling lives.
 
 **Lower maintenance cost through smaller, clearer code.**
 
-| | Rewrite production lines | Vendor code, RK3588-relevant | Mainline driver for the same block |
-|---|---|---|---|
-| MPP | 17,402 | 16,630 | 10,936 (`rkvdec`, different ABI) |
-| RGA | 16,465 | 21,090 | 3,147 (`rga`, different ABI, narrower features) |
+| | Rewrite production lines | Forward-port copy on the rewrite branch, RK3588-relevant | Maintained forward port `rk3588-video-6.18@a19115942524` | Mainline driver for the same block |
+|---|---|---|---|---|
+| MPP | 17,402 | 16,630 | 17,633 | 10,936 (`rkvdec`, different ABI) |
+| RGA | 16,465 | 21,090 | 22,431 | 3,147 (`rga`, different ABI, narrower features) |
+
+MPP production code was 12,546 lines on 2026-08-07 and 16,910 on 2026-08-11:
+the ownership refactor added 4,364 lines in four days without adding a
+feature. The
+[size accounting](../kernel-drivers/docs/rewrite-drivers.md#size-accounting-at-the-2026-12-20-tip)
+has the full history and a split of where the lines are.
 
 The rewrite also carries 21,713 lines of embedded KUnit and a 6,509-line
 regular-expression source auditor whose baseline of about 2,300 rows is
