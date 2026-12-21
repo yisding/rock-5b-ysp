@@ -353,6 +353,16 @@ not driver faults:
 - **`rkmppenc`** did not run: the `rkmppenc` application is not installed on
   the board.
 
+**Rerun with the fixed harness.** Run `20261220-173717`
+(`--only ioctl-fuzz-kasan,iommu-stress`) passed both stages.
+`ioctl-fuzz-kasan` passed fail-nth rounds 1-4 with no setup error (round 3:
+436 injected, 95 pending; round 4: 224 injected, 309 pending).
+`iommu-stress` ran phase A3 through `rk_rga_rewrite/route_b/force_remap`:
+route B mapped 1040 times with 1040 successes and no active mapping left.
+The scatter fuzzer was bit-exact in every phase (A 320/320, A3 320/320,
+concurrent C 576/576), with no IOMMU or DMA fault, RGA timeout or RGA2 map
+failure, and no kernel report.
+
 ## Evidence and reproduction
 
 - **Crash 1:** run `20261217-142408`, `iommu-stress` stage. The Oops text is
@@ -387,7 +397,7 @@ not driver faults:
 ## Next gate
 
 `P7e7d-Cad24` is the `rewrite-debug` build of `ab169b790c70` (50 min with
-ccache; image deb sha256 `babe6689…ed1ff2259d0`). On it, rerun
-`ioctl-fuzz-kasan` and `iommu-stress` with the fixed harness; `iommu-stress`
-must report route-B `attempt` and `ok` deltas from phase A3 with no failures
-and no active mapping left.
+ccache; image deb sha256 `babe6689…ed1ff2259d0`). On it, the
+standard set and the `ioctl-fuzz-kasan`, `iommu-stress` and `recovery-stress`
+stages all pass. What remains open is `rkmppenc`, which needs the
+`rkmppenc` application built for the board.
