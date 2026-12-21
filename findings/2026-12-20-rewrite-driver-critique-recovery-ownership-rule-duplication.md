@@ -244,18 +244,18 @@ On this board both device nodes are `root:video 0660` with an ACL.
 | M2 | `rk_mpp_hw_remove()` | One quarantine blocks every MPP unbind | Rechecked | 2 |
 | M3 | probe unwind, remove, shutdown | Retry-forever loops (five) | Two rechecked | 2 |
 | M4 | `rk_mpp_job_queue_current_locked()` | No bound on retained jobs per session | Rechecked | 2 |
-| M5 | `rk_mpp_av1_afbc_required_span()` | `WARN_ONCE` reachable from the validation ioctl | Rechecked | 2 |
+| M5 | `rk_mpp_av1_afbc_required_span()` | `WARN_ONCE` reachable from the validation ioctl | Fixed in `1197604321b6` / `dd79c1db9003`: a one-time info message | 2 |
 | M6 | `rk_mpp_activation_ref_put()` | Activation dereferenced after its reference is dropped; hard CCU only | Ordering rechecked; race HYPOTHESIS | 2 or 4 |
 | M7 | `rk_mpp_import_iova_at_offset()` | Translation bounds the base, not the extent | Rechecked; effect HYPOTHESIS | 1 |
 | M8 | activation, reset domain, `rk_mpp_hw` | Write-only fields and unobservable states | Fields rechecked; states reported | 4 |
-| M9 | `rk_mpp_job_complete()` | The DONE debug event is recorded after the selected core is released, so it names no core | Reported | 2 |
+| M9 | `rk_mpp_job_complete()` | The DONE debug event is recorded after the selected core is released, so it names no core | Fixed in `1197604321b6` / `dd79c1db9003`: recorded while the core is held | 2 |
 | M10 | `rk_mpp_cluster_rebuild_locked()` | Coordinator and reset domain are cleared and refilled under `hw_lock` while readers hold other locks; hard CCU only | Reported | 4 |
 | M11 | `rk_mpp_rkvenc2_thread()` | Interrupt status drained after recovery may have gated the clocks | Reported | 2 |
 | M12 | `rk_mpp_execute_jobs()` | Commands executed during batch collection run again when the syscall restarts | Reported; impact HYPOTHESIS | 2 |
 | M13 | `rk_mpp_trans_fd_to_iova()` | Late errors leave the new mappings on the session | Reported | 2 |
 | M14 | `rk_mpp_cluster_start_ccu_job()`, `rk_mpp_rkvdec2_restart_ccu_job()` | Stale core-work mask against the power lease; a failed trylock aborts every dependent; hard CCU only | Reported; HYPOTHESIS | 4 |
-| R1 | `rk_rga2_check_scale_axis()` | Bilinear downscale of 16x or more accepted, then refused at emit | Rechecked | 3 |
-| R2 | `rk_rga2_dither_flags_allowed()` | RGB565 dither exemption covers one path of five | Rechecked | 3 |
+| R1 | `rk_rga2_check_scale_axis()` | Bilinear downscale of 16x or more accepted, then refused at emit | Fixed in `1197604321b6` / `dd79c1db9003`: the gate applies the emitter's limit | 3 |
+| R2 | `rk_rga2_dither_flags_allowed()` | RGB565 dither exemption covers one path of five | Fixed in `1197604321b6` / `dd79c1db9003` on the kernel side; librga's use of the bit on those paths is still unverified | 3 |
 | R3 | `rk_rga2_validate_image()` | 10-bit source crop alignment disagrees with the emitter | Partly rechecked | 3 |
 | R4 | `rk_rga2_rop_bitblt_allowed()` | In-place ROP with rotate checks the wrong rectangle | Reported | 3 |
 | R5 | `rk_rga2_decode_transform()` | Rotate decode differs between RGA2 and RGA3 | Reported | 3 |
