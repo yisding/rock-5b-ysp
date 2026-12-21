@@ -282,7 +282,13 @@ never checked. Forward-port `0071` refuses them the same way. RGA2 can fetch
 such a base, so a job RGA3 cannot fetch should be scheduled there instead of
 refused.
 
-The RGB565 single copies have not yet been repeated on this kernel.
+**RGB565 on the board.** On `P974c-Cad24` the same 18 RGB565 single copies
+that all returned `EOPNOTSUPP` before now behave as the 2-byte rule requires.
+Offsets 0, 2, 4, 6, 8 and 16 on either side, and the pair 2/62, complete
+bit-exact. Offsets 1 and 3 on either side, and the pairs 1/61 and 1/63, are
+refused with `EINVAL`. No run returned `EFAULT`, and no kernel line or taint
+change followed. These are RGB565-to-RGB565 copies; an RGBA-to-RGB565
+conversion, where dithering changes pixels, was not probed.
 
 **RGA2 routing.** `ab169b790c70` (6.18) / `16a0f2e384a8` (mainline) drops
 RGA3 from a bitblt task's eligible engines when one of its USERPTR planes has
@@ -334,7 +340,5 @@ RGA3), a DMA-BUF, and an RGA3 pin; KVM KUnit passes 111 + 157 on both lines.
 
 Boot a build of `ab169b790c70` and rerun the conformance set:
 `parallel_enc_h264` and `parallel_roundtrip_h264` must run with no
-`misaligned_base_reject_count` increase and no `RGA_BLIT fail`. Repeat the RGB565 single
-copies on `P974c-Cad24`; they must complete instead of returning
-`EOPNOTSUPP`. Then rerun the `ioctl-fuzz-kasan`, `iommu-stress` and
-`recovery-stress` stages.
+`misaligned_base_reject_count` increase and no `RGA_BLIT fail`. Then rerun
+the `ioctl-fuzz-kasan`, `iommu-stress` and `recovery-stress` stages.
