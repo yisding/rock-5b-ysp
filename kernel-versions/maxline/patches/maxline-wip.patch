@@ -1954,7 +1954,7 @@ index d57620c66f16d..923345777a2fd 100644
  #define to_rockchip_crtc_state(s) \
  		container_of(s, struct rockchip_crtc_state, base)
 diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
-index b1b5cc8f139a8..ddf5c1c99361d 100644
+index 1e61e293fcd6b..4816c4a4c58d5 100644
 --- a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
 +++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
 @@ -104,6 +104,9 @@ enum vop2_afbc_format {
@@ -1967,7 +1967,7 @@ index b1b5cc8f139a8..ddf5c1c99361d 100644
  /*
   * bus-format types.
   */
-@@ -1089,6 +1092,17 @@ static void vop2_crtc_atomic_disable(struct drm_crtc *crtc,
+@@ -1098,6 +1101,17 @@ static void vop2_crtc_atomic_disable(struct drm_crtc *crtc,
  
  	clk_disable_unprepare(vp->dclk);
  
@@ -1985,7 +1985,7 @@ index b1b5cc8f139a8..ddf5c1c99361d 100644
  	vp->enabled = false;
  
  	vop2->enable_count--;
-@@ -1874,6 +1888,13 @@ static void vop2_crtc_atomic_enable(struct drm_crtc *crtc,
+@@ -1885,6 +1899,13 @@ static void vop2_crtc_atomic_enable(struct drm_crtc *crtc,
  
  	vop2->enable_count++;
  
@@ -2000,7 +2000,7 @@ index b1b5cc8f139a8..ddf5c1c99361d 100644
  
  	vop2_crtc_enable_irq(vp, VP_INT_POST_BUF_EMPTY);
 diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.h b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.h
-index 1c2d7d97a6c27..cc06904b4053c 100644
+index a1668d234b846..75b90c869d603 100644
 --- a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.h
 +++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.h
 @@ -333,6 +333,7 @@ struct vop2 {

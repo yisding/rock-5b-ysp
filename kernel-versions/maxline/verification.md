@@ -13,9 +13,10 @@
 > Board/build host: Radxa ROCK 5B, native arm64
 > Host OS: Armbian 26.5.1 / Ubuntu 26.04 (`resolute`)
 > Running recovery kernel: `6.18.68-ysp-rockchip64`
-> Result: both profiles replayed onto `v7.4`. The full-tree native arm64
-> `Image modules dtbs` build passes for both with no compiler warning, and
-> the code the pinned configuration skips compiles under an extended
+> Result: both profiles replayed onto `v7.4`, then extended on 2026-12-21
+> with the fifteen further public series that apply. The full-tree native
+> arm64 `Image modules dtbs` build passes for both with no compiler warning,
+> and the code the pinned configuration skips compiles under an extended
 > configuration. Both profiles produced unsigned source packages. Nothing
 > has been uploaded, installed, or booted.
 
@@ -47,8 +48,10 @@ the refreshed source profiles; no refreshed binary package is claimed here.
 | Layer | Identity | Size relative to parent |
 | --- | --- | --- |
 | Linus base | `v7.4`, `87b69755cfd30f028f8f8822a7f1ea88036f7d88` | pinned 2026-12-20; Makefile version `7.4.0` |
-| Public | `maxline-public-20261220`, `38e1e020273ee29cce5dd82eefe4def97defec88` | 189 commits; 165 files, 31,575 insertions, 4,071 deletions above `v7.4` |
-| WIP | `maxline-wip-20261220`, `8652a544539ae8fc8f8f58e1da752010c4de1758` | 24-commit tail; 20 files, 2,110 insertions, 142 deletions above the public head |
+| Public | `maxline-public-20261221`, `1c980dcbc1dd600104bc719ab59c216bc8ee0c4b` | 289 commits; 235 files, 38,342 insertions, 4,573 deletions above `v7.4` |
+| WIP | `maxline-wip-20261221`, `34c9dba83d4ddd751b03871295c09e6b3ea32a90` | 24-commit tail; 20 files, 2,110 insertions, 142 deletions above the public head |
+| Superseded 2026-12-20 public | `maxline-public-20261220`, `38e1e020273ee29cce5dd82eefe4def97defec88` | 189 commits above `v7.4`; the first 189 commits of the current head; never uploaded |
+| Superseded 2026-12-20 WIP | `maxline-wip-20261220`, `8652a544539ae8fc8f8f58e1da752010c4de1758` | the same 24-commit tail on that head |
 | linux-next donor | `next-20261218`, `1c7085b7b1c1` | source of the `linux-next` ledger rows; not a build base |
 | FRL donor | Collabora `rockchip-v7.4`, `35a86880f1cc1503a297c0b950d258cb069e9fa4` | source of the WIP tail; 249 commits above `v7.4`, of which 23 are taken |
 | Superseded public | `maxline-public-20260913`, `1e66ae0b4633f6a3de00b7bd705b10c45f44ff8a` | 248 commits on `v7.3-rc2@df2908090cda` |
@@ -58,15 +61,16 @@ the refreshed source profiles; no refreshed binary package is claimed here.
 | Public-next | `rk3588-maxline-public-next`, `0cae4ac6682384151b7c94c5db7f614775e0eee6` | historical; 264 commits above linux-next |
 | WIP-next | `rk3588-maxline-wip-next`, `15a5179dc3b2318e6c56d300e2f4c74ef0a3fb7b` | historical; 19 commits above public-next |
 
-The public tree covers 49 current public series dispositions: 22 `upstream`,
-14 `applied`, 7 `reconciled`, 5 `linux-next`, and 1 `superseded`. `applied`
+The public ledger has 65 rows: 22 `upstream`, 22 `applied`, 11 `reconciled`,
+9 `linux-next`, and 1 `superseded`. `applied`
 means the posted implementation was retained, `upstream` means the relevant
 current implementation was already in the base, `reconciled` means the
-feature was ported or combined with overlapping work, `linux-next` means the
+feature was ported, combined with overlapping work, or applied after a
+context-only fix, `linux-next` means the
 maintainer-applied commits from `next-20261218` were cherry-picked instead of
 a mailbox, and `superseded` means another carried series now provides the
-same change. `linux-next` rows record the as-applied `Link:` message id and
-have no mailbox hash. The WIP ledger records 29 Collabora donor commits: 23
+same change. `linux-next` rows record the series' first message id and have
+no mailbox hash. The WIP ledger records 29 Collabora donor commits: 23
 taken, 2 superseded by public rows, and 4 that reached Linus. Only selected
 non-debug feature work is retained; CI, debug, hack, and unrelated board work
 from the Collabora integration branch is excluded.
@@ -75,9 +79,13 @@ The exported deltas are pinned as follows:
 
 | File | SHA-256 |
 | --- | --- |
-| `patches/maxline-public.patch` | `c0891e1b28fe4ada31ecaa35c295050cc661964bd3d9d452004c754f7c3812cb` |
-| `patches/maxline-wip.patch` | `433a21d54dcefe80c22f9c798e4b3e6361bc2f1f016daf03907a0571371bf2e4` |
-| `config/arm64-rockchip64.config` | `a571b504f7bdf7aa3db37c7097390a9a2781561852af4587d0476b5ed9cf2450` |
+| `patches/maxline-public.patch` | `a29ff977fff71bb0c8e229acf9f43c6f2e333158be5e673446afae54e5f02607` |
+| `patches/maxline-wip.patch` | `e90682947be16bdede95c29cdf05883a090fa548f7f084810289d65c9098d9ad` |
+| `config/arm64-rockchip64.config` | `3bbf174222209cd72214c61bd2e4aa6129906c0256f52d5f4e61bfb5d80935da` |
+
+The configuration differs from the one pinned through 2026-12-20
+(`a571b504f7bd…`) by two added lines, `CONFIG_VIDEO_ROCKCHIP_IEP2=m` and
+`CONFIG_VIDEO_ROCKCHIP_JPEGD=m`.
 
 `lore.kernel.org` now serves an anti-bot challenge to non-browser clients, so
 the reconstructed `https://lore.kernel.org/all/<first_message_id>/raw` URL no
@@ -323,6 +331,75 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin make \
 
 ## 2026-12-21 compile results on `v7.4`
 
+### Current pin: 289 public commits, 24 WIP commits
+
+Both profiles of the current pin pass `make -k -j8 Image modules dtbs` with
+the pinned configuration after `olddefconfig`:
+
+| Measure | `public` @ `1c980dcbc1dd` | `wip` @ `34c9dba83d4d` |
+| --- | ---: | ---: |
+| Exit status | 0 | 0 |
+| Compiler errors / warnings | 0 / 0 | 0 / 0 |
+| Kernel release of the bare tree | `7.4.0+` | `7.4.0+` |
+| `arch/arm64/boot/Image` bytes | 39,848,448 | 39,848,448 |
+| `vmlinux` bytes (unstripped) | 472,191,448 | 472,297,816 |
+| Modules (`modules.order`) | 3,482 | 3,482 |
+| Rockchip DTBs | 250 | 250 |
+| `rk3588-rock-5b.dtb` bytes | 202,813 | 202,813 |
+
+Against the 2026-12-20 pin below, `Image` grows by 4,096 bytes, the ROCK 5B
+DTB by 1,943 bytes, and there are two more modules: `rockchip-iep2.ko`
+(823,040 bytes unstripped) and `rockchip-jpegd.ko` (919,008).
+`rockchip-vdec.ko` is 6,046,360 bytes and `rockchip_canfd.ko` 2,945,952.
+
+How to read this build:
+
+- **It is incremental, twice over.** The object tree is the one from the
+  2026-12-20 full-tree build. The fifteen added series were first built on a
+  trial branch whose tree is byte-identical to the pinned public head
+  (`447bfd50a01c`); the pinned head was then built again from the pinned
+  configuration, which recompiled 792 objects and relinked everything. `wip`
+  was built by checking out its head in the same worktree, recompiling the
+  264 objects its delta reaches. Neither is a cold build.
+- **No log has a compiler warning**, in the trial runs or the pinned runs.
+  The only errors in the whole sequence are three from a DW-DP HDR attempt
+  that is not in the pin; the
+  [trial finding](../../findings/2026-12-21-maxline-uncarried-series-trial.md)
+  explains it.
+- **The pinned configuration does not build `exynos_dp.c`**, where one of the
+  hand-resolved hunks lives. It and the Analogix bridge directory were
+  compiled separately with `ARCH_EXYNOS`, `DRM_EXYNOS`, and `DRM_EXYNOS_DP`
+  enabled, and build clean.
+- The FRL entry points are linked into the `wip` `vmlinux`.
+
+Applying `patches/maxline-public.patch` to `git archive` of `87b69755cfd3`
+gives tree `447bfd50a01c3265261b8d67b156d51b103952bd`, and adding
+`patches/maxline-wip.patch` gives
+`8984251bba2d0bfcb9ca47f5ab7bd731cdb50dca`: the tree ids of the two pinned
+heads.
+
+`MAXLINE_SOURCE_PACKAGE=1 kernel-versions/maxline/build-kernel.sh` built
+both unsigned source packages from the checked-in deltas and configuration:
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `…-public_7.4.0+git20261221+rk3588maxlinepublic.orig.tar.gz` | 278,560,453 | `a5d80011bbfa49b2d289ac6e9d3b104320961c0de578bd08ee8a285fc019aaf2` |
+| `…-public_…-0ubuntu1.dsc` | 1,762 | `d79ab1b29635c9f026038eacdd78db4e8d38b011eaa557f83a78f8e3d23f9a3f` |
+| `…-public_…-0ubuntu1_source.changes` | | `10584097d34e8f01d275dca94d1efc1c03fe8375f09ff7796850ce34b8a36034` |
+| `…-wip_7.4.0+git20261221+rk3588maxlinewip.orig.tar.gz` | 277,838,849 | `5adb0686b987d7b9c906d11e016be78547616f918e11b92116d53c02ba1b5927` |
+| `…-wip_…-0ubuntu1.dsc` | 1,702 | `f445fef99bd91707f8af7fdbc6d75f18f3cce2c481e0378704663f95e1a1af43` |
+| `…-wip_…-0ubuntu1_source.changes` | | `115cbd4f14c2fd06ab57c31826a7509e30c6c571f85bbb4741ad5d22004a72ce` |
+
+They are unsigned, target `resolute`, and **were not uploaded**. No binary
+package has been built from this pin.
+
+**The subsections below were recorded on the 2026-12-20 pin**, public
+`38e1e020273e` and WIP `8652a544539a`. Those 189 commits are the first 189 of
+the current public head, so the focused gates, the two defects they caught,
+and the extended-configuration compile still describe code the current pin
+carries. Their sizes, tree ids, and package hashes belong to the superseded
+heads.
+
 ### Focused gates
 
 | Gate | Tree | Exit | Warnings |
@@ -403,8 +480,8 @@ the merge machinery:
 
 ### Full-tree gate
 
-Both profiles pass `make -k -j8 Image modules dtbs` with the pinned
-configuration, finished 2026-12-21:
+Both profiles of the 2026-12-20 pin pass `make -k -j8 Image modules dtbs`
+with the configuration pinned then, finished 2026-12-21:
 
 | Measure | `public` @ `38e1e020273e` | `wip` @ `8652a544539a` |
 | --- | ---: | ---: |
@@ -464,9 +541,11 @@ These are unstripped `.ko` files with BTF; packaged modules are smaller.
 VOP2, the dwc3 Rockchip glue, the USBDP PHY, and the DWC PCIe host are
 built in (`=y`), so they have no module to measure.
 
-### Source packages and patch reproduction
+### Source packages and patch reproduction, 2026-12-20 pin
 
-Applying `patches/maxline-public.patch` to `git archive` of
+These packages were superseded before any upload and are no longer on disk.
+
+Applying the then-current `patches/maxline-public.patch` to `git archive` of
 `87b69755cfd3` gives tree `9b0e0662f6bdba0e2298cca60a7b62fa9e95c275`, and
 adding `patches/maxline-wip.patch` gives
 `94690b0295a6a7b7d50f99ba9cb3c12d9a5a170e`. Those are the tree ids of the two
@@ -480,7 +559,7 @@ both unsigned source packages:
 | `…-public_7.4.0+git20261220+rk3588maxlinepublic.orig.tar.gz` | 278,508,769 | `7a414bdaabaa528ec543ab9abcb597bcc4c4672e936c988983c1bb822028d06f` |
 | `…-public_…-0ubuntu1.dsc` | 1,762 | `25713f2ddcada9922d7a01e6e593607c951e13a05d4b0c02afdb1dc716b81b66` |
 | `…-wip_7.4.0+git20261220+rk3588maxlinewip.orig.tar.gz` | 277,800,631 | `8dea8390bb16425f99c37aa7954e2dc860a10d8547206495724da29c52285eb8` |
-| `…-wip_…-0ubuntu1.dsc` | 1,762 | `5b18eb53713f90257fa57a66ec79b6757c0d2b0ce8cf003fe9fa21a7be94f6e6` |
+| `…-wip_…-0ubuntu1.dsc` | not recorded | `5b18eb53713f90257fa57a66ec79b6757c0d2b0ce8cf003fe9fa21a7be94f6e6` |
 
 The two orig tarballs list the same 103,793 entries and differ in exactly the
 20 files the WIP delta changes; the WIP tree is 58,777 bytes larger
@@ -699,10 +778,10 @@ future revision of the RK3588 crypto series.
 
 ## Explicit boundary and next action
 
-On `v7.4`, both profiles pass the full-tree `Image modules dtbs` build with
-no warning, and the carried code the pinned configuration skips compiles
-under an extended configuration. The `wip` result is incremental over the
-`public` object tree, not an independent cold build. Both profiles build
+On `v7.4`, both profiles of the current pin pass the full-tree
+`Image modules dtbs` build with no warning, and the carried code the pinned
+configuration skips compiles under an extended configuration. Both results
+are incremental over an existing object tree, not cold builds. Both profiles build
 unsigned source packages, and **none was uploaded**:
 `ppa:yi-ding/ubuntu-rock-5b-experimental` still serves the 2026-09-13
 `v7.3-rc2` packages. No binary package has been built from this pin, locally
@@ -721,14 +800,25 @@ node is still `status = "fail"` as upstream leaves it; that path needs a
 bootloader fixup before it can even probe. Linux 7.4 removed the C binder
 driver, so these kernels have no Android binder.
 
+The 2026-12-21 additions change the boot path, not only optional drivers.
+The PHP SMMU is now enabled in front of SATA, both GMACs, and the host-only
+USB 3.0 controller, and the PCIe SMMU, which the NVMe and Ethernet path
+goes through, gains clock and reset handling. USB hub pairing, the USB2 PHY
+clock handling, SPI, and the GPIO bank driver also change. A first boot
+should watch for IOMMU faults on NVMe, Ethernet, and USB before anything
+else.
+
 Install public first while retaining the 6.18 packages and recovery access.
 Keep the existing `snd_soc_hdmi_codec` blacklist for the survival boot, then
 test the public platform/display/DP/media gates in the order documented in the
 [`README`](README.md#install-and-test-order). Test public VP9 after the platform gates. Install `wip` only after
 public is recoverable and understood; test FRL last.
 
-No-code status TODOs remain outside the possible build: HDMI 8K/ARC/HDCP, DMC
-frequency scaling, VICAP DVP/scaler, IEP2, unpublished
+Six public series are known and not carried because each needs a port:
+HDMI 8K, HDMI VRR, DW-DP HDR, SMMUv3 runtime PM, Hantro fault recovery, and
+the generic USB-C DP hotplug bridge. No-code status TODOs remain outside the
+possible build: HDMI ARC/HDCP, DMC frequency scaling, VICAP DVP/scaler,
+unpublished
 codec formats, and missing board/sensor descriptions. FRL compilation alone
 does not satisfy the separate 8K TODO, and the upstream-oriented kernel does
 not provide Rockchip BSP userspace ABIs.

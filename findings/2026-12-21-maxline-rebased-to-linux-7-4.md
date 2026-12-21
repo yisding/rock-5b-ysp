@@ -232,7 +232,10 @@ request:
   VICAP Y8/Y10 v2. Each is a candidate for the next refresh; none was
   evaluated for conflicts here. A
   [follow-up trial](2026-12-21-maxline-uncarried-series-trial.md) applied
-  all of them: fifteen apply and build, six need a port.
+  all of them: fifteen apply and build, six need a port. The fifteen were
+  then pinned as `maxline-public-20261221`, so the heads, counts, and hashes
+  in this finding describe the 2026-12-20 pin, which was superseded before
+  any upload.
 
 ## Working in the shared shallow kernel repository
 

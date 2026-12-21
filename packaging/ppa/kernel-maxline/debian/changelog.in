@@ -15,6 +15,15 @@ linux-rockchip64-ysp-maxline-@PROFILE@ (@VERSION@) resolute; urgency=medium
   * Added the HDMI connector API cleanup, the Rockchip dwc3 glue, USBDP
     part 3, the VOP2 AXI-reset IOMMU-ordering fix, and the HDMI audio/PHY
     serialization fix.
+  * Added fifteen more public series that apply on this base: IEP2, the
+    VDPU720 JPEG decoder, VOP2 clocking and window fixes, the CAN TX stall
+    fix, USB port pairing, the PHP IOMMU and PCIe IOMMU clock, the USB2
+    SError fix, SPI atomic transfers, the GPIO hibernation fix, GPIO-based
+    HPD for the eDP controller, HDMI-RX bridge preparations, and from
+    linux-next the RTL8125 MAC-address device trees, DFI clocks, and VICAP
+    Y8/Y10 formats. The PHP IOMMU series enables an SMMU in front of the
+    SATA, GMAC and USB host2 controllers.
+  * Enabled VIDEO_ROCKCHIP_IEP2 and VIDEO_ROCKCHIP_JPEGD as modules.
   * wip only: rebuilt the HDMI 2.1 FRL tail from Collabora's rockchip-v7.4
     branch.
   * Package a unique kernel release, DTB tree, and headers for Armbian,

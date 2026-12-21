@@ -21,12 +21,12 @@ USAGE
 profile="${1:-}"
 case "$profile" in
 	public)
-		upstream_version="7.4.0+git20261220+rk3588maxlinepublic"
-		integration_commit="38e1e020273ee29cce5dd82eefe4def97defec88"
+		upstream_version="7.4.0+git20261221+rk3588maxlinepublic"
+		integration_commit="1c980dcbc1dd600104bc719ab59c216bc8ee0c4b"
 		;;
 	wip)
-		upstream_version="7.4.0+git20261220+rk3588maxlinewip"
-		integration_commit="8652a544539ae8fc8f8f58e1da752010c4de1758"
+		upstream_version="7.4.0+git20261221+rk3588maxlinewip"
+		integration_commit="34c9dba83d4ddd751b03871295c09e6b3ea32a90"
 		;;
 	*)
 		usage

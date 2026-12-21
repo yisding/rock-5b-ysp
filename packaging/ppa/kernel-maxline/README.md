@@ -44,8 +44,8 @@ Sign and upload with the [publication runbook](../docs/publishing.md). A
 successful upload proves transfer only; the kernel-version project owns the
 compile and hardware boundary, and no maxline profile has been booted.
 
-**Current pin, not uploaded:** the 2026-12-20 refresh onto Linux `v7.4`
-builds `7.4.0+git20261220+rk3588maxline{public,wip}-0ubuntu1` source packages
+**Current pin, not uploaded:** the 2026-12-21 pin on Linux `v7.4`
+builds `7.4.0+git20261221+rk3588maxline{public,wip}-0ubuntu1` source packages
 locally, and both profiles pass a full native arm64 compile, but neither has
 been uploaded. The archive still serves the September packages described
 next, so `apt` installs a `v7.3-rc2` maxline kernel until someone uploads the

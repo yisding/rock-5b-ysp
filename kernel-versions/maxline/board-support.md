@@ -68,12 +68,12 @@ version baselines even before its own patch is applied.
 
 ## What `maxline-public` adds beyond the pinned upstream snapshot
 
-The public ledger contains 49 proposal entries. Twenty-two are already in the
-pinned Linus base and one is superseded; they are recorded only for
-provenance. The actual delta integrates 26 not-yet-Linus series: 14 applied
-directly, 7 reconciled where proposals overlap or need porting, and 5 taken
-as their maintainer-applied commits from `next-20261218`. The combined tree is
-189 commits above `87b69755cfd3`.
+The public ledger contains 65 entries. Twenty-two are already in the pinned
+Linus base and one is superseded; they are recorded only for provenance. The
+actual delta integrates 42 rows of not-yet-Linus work: 22 applied directly,
+11 reconciled where proposals overlap or needed a port or a context fix, and
+9 taken as their maintainer-applied commits from `next-20261218`. The combined
+tree is 289 commits above `87b69755cfd3`.
 
 Because `v7.4` absorbed HDMI 2.0 scrambling, SCDC diagnostics, most of the
 USBDP cleanup, and CAN-FD, several rows of the table below now describe a
@@ -90,10 +90,17 @@ smaller maxline-specific remainder than they did on earlier bases.
 | PCIe and NVMe | System suspend/resume support with PME_Turn_Off, as queued in linux-next, plus neighbouring `dw-rockchip` fixes | The ROCK 5B PCIe/NVMe ports already exist in its device tree, so this is intended to improve real board paths. Suspend, wake, link recovery, and NVMe integrity remain untested. |
 | I2C | SCL debounce and bus-recovery improvements | A robustness improvement for RK3588 I2C buses; compiled but not exercised on the board. |
 | Hardware crypto | An RK3588 crypto driver and SoC node | The driver is built as a module, but the new node remains disabled and maxline adds no ROCK 5B override to enable it. |
+| Deinterlacer and JPEG decode | The IEP2 deinterlacer and the VDPU720 JPEG decoder, as mainline V4L2 memory-to-memory drivers with their RK3588 SoC nodes | Both nodes are enabled in the SoC tree and both drivers are built as modules, so they should probe on the ROCK 5B. Neither has been loaded or run. |
+| Display fixes | VOP2 clocking, sync-polarity, plane-offset and AFBC window fixes; GPIO-based hot-plug for the Analogix eDP controller | The VOP2 fixes sit under both HDMI outputs. The ROCK 5B does not wire the eDP controller, so that series is carried code only. |
+| IOMMUs | The PHP SMMU enabled with its masters attached, and the PCIe SMMU's clock and reset described and kept running | The PHP SMMU now sits in front of SATA, both GMACs, and the host-only USB 3.0 controller on every RK3588 board; on the ROCK 5B that is one USB 3.0 host path, since the board's Ethernet and NVMe are on PCIe. The PCIe SMMU change is on the NVMe and Ethernet path. Neither has been booted. |
+| USB | USB 2.0/3.0 port pairing across different host controllers in the USB core, and a fix for an SError when the USB2 PHY clock is requested while the PHY is suspended | Core USB hub code and the Inno USB2 PHY both change; enumeration and resume are untested. |
+| Ethernet | The on-board RTL8125 described under its PCIe port, with an `ethernet0` alias | Lets the bootloader pass a MAC address through the device tree. This is the one new board-level description. |
+| HDMI input | A media controller device, async-subdevice support, and 5V-detect changes that prepare for an HDMI bridge in front of the receiver | Changes the probe and hot-plug paths of the HDMI-input driver the board already uses; untested. |
+| SPI, GPIO, CAN, DFI, VICAP | Atomic SPI transfers as a last resort, GPIO bank register restore after hibernation, Rockchip CAN-FD TX-stall and restart fixes, DFI monitor clocks, and Y8/Y10 formats for VICAP and the CSI receiver | SPI and GPIO are core board plumbing. CAN-FD and VICAP have no ROCK 5B consumer wired. |
 
 Neither maxline profile changes `rk3588-rock-5b.dts` or
-`rk3588-rock-5b.dtsi`. The shared ROCK 5B/5B+/5T file gains only the USB-C
-DisplayPort wiring described above. Everything else reaches the board by
+`rk3588-rock-5b.dtsi`. The shared ROCK 5B/5B+/5T file gains the USB-C
+DisplayPort wiring described above and the RTL8125 Ethernet description. Everything else reaches the board by
 improving drivers used by existing ROCK 5B nodes. New camera and crypto nodes
 are SoC descriptions left disabled unless a board device tree explicitly
 wires and enables them. CAN-FD is no longer a maxline addition: the driver and

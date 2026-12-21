@@ -19,7 +19,7 @@ maxline adds for the ROCK 5B](board-support.md).
 | Developer focus | Reproduce the pinned proposal integration, review conflict resolutions and profile boundaries, build co-installable packages, and advance them through explicit boot and hardware gates. |
 | Owns | The manifest, public/WIP ledgers, exported integration patches, pinned config, build helper, board comparison, historical design record, and measured verification record in this directory. The Debian packaging overlay remains under [`packaging/ppa/kernel-maxline/`](../../packaging/ppa/kernel-maxline/README.md). |
 | Depends on | Torvalds Linux `v7.4@87b69755cfd3`, the pinned proposal sources, Armbian's boot/package contract, and tested serial or physical recovery access before installation. |
-| Current state | Both stacks moved from `v7.3-rc2` to released Linux `v7.4`. The release absorbed more than 80 of the 248 public commits; the rest were replayed from current sources — seven series at newer public revisions, five as their maintainer-applied linux-next commits, and five new rows — leaving 189 public commits. The WIP tail was rebuilt from Collabora's current FRL stack and is 24 commits. Both profiles pass a full native arm64 compile and build source packages. **The `v7.4` pin has not been uploaded**: the archive still holds the 2026-09-13 `v7.3-rc2` packages. No maxline profile has been installed, booted, or hardware-tested. See [`status.md` track 13](../../status.md#dashboard). |
+| Current state | Both stacks moved from `v7.3-rc2` to released Linux `v7.4`. The release absorbed more than 80 of the 248 public commits; the rest were replayed from current sources — seven series at newer public revisions, five as their maintainer-applied linux-next commits, and five new rows — leaving 189 public commits. A second pass on 2026-12-21 added the fifteen public series from Collabora's status table that apply on that base, for 289. The WIP tail was rebuilt from Collabora's current FRL stack and is 24 commits. Both profiles pass a full native arm64 compile and build source packages. **The `v7.4` pin has not been uploaded**: the archive still holds the 2026-09-13 `v7.3-rc2` packages. No maxline profile has been installed, booted, or hardware-tested. See [`status.md` track 13](../../status.md#dashboard). |
 
 ## Maintained records
 
@@ -44,8 +44,8 @@ maxline adds for the ROCK 5B](board-support.md).
   VDPU381 VP9 moved to `public` when a four-patch public v1 series appeared.
   This remains the maximum-feature build, not a stability claim.
 
-The public integration is 189 commits above the selected Linus base, down from
-248, and the WIP delta is 24 more. Exact input identities, hashes, exported
+The public integration is 289 commits above the selected Linus base, and the
+WIP delta is 24 more. Exact input identities, hashes, exported
 patch hashes, branch heads, config hash, and resulting kernel release names are
 in [`manifest.yaml`](manifest.yaml),
 [`public-series.tsv`](public-series.tsv), and
@@ -58,13 +58,16 @@ five dispositions:
 - `upstream` (22) — in the Linus base; recorded for provenance only. `v7.4`
   retired HDMI 2.0 scrambling v12, USBDP cleanup parts 1 and 2, SCDC debugfs,
   the HDMI audio N/CTS fix, RK3588 CAN-FD, and a Naneng erratum fix.
-- `applied` (14) — the posted mailbox, as posted.
-- `reconciled` (7) — ported or combined with overlapping work.
-- `linux-next` (5) — the maintainer-applied commits from `next-20261218`,
+- `applied` (22) — the posted mailbox, as posted.
+- `reconciled` (11) — ported, combined with overlapping work, or applied
+  after a context-only fix.
+- `linux-next` (9) — the maintainer-applied commits from `next-20261218`,
   cherry-picked with `-x`, instead of a mailbox: PCIe system PM v9 with five
   neighbouring `dw-rockchip` commits, the vc4 HDMI scrambling conversion, the
-  HDMI audio `-EOPNOTSUPP` fix, and the ROCK 5B DP AltMode device tree. These
-  rows carry the as-applied `Link:` message id and `-` for the mailbox hash.
+  HDMI audio `-EOPNOTSUPP` fix, the ROCK 5B DP AltMode device tree, and from
+  the second pass the RTL8125 MAC-address device trees, DFI clocks, VICAP
+  Y8/Y10, and the HDMI-RX media commits. These rows carry the series'
+  first message id and `-` for the mailbox hash.
 - `superseded` (1) — `vop2-clock-reset`; HDMI YUV v6 adds the same reset
   handling.
 
@@ -75,22 +78,47 @@ connector API cleanup v4, the Rockchip dwc3 glue v19, USBDP part 3 v17, the
 VOP2 AXI-reset IOMMU-ordering fix v3, and the HDMI audio/PHY serialization
 fix v9.
 
+A second pass on 2026-12-21 trial-applied the 21 public series in Collabora's
+status table that the refresh had only listed, and pinned the fifteen that
+apply (100 commits, 16 ledger rows):
+
+- Applied as posted: IEP2 v6, VOP2 clocking, sync-polarity and window fixes
+  v4, the CAN TX stall fix v10, USB port pairing v6, PHP IOMMU v1, PCIe IOMMU
+  clock v5, the USB2 SError fix v5, and SPI atomic transfers v4.
+- From linux-next as applied: the RTL8125 MAC-address device trees v6, DFI
+  clocks v3, and VICAP/CSI Y8/Y10 v2.
+- After a context-only fix: the VDPU720 JPEG decoder v8, the GPIO
+  hibernation fix v2, and GPIO-based HPD for the eDP controller v9.
+- HDMI-RX bridge preparations v4 is split over two rows. It is based on
+  linux-next and needs a prerequisite that is not in the series, so that
+  prerequisite and patches 1–6 are linux-next commits (`hdmirx-media-next`)
+  and patches 7–9 come from the mailbox (`hdmirx-bridge-prep`).
+
+Two of these change more than a driver. PHP IOMMU v1 turns on the PHP SMMU
+for every RK3588 board, in front of SATA, both GMACs, and the host-only USB
+3.0 controller. IEP2 and the JPEG decoder add SoC nodes that are enabled by
+default, and the pinned configuration now builds both as modules.
+
 The `accel/rocket` RK3588 DVFS series, now at v2, is still **deliberately not
 integrated**. It builds on `struct rocket_device::max_cores` and the
 multi-core slot rework from the unmerged RK3576 NPU enablement series, which
 this project does not carry. RK3588 hardware crypto is still carried at v3
 even though Collabora's status table now lists it as not applicable upstream.
-The larger set of public series this project does not carry at all — HDMI
-8K, VRR, IEP2, the VDPU720 JPEG decoder, and others — is listed in the
-refresh finding.
+Six public series were trial-applied and left out because each needs a real
+port: HDMI 8K v3, HDMI VRR v2, DW-DP HDR v1, SMMUv3 runtime PM v11, Hantro
+fault recovery v4, and the generic USB-C DP hotplug bridge v13. The
+[trial finding](../../findings/2026-12-21-maxline-uncarried-series-trial.md)
+says what each collides with.
 
 The audit used the `patchwork.kernel.org` API rather than `lore`, which
 serves an anti-bot challenge to non-browser clients. Patchwork's per-project
 series copies are not always complete, so check `received_all` before
 trusting a mailbox.
 
-This pass is recorded in the
-[`7.4 refresh finding`](../../findings/2026-12-21-maxline-rebased-to-linux-7-4.md).
+The refresh is recorded in the
+[`7.4 refresh finding`](../../findings/2026-12-21-maxline-rebased-to-linux-7-4.md)
+and the second pass in the
+[`trial finding`](../../findings/2026-12-21-maxline-uncarried-series-trial.md).
 The earlier passes remain in the
 [`2026-09-13 update finding`](../../findings/2026-09-13-kernel-lines-updated-to-latest-upstreams.md)
 and the
@@ -248,20 +276,20 @@ without also changing their `debian/rules`.
 
 Both profiles pass the full-tree native arm64 `Image modules dtbs` build on
 `v7.4` with the pinned configuration after `olddefconfig`, with no compiler
-warning. Each links a 39,844,352-byte `Image` and 3,480 modules; all 250
-Rockchip device trees build, and the ROCK 5B DTB is 200,870 bytes.
-`rockchip-vdec.ko` (6,045,648 bytes unstripped) still carries
-`rkvdec_vdpu381_vp9_fmt_ops`, and the FRL entry points are linked into the
-`wip` kernel. The `wip` build is incremental over the `public` object tree —
-a full-tree result for its source, but not an independent cold build.
+warning. Each links a 39,848,448-byte `Image` and 3,482 modules, including
+the new `rockchip-iep2.ko` and `rockchip-jpegd.ko`; all 250 Rockchip device
+trees build, and the ROCK 5B DTB is 202,813 bytes. The FRL entry points are
+linked into the `wip` kernel. Both builds are incremental over the object
+tree of the 2026-12-20 full-tree build — full-tree results for their
+sources, but not independent cold builds.
 
 The pinned configuration does not compile everything the deltas carry. vc4,
 sun4i, visl, and the DRM KUnit suites are off, so the vc4 scrambling
 conversion and the new HDMI 2.0 tests were compiled separately with those
 options enabled, and they build clean.
 
-A focused gate over the touched directories ran before the full-tree build
-and caught two defects that no merge tool reported: a linux-next
+A focused gate over the touched directories ran before the first full-tree
+build and caught two defects that no merge tool reported: a linux-next
 pick that needs a DWC helper from a change maxline does not carry, and the
 rkisp2 v3 driver's `set_fmt` pad op, whose signature `v7.4` changed. A
 conflict-free replay across a release boundary is not evidence that the tree

@@ -6,7 +6,8 @@
 > Date: 2026-12-21
 > Trust: SOURCE-INSPECTED (trial application) / COMPILE-VERIFIED (trial branch,
 > native arm64 `Image modules dtbs`, incremental) / MEASURED (build artifacts).
-> No boot or hardware result. **Nothing here is pinned, packaged, or pushed.**
+> No boot or hardware result. The trial itself pinned nothing; the fifteen
+> series that apply were pinned afterwards (see "Pinned the same day").
 
 ## Result
 
@@ -24,8 +25,8 @@ Each was applied to the pinned `public` head on its own, then together:
 The 15 that apply are on a local kernel branch,
 `maxline-public-20261221-trial@c922e20ff192` (public + 100 commits, tree
 `447bfd50a01c`, 80 files, 6,767 insertions, 502 deletions). It builds.
-It is a trial: the pin, ledger, exported patches, and packages are unchanged,
-and the branch is not on the `linux-rock5b` fork.
+The trial changed no pin. The same tree was pinned later that day as
+`maxline-public-20261221`; see "Pinned the same day" below.
 
 ## Method
 
@@ -150,26 +151,40 @@ enabled, to cover the hand-resolved hunk. They build clean.
 The 15 series are not all inert additions. Before any of this is installed:
 
 - **PHP IOMMU v1 turns the PHP SMMU on for every RK3588 board** and attaches
-  its masters, and the PCIe IOMMU clock series changes the PCIe SMMU's clock
-  and reset wiring. Both sit on the storage and network path. They are the
-  riskiest of the clean set for a board that boots from NVMe.
+  its masters: SATA, both GMACs, and the host-only USB 3.0 controller. On the
+  ROCK 5B that is one USB 3.0 host path, because the board's Ethernet and
+  NVMe are on PCIe. The PCIe IOMMU clock series is the one on the NVMe path:
+  it describes the PCIe SMMU's clock and reset and keeps the clock running.
+  These two are the riskiest of the clean set for a board that boots from
+  NVMe.
 - The ROCK 5B device tree grows by 1,943 bytes: IEP2 and JPEG decoder nodes,
   the two SMMU changes, DFI clocks, and the RTL8125 node that lets the
   bootloader hand over a MAC address.
-- IEP2 and the JPEG decoder only exist if the package configuration enables
-  them. The pinned configuration does not.
+- IEP2 and the JPEG decoder add SoC nodes that are enabled by default, but
+  the drivers only exist if the package configuration builds them. The
+  configuration pinned on 2026-12-20 did not.
 - USB port pairing and SPI atomic transfer change core USB and SPI code, not
   just Rockchip drivers.
 
+## Pinned the same day
+
+The fifteen series were then pinned as the maxline `public` profile:
+`maxline-public-20261221@1c980dcbc1dd`, v7.4 + 289 commits. Its tree is
+byte-identical to the trial branch's (`447bfd50a01c`); the only difference
+is provenance. The three series that are in linux-next (MAC-address DT
+alias, DFI clocks, VICAP Y8/Y10) are cherry-picked from `next-20261218` with
+`-x` instead of applied from their mailboxes, as the refresh did for the
+PCIe PM series.
+
+The WIP tail rebased onto it without a conflict
+(`maxline-wip-20261221@34c9dba83d4d`, still 24 commits and the same delta).
+The pinned configuration gained `VIDEO_ROCKCHIP_IEP2=m` and
+`VIDEO_ROCKCHIP_JPEGD=m`. The ledger has 16 new rows; the pin's build and
+package evidence is in
+[`verification.md`](../kernel-versions/maxline/verification.md).
+
 ## Boundary
 
-This is a trial application and a compile result. Nothing was booted. The
-pinned `public` and `wip` heads, `public-series.tsv`, the exported patches,
-the manifest's profile pins, and the source packages are unchanged, so the
-recorded 7.4 pin is still exactly what the refresh finding describes. The
-WIP tail was not rebased onto the trial branch.
-
-To carry the 15, the next step is an ordinary re-pin: take the three
-linux-next series as applied, add ledger rows with mailbox hashes for the
-rest, decide the two new configuration symbols, rebase the WIP tail,
-re-export, and rebuild both profiles.
+The trial is a trial application and a compile result, and the pin adds a
+full build of both profiles. Nothing was booted, and nothing was uploaded.
+The six series listed above are still not carried.

@@ -8,21 +8,21 @@ base:
   source: https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git
 profiles:
   public:
-    integration_branch: maxline-public-20261220
-    integration_commit: 38e1e020273ee29cce5dd82eefe4def97defec88
-    commits_after_base: 189
+    integration_branch: maxline-public-20261221
+    integration_commit: 1c980dcbc1dd600104bc719ab59c216bc8ee0c4b
+    commits_after_base: 289
     patch: patches/maxline-public.patch
-    patch_sha256: c0891e1b28fe4ada31ecaa35c295050cc661964bd3d9d452004c754f7c3812cb
+    patch_sha256: a29ff977fff71bb0c8e229acf9f43c6f2e333158be5e673446afae54e5f02607
     release: 7.4.0-ysp-maxline-public-rockchip64
-    package_version: 7.4.0+git20261220+rk3588maxlinepublic-0ubuntu1
+    package_version: 7.4.0+git20261221+rk3588maxlinepublic-0ubuntu1
   wip:
-    integration_branch: maxline-wip-20261220
-    integration_commit: 8652a544539ae8fc8f8f58e1da752010c4de1758
+    integration_branch: maxline-wip-20261221
+    integration_commit: 34c9dba83d4ddd751b03871295c09e6b3ea32a90
     commits_after_public: 24
     patch: patches/maxline-wip.patch
-    patch_sha256: 433a21d54dcefe80c22f9c798e4b3e6361bc2f1f016daf03907a0571371bf2e4
+    patch_sha256: e90682947be16bdede95c29cdf05883a090fa548f7f084810289d65c9098d9ad
     release: 7.4.0-ysp-maxline-wip-rockchip64
-    package_version: 7.4.0+git20261220+rk3588maxlinewip-0ubuntu1
+    package_version: 7.4.0+git20261221+rk3588maxlinewip-0ubuntu1
 predecessor:
   # The 2026-09-13 v7.3-rc2 pin this refresh replaces. Its packages are the
   # ones still Published in ppa:yi-ding/ubuntu-rock-5b-experimental.
@@ -178,42 +178,63 @@ series_deferred_20261220:
       Still requires struct rocket_device::max_cores and the multi-core slot
       rework from the unmerged "accel/rocket: RK3576 NPU (RKNN) enablement"
       series, which maxline does not carry.
-  trial_applied_20261221:
-    # The 21 public series in Collabora's 2026-12-20 status table that maxline
-    # does not carry, trial-applied to the public head. None is pinned.
+  needs_port_20261221:
+    # Trial-applied on 2026-12-21 and left out; each needs a real port.
     report: ../../findings/2026-12-21-maxline-uncarried-series-trial.md
-    trial_branch: maxline-public-20261221-trial
-    trial_commit: c922e20ff192071a6105dcace5d7e7a02ddc76e9
-    trial_commits_after_public: 100
-    trial_compile: pass_incremental
-    pushed: false
-    applies_cleanly:
-      - IEP2 v6
-      - VOP2 clocking/sync fixes v4
-      - CAN TX stall fix v10
-      - USB port pairing v6
-      - PHP IOMMU v1
-      - PCIe IOMMU clock v5
-      - USB2 SError fix v5
-      - MAC-address DT alias v6
-      - SPI atomic v4
-      - DFI clocks v3
-      - VICAP Y8/Y10 v2
-    applies_after_context_fix:
-      - VDPU720 JPEG decoder v8
-      - GPIO hibernation fix v2
-      - GPIO-HPD eDP v9
-      - HDMI-RX bridge prep v4
-    needs_port:
+    series:
       - HDMI 8K v3
       - HDMI VRR v2
       - DW-DP HDR v1
       - SMMUv3 PM v11 (also listed as PCIe IOMMU runtime PM v11)
       - Hantro fault recovery v4
       - generic USB-C DP-AltMode hotplug bridge v13
+series_added_20261221:
+  # The fifteen series from Collabora's 2026-12-20 status table that the
+  # 2026-12-20 pin did not carry and that apply on it. `fixed_by_hand` marks
+  # the context-only resolutions recorded as `reconciled` in the ledger.
+  iep2: {version: v6, patches: 4, patchwork_series: 1225056}
+  vop2-clocking-fixes: {version: v4, patches: 8, patchwork_series: 1215690}
+  can-tx-stall: {version: v10, patches: 10, patchwork_series: 1215888}
+  usb-port-pairing: {version: v6, patches: 3, patchwork_series: 1215972}
+  php-iommu: {version: v1, patches: 9, patchwork_series: 1210763}
+  pcie-iommu-clock: {version: v5, patches: 3, patchwork_series: 1239025}
+  usb2-serror: {version: v5, patches: 6, patchwork_series: 1207502}
+  spi-atomic: {version: v4, patches: 6, patchwork_series: 1216226}
+  vdpu720-jpeg: {version: v8, patches: 4, patchwork_series: 1219774, fixed_by_hand: MAINTAINERS entry position}
+  gpio-hibernation: {version: v2, patches: 1, patchwork_series: 1205425, fixed_by_hand: one hunk of context}
+  edp-gpio-hpd: {version: v9, patches: 21, patchwork_series: 1234238, fixed_by_hand: one hunk in exynos_dp.c}
+  hdmirx-bridge-prep:
+    version: v4
+    patches: 3
+    patchwork_series: 1212913
+    fixed_by_hand: one struct-context line
+    note: patches 7-9 of 9 from the mailbox; 1-6 are in hdmirx-media-next
+series_from_linux_next_20261221:
+  # First as-applied commit of each row in next-20261218.
+  mac-dt-alias:
+    version: v6
+    commits: 6
+    first_commit: 4eda11fb5710e3de4305d927ad7c9393e023108a
+  dfi-clocks:
+    version: v3
+    commits: 6
+    first_commit: 76c1bc06e04007247ca47e45d7313c24ac0b2570
+  vicap-y8-y10:
+    version: v2
+    commits: 3
+    first_commit: cb10e877536b2243974ae27458c916b405570260
+  hdmirx-media-next:
+    version: v4
+    commits: 7
+    first_commit: 03ec4aa9817b2b1e65417862554e2890910680db
+    note: >-
+      The first commit, "free the driver data when the last user is gone", is
+      a prerequisite from outside the series; the other six are patches 1-6
+      of hdmirx-bridge-prep v4 as applied. One kzalloc line was resolved by
+      hand against the v7.4 treewide allocation conversion.
 config:
   path: config/arm64-rockchip64.config
-  sha256: a571b504f7bdf7aa3db37c7097390a9a2781561852af4587d0476b5ed9cf2450
+  sha256: 3bbf174222209cd72214c61bd2e4aa6129906c0256f52d5f4e61bfb5d80935da
 public_series_ledger: public-series.tsv
 wip_donor_ledger: wip-donors.tsv
 verification:
@@ -227,5 +248,6 @@ verification:
   uploaded_to: none
   uploaded_note: >-
     The v7.4 pin has not been uploaded. The archive still serves the
-    predecessor pin's packages.
+    predecessor pin's packages. The 2026-12-20 v7.4 pin (public 38e1e020273e,
+    wip 8652a544539a) was superseded by this one before any upload.
   booted_on_rock_5b: false
