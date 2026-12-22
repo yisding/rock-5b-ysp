@@ -44,7 +44,20 @@ Sign and upload with the [publication runbook](../docs/publishing.md). A
 successful upload proves transfer only; the kernel-version project owns the
 compile and hardware boundary, and no maxline profile has been booted.
 
-**Current upload:** 2026-12-21, the pin on Linux `v7.4`,
+**Current upload:** the second pin on Linux `v7.4`,
+`7.4.0+git20261221.1+rk3588maxline{public,wip}-0ubuntu1`, which adds the six
+series that had to be ported (HDMI 8K, HDMI VRR, DW-DP HDR, SMMUv3 PM,
+Hantro fault recovery, and the USB-C DP hotplug bridge). Both source
+packages were signed, uploaded at 02:12 UTC on 2026-12-22 (18:12 PST on
+2026-12-21), and accepted (`public` source `19245534`, build
+[`34742568`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+build/34742568);
+`wip` source `19245535`, build
+[`34742569`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+build/34742569)).
+Both arm64 builds were running when this was written;
+[W05](../../../status.md#watch-w05) owns their outcome. Until they publish,
+`apt` installs the pin below.
+
+**Previous upload:** 2026-12-21, the first pin on Linux `v7.4`,
 `7.4.0+git20261221+rk3588maxline{public,wip}-0ubuntu1`. Both source packages
 were signed, uploaded and accepted (`public` source `19243566`, build
 [`34740133`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+build/34740133);
@@ -57,12 +70,7 @@ whole-package build of this pin, and neither build log has a compiler
 warning. Neither package is installed on the board.
 [W05](../../../status.md#watch-w05) owns the live archive record.
 
-**Not uploaded:** a second pin of the same day,
-`7.4.0+git20261221.1+rk3588maxline{public,wip}-0ubuntu1`, adds the six
-series that had to be ported (HDMI 8K, HDMI VRR, DW-DP HDR, SMMUv3 PM,
-Hantro fault recovery, and the USB-C DP hotplug bridge). It is what
-`build-kernel.sh` now produces. Its source packages build locally and are
-unsigned; the archive still serves the pin above.
+These are the previous upload's binaries:
 
 | Binary | `public` bytes | `wip` bytes |
 | --- | ---: | ---: |

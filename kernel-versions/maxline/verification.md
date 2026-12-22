@@ -22,8 +22,8 @@
 > suites in a guest. Both profiles produce source packages. The pin without
 > the six ports was signed and uploaded to
 > `ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21, where it built and
-> published; the pin with them has not been uploaded. Nothing has been
-> installed or booted.
+> published; the pin with them was signed and uploaded there at 02:12 UTC on
+> 2026-12-22. Nothing has been installed or booted.
 
 ## Repository handoff
 
@@ -53,8 +53,8 @@ the refreshed source profiles; no refreshed binary package is claimed here.
 | Layer | Identity | Size relative to parent |
 | --- | --- | --- |
 | Linus base | `v7.4`, `87b69755cfd30f028f8f8822a7f1ea88036f7d88` | pinned 2026-12-20; Makefile version `7.4.0` |
-| Public | `maxline-public-20261221.1`, `f1c3103bfbe43db4a9e178c88e829b246ceca3b4` | 391 commits; 307 files, 51,780 insertions, 12,140 deletions above `v7.4`; not uploaded |
-| WIP | `maxline-wip-20261221.1`, `e8b00aca8a908322f55d6e03386b1280c17ba593` | 24-commit tail; 20 files, 2,110 insertions, 142 deletions above the public head; not uploaded |
+| Public | `maxline-public-20261221.1`, `f1c3103bfbe43db4a9e178c88e829b246ceca3b4` | 391 commits; 307 files, 51,780 insertions, 12,140 deletions above `v7.4`; uploaded 2026-12-22 UTC |
+| WIP | `maxline-wip-20261221.1`, `e8b00aca8a908322f55d6e03386b1280c17ba593` | 24-commit tail; 20 files, 2,110 insertions, 142 deletions above the public head; uploaded 2026-12-22 UTC |
 | Uploaded 2026-12-21 public | `maxline-public-20261221`, `1c980dcbc1dd600104bc719ab59c216bc8ee0c4b` | 289 commits above `v7.4`; the first 289 commits of the current head; in the experimental archive |
 | Uploaded 2026-12-21 WIP | `maxline-wip-20261221`, `34c9dba83d4ddd751b03871295c09e6b3ea32a90` | the same 24-commit tail on that head; in the experimental archive |
 | Superseded 2026-12-20 public | `maxline-public-20261220`, `38e1e020273ee29cce5dd82eefe4def97defec88` | 189 commits above `v7.4`; the first 189 commits of the current head; never uploaded |
@@ -371,11 +371,11 @@ the pinned configuration after `olddefconfig`:
 
 How to read this build:
 
-- **It is incremental.** The object tree is the one the uploaded pin was
+- **It is incremental.** The object tree is the one the previous pin was
   built in. This run started from the pinned configuration and recompiled
   1,040 objects for `public`; `wip` was built by checking out its
   head in the same worktree, recompiling 266. Neither is a cold
-  build, and no Launchpad build of this pin exists.
+  build; Launchpad's builds of the uploaded packages are.
 - **No log has a compiler warning.**
 - **The pinned configuration does not build nine of the files the ports
   touch**: the DRM HDMI KUnit tests and test EDIDs, the SMMUv3 KUnit test
@@ -388,7 +388,7 @@ How to read this build:
   warning.
 - The VRR, SMMU PM and Type-C hotplug-bridge entry points are linked into
   both `vmlinux` files, and the FRL entry points into `wip`'s.
-- Against the uploaded pin below, the ROCK 5B DTB grows by 272 bytes (the
+- Against the previous pin below, the ROCK 5B DTB grows by 272 bytes (the
   Hantro reset lines) and `Image` is the same size.
 
 The DRM and SMMUv3 KUnit suites were also run, built into a minimal arm64
@@ -396,9 +396,9 @@ kernel by `kunit.py` and booted in a KVM guest on the board:
 
 | Head | Cases | Passed | Failed |
 | --- | ---: | ---: | ---: |
-| `public`, uploaded pin (`1c980dcbc1dd`) | 760 | 760 | 0 |
+| `public`, previous pin (`1c980dcbc1dd`) | 760 | 760 | 0 |
 | `public`, current pin (`f1c3103bfbe4`) | 787 | 787 | 0 |
-| `wip`, uploaded pin (`34c9dba83d4d`) | 760 | 758 | 2 |
+| `wip`, previous pin (`34c9dba83d4d`) | 760 | 758 | 2 |
 | `wip`, current pin (`e8b00aca8a90`) | 787 | 785 | 2 |
 
 The 27 new cases are the VRR suite and two SMMUv3 runtime-PM cases. Both
@@ -428,12 +428,32 @@ both unsigned source packages from the checked-in deltas and configuration:
 | `…-wip_…-0ubuntu1.dsc` | 1,716 | `c0cbf8e971d9737fd4201e8ef6e667d080070700134225ee5114e4846efc946d` |
 | `…-wip_…-0ubuntu1_source.changes` | | `f36205e66f3914b09f59e21f398912212871f0fdd42a81cdf07778761ed48205` |
 
-They target `resolute`, are unsigned, and have not been uploaded.
+They target `resolute`. The hashes above are of the unsigned files as
+built. Signing rewrites the `.dsc` and `.changes`, and the signed files are
+what was uploaded:
 
-### Uploaded pin: 289 public commits, 24 WIP commits
+| Signed artifact | SHA-256 |
+| --- | --- |
+| `…-public_…-0ubuntu1.dsc` | `3dcdecf196f941fbb00f15c7dae1b7f67845ad57bd85c6c12a327a7bb4e86df7` |
+| `…-public_…-0ubuntu1_source.changes` | `4b4d3dc82ec99d2bbf59863bc5449edbb923740be272a3999a0610967ccabffa` |
+| `…-wip_…-0ubuntu1.dsc` | `ee2e8f26a52a3a7fce00820856656b2cb223b6d3a248bb2be8e1b672c7cd210c` |
+| `…-wip_…-0ubuntu1_source.changes` | `e355318f6e1862c002437fb0d01ebcc5b4affd7c4da26b2e9e27986bca2be3dd` |
 
-This is the pin the experimental archive holds: the first 289 commits of the
-current public head, without the six ported series. The patch hashes it was
+Before upload, the signatures on all four files verified against the
+signing key, every payload matched its `Checksums-Sha256` entry, and each
+`.dsc` extracted with `dpkg-source -x`; the extracted trees carry the
+Type-C hotplug bridge, the SMMU PM ops and the adapted VRR tests, and FRL
+code only in `wip`. Both were uploaded to
+`ppa:yi-ding/ubuntu-rock-5b-experimental` at 02:12 UTC on 2026-12-22 (18:12
+PST on 2026-12-21) and accepted as source publications `19245534`
+(`public`) and `19245535` (`wip`). [W05](../../status.md#watch-w05) owns the
+Launchpad build and publication state. No binary package has been built
+from this pin locally.
+
+### First uploaded pin: 289 public commits, 24 WIP commits
+
+This is the pin the experimental archive published on 2026-12-21: the first
+289 commits of the current public head, without the six ported series. The patch hashes it was
 built from are in this file's history, not in the table above.
 
 Both profiles of that pin pass `make -k -j8 Image modules dtbs` with
@@ -902,9 +922,11 @@ On `v7.4`, both profiles of the current pin pass the full-tree
 `Image modules dtbs` build with no warning, and the carried code the pinned
 configuration skips compiles under an extended configuration. Both results
 are incremental over an existing object tree, not cold builds. Both profiles
-build source packages. **The current pin has not been uploaded and has no
-cold build.** The pin before it, without the six ported series, was signed
-and uploaded to `ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21.
+build source packages, which were signed and uploaded to
+`ppa:yi-ding/ubuntu-rock-5b-experimental` at 02:12 UTC on 2026-12-22;
+[W05](../../status.md#watch-w05) owns the outcome of those builds, which
+are the current pin's first cold ones. The pin before it, without the six
+ported series, was uploaded there on 2026-12-21.
 Launchpad's arm64 builds `34740133` (`public`) and `34740137` (`wip`) are
 the first cold, whole-package builds of that pin; both succeeded with gcc
 15.2.0 and no compiler warning or error in either log, and the six binaries

@@ -9,7 +9,7 @@
 > Trust: SOURCE-INSPECTED (ports) / COMPILE-VERIFIED (native arm64
 > `Image modules dtbs` for both profiles, incremental; extended-configuration
 > compile) / MEASURED (build artifacts, KUnit in a KVM guest). No boot or
-> hardware result. Not uploaded.
+> hardware result. Uploaded after this was measured; see "Pin and packages".
 
 ## Result
 
@@ -39,9 +39,9 @@ Both profiles build with the pinned configuration with no error or warning.
 The public profile passes all 787 DRM and SMMUv3 KUnit cases in a guest.
 The ledger has 72 rows. All 21 series the trial looked at are now carried.
 
-The archive still holds the previous pin (`7.4.0+git20261221+…`, 289
-commits). This pin is versioned `7.4.0+git20261221.1+…`, has source packages
-built locally, and has not been uploaded.
+This pin is versioned `7.4.0+git20261221.1+…`, above the previous pin
+(`7.4.0+git20261221+…`, 289 commits) that the archive published that
+morning. Its source packages were uploaded once these checks had passed.
 
 ## How each was ported
 
@@ -269,14 +269,18 @@ RK3588 does not use it.
   `patches/maxline-wip.patch` gives `3542584ff9c7dbf0ecc06373fcfd0c624bf04cb8`. Those are the tree
   ids of the two heads.
 - `MAXLINE_SOURCE_PACKAGE=1 kernel-versions/maxline/build-kernel.sh` built
-  both source packages, unsigned; their hashes are in
+  both source packages; their hashes are in
   [`verification.md`](../kernel-versions/maxline/verification.md).
+- Both were signed and uploaded to
+  `ppa:yi-ding/ubuntu-rock-5b-experimental` at 02:12 UTC on 2026-12-22
+  (18:12 PST on 2026-12-21) and accepted as source publications `19245534`
+  (`public`) and `19245535` (`wip`).
 - Both kernel branches are pushed to the `linux-rock5b` fork.
 
 ## Boundary
 
 Ports, compile results, and a guest KUnit run. Nothing was installed or
-booted, and no package of this pin was uploaded or built by Launchpad. The
-experimental archive holds the previous pin; [W05](../status.md#watch-w05)
-owns that record. The `accel/rocket` DVFS series is still deliberately left
+booted. The local builds are incremental; Launchpad's builds of the uploaded
+packages are the first cold ones, and [W05](../status.md#watch-w05) owns
+their outcome. The `accel/rocket` DVFS series is still deliberately left
 out.
