@@ -123,9 +123,19 @@ Pin-Priority: -1
 
 ## Evidence
 
-**2026-12-20 (`~rk1`, on `tenacious` `1:10.6p2-1ubuntu2`).** Everything below
-is build-host and KVM-guest evidence. The package has not been installed on
-the board.
+**2026-12-20, on the board (`~rk1`).** An ordinary `apt` upgrade from the
+experimental archive moved `openssh-client`, `openssh-server` and
+`openssh-sftp-server` from `1:10.2p1-2ubuntu3.8` and added `openssh-common` at
+20:19 PST; `dpkg` finished configuring the server at 20:37 PST. The board
+rebooted at 21:41 PST. Checked on 2026-12-21: `ssh -V` reports
+`OpenSSH_10.6p2 Ubuntu-1ubuntu2~rk1`, `ssh.service` has been active since that
+boot and listens on port 22 over IPv4 and IPv6, the journal shows password
+logins accepted on that boot, and `dpkg -V` reports no altered file in the
+four packages. Public-key login, `scp`, `sftp` and port forwarding were not
+checked on the board; the guest runs below cover them.
+
+**2026-12-20, before installation (`~rk1`, on `tenacious`
+`1:10.6p2-1ubuntu2`).** Everything below is build-host and KVM-guest evidence.
 
 - **Source.** The helper verified the pinned files. A fresh `dpkg-source -x` of
   the signed `.dsc` applies all 30 quilt patches, and its `debian/` is
