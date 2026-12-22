@@ -469,23 +469,26 @@ The driver-quality document owns findings and line-level interpretation.
 
 ## 14. Maxline refresh trees
 
-The 2026-12-21 pin, which is the current package input: the 2026-12-20
-refresh onto `v7.4` plus the fifteen further public series that apply on it.
-Its source packages were uploaded to
-`ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21:
+The second 2026-12-21 pin, which is the current package input: the
+2026-12-20 refresh onto `v7.4`, the fifteen further public series that apply
+on it, and the six that had to be ported. It has not been uploaded. The
+first 2026-12-21 pin, without the six ports, is what
+`ppa:yi-ding/ubuntu-rock-5b-experimental` holds:
 
 | Ref | Pin | Role |
 |-----|-----|------|
 | Torvalds base | `87b69755cfd30f028f8f8822a7f1ea88036f7d88` | Linux 7.4 |
 | `next-20261218` | `1c7085b7b1c1` | donor of the `linux-next` ledger rows, not a build base |
 | Collabora `rockchip-v7.4` | `35a86880f1cc1503a297c0b950d258cb069e9fa4` | donor of the FRL WIP tail |
-| Maxline public | `1c980dcbc1dd600104bc719ab59c216bc8ee0c4b` | `maxline-public-20261221`, 289 commits |
-| Maxline WIP | `34c9dba83d4ddd751b03871295c09e6b3ea32a90` | `maxline-wip-20261221`, +24 commits |
+| Maxline public | `f1c3103bfbe43db4a9e178c88e829b246ceca3b4` | `maxline-public-20261221.1`, 391 commits; not uploaded |
+| Maxline WIP | `e8b00aca8a908322f55d6e03386b1280c17ba593` | `maxline-wip-20261221.1`, +24 commits; not uploaded |
+| Uploaded 2026-12-21 public | `1c980dcbc1dd600104bc719ab59c216bc8ee0c4b` | `maxline-public-20261221`, 289 commits; the first 289 of the current head; in the experimental archive |
+| Uploaded 2026-12-21 WIP | `34c9dba83d4ddd751b03871295c09e6b3ea32a90` | `maxline-wip-20261221`, +24 commits; in the experimental archive |
 | Superseded 2026-12-20 public | `38e1e020273ee29cce5dd82eefe4def97defec88` | `maxline-public-20261220`, 189 commits; never uploaded |
 | Superseded 2026-12-20 WIP | `8652a544539ae8fc8f8f58e1da752010c4de1758` | `maxline-wip-20261220`, +24 commits; never uploaded |
 
 The 2026-09-13 refresh, which is what
-`ppa:yi-ding/ubuntu-rock-5b-experimental` served until that upload:
+`ppa:yi-ding/ubuntu-rock-5b-experimental` served until the 2026-12-21 upload:
 
 | Ref | Pin | Role |
 |-----|-----|------|

@@ -68,12 +68,12 @@ version baselines even before its own patch is applied.
 
 ## What `maxline-public` adds beyond the pinned upstream snapshot
 
-The public ledger contains 65 entries. Twenty-two are already in the pinned
+The public ledger contains 72 entries. Twenty-two are already in the pinned
 Linus base and one is superseded; they are recorded only for provenance. The
-actual delta integrates 42 rows of not-yet-Linus work: 22 applied directly,
-11 reconciled where proposals overlap or needed a port or a context fix, and
-9 taken as their maintainer-applied commits from `next-20261218`. The combined
-tree is 289 commits above `87b69755cfd3`.
+actual delta integrates 49 rows of not-yet-Linus work: 22 applied directly,
+17 reconciled where proposals overlap or needed a port or a context fix, and
+10 taken as their maintainer-applied commits from `next-20261218`. The
+combined tree is 391 commits above `87b69755cfd3`.
 
 Because `v7.4` absorbed HDMI 2.0 scrambling, SCDC diagnostics, most of the
 USBDP cleanup, and CAN-FD, several rows of the table below now describe a
@@ -81,8 +81,8 @@ smaller maxline-specific remainder than they did on earlier bases.
 
 | Area | Code added by maxline | What that means on the ROCK 5B |
 | --- | --- | --- |
-| Dual HDMI output | 10-bit YUV422 and 8/10-bit YUV420 output, VOP2 AXI/DCLK reset handling with its IOMMU-ordering fix, overscan, the HDMI connector API cleanup with HDMI 2.0 KUnit coverage, and serialization of HDMI audio callbacks against PHY power transitions | The existing two HDMI outputs are described and enabled in the upstream ROCK 5B device tree, so these patches extend a real board path. No mode, cable, monitor, audio, or hot-plug behavior has been hardware-tested with maxline yet. |
-| USB-C and DisplayPort | The Rockchip dwc3 glue driver with its USBDP PHY reset quirk, runtime muxing between USB3 and DP, DW DisplayPort runtime and system power management, audio and out-of-band hot-plug support, and the queued ROCK 5B DP AltMode device-tree wiring | Maxline now **does** change the shared ROCK 5B device tree: it enables `dp0`, routes VOP2 `vp2` to it, and connects the USBDP PHY and Type-C connector graph. The FUSB302 Type-C controller is still marked `status = "fail"` there, as upstream leaves it, so the path needs a bootloader fixup before it can probe. This is board wiring plus code, not a tested ROCK 5B DP AltMode. |
+| Dual HDMI output | 10-bit YUV422 and 8/10-bit YUV420 output, VOP2 AXI/DCLK reset handling with its IOMMU-ordering fix, overscan, the HDMI connector API cleanup with HDMI 2.0 KUnit coverage, serialization of HDMI audio callbacks against PHY power transitions, variable refresh rate and Quick Media Switching with their new KMS connector properties, and 8K output by splicing two VOP2 video ports | The existing two HDMI outputs are described and enabled in the upstream ROCK 5B device tree, so these patches extend a real board path. The VRR properties are a user-space interface that is still under review upstream and can change. An 8K mode needs the splice and, above HDMI 2.0 rates, the FRL code that only `wip` has. No mode, cable, monitor, audio, or hot-plug behavior has been hardware-tested with maxline yet. |
+| USB-C and DisplayPort | The Rockchip dwc3 glue driver with its USBDP PHY reset quirk, runtime muxing between USB3 and DP, DW DisplayPort runtime and system power management, audio and out-of-band hot-plug support, HDR static metadata and BT.2020 colorimetry on DW DisplayPort, a generic hot-plug bridge for USB-C DisplayPort connectors, and the queued ROCK 5B DP AltMode device-tree wiring | Maxline now **does** change the shared ROCK 5B device tree: it enables `dp0`, routes VOP2 `vp2` to it, and connects the USBDP PHY and Type-C connector graph. The FUSB302 Type-C controller is still marked `status = "fail"` there, as upstream leaves it, so the path needs a bootloader fixup before it can probe. This is board wiring plus code, not a tested ROCK 5B DP AltMode. |
 | Video decode and RGA | Public VDPU381 VP9 v1, RKVDEC multicore scheduling, RGA3 parallel/multicore scheduling, shared scheduler integration, tracepoints, and per-file hardware-use statistics | The RK3588 decoder and RGA blocks are described by the upstream SoC tree and the drivers compile. These are mainline V4L2 and mainline RGA interfaces, not Rockchip's private MPP service or `librga` ABI. |
 | NPU | Rocket-driver support for standalone DPU/PPU tasks and pipelined workloads | All three NPU cores are enabled by the upstream ROCK 5B device tree and the enhanced Rocket driver compiles. Workloads have not been run on this build. |
 | Camera and ISP | The RKISP2 ISP driver, statistics and parameter paths, a shared RKCIF/VICAP/ISP media graph, and Samsung CSI DCPHY receiver support | The patch adds RK3588 ISP/DCPHY code and SoC descriptions, but the ROCK 5B tree has no sensor endpoints or board camera pipeline for them. The needed libcamera pipeline/IPA is separate userspace work. This does not yet produce a usable camera. |
@@ -91,8 +91,9 @@ smaller maxline-specific remainder than they did on earlier bases.
 | I2C | SCL debounce and bus-recovery improvements | A robustness improvement for RK3588 I2C buses; compiled but not exercised on the board. |
 | Hardware crypto | An RK3588 crypto driver and SoC node | The driver is built as a module, but the new node remains disabled and maxline adds no ROCK 5B override to enable it. |
 | Deinterlacer and JPEG decode | The IEP2 deinterlacer and the VDPU720 JPEG decoder, as mainline V4L2 memory-to-memory drivers with their RK3588 SoC nodes | Both nodes are enabled in the SoC tree and both drivers are built as modules, so they should probe on the ROCK 5B. Neither has been loaded or run. |
+| Hantro video codecs | Fault and timeout recovery for the Hantro/VeriSilicon driver: core resets on a timeout or decode error, IOMMU reinitialization after a reset, and the reset lines described in the SoC tree, on top of the driver's linux-next backlog | The RK3588 AV1 decoder and the VEPU121 JPEG encoder cores this driver runs are enabled in the SoC tree, so this is a real board path. The error paths it changes have not been exercised. |
 | Display fixes | VOP2 clocking, sync-polarity, plane-offset and AFBC window fixes; GPIO-based hot-plug for the Analogix eDP controller | The VOP2 fixes sit under both HDMI outputs. The ROCK 5B does not wire the eDP controller, so that series is carried code only. |
-| IOMMUs | The PHP SMMU enabled with its masters attached, and the PCIe SMMU's clock and reset described and kept running | The PHP SMMU now sits in front of SATA, both GMACs, and the host-only USB 3.0 controller on every RK3588 board; on the ROCK 5B that is one USB 3.0 host path, since the board's Ethernet and NVMe are on PCIe. The PCIe SMMU change is on the NVMe and Ethernet path. Neither has been booted. |
+| IOMMUs | The PHP SMMU enabled with its masters attached, the PCIe SMMU's clock and reset described and kept running, and SMMUv3 system-sleep and runtime power management | The PHP SMMU now sits in front of SATA, both GMACs, and the host-only USB 3.0 controller on every RK3588 board; on the ROCK 5B that is one USB 3.0 host path, since the board's Ethernet and NVMe are on PCIe. The PCIe SMMU change is on the NVMe and Ethernet path. Both SMMUs now save and restore their state over system suspend; runtime PM stays off because neither SMMU node has a power domain. None of this has been booted. |
 | USB | USB 2.0/3.0 port pairing across different host controllers in the USB core, and a fix for an SError when the USB2 PHY clock is requested while the PHY is suspended | Core USB hub code and the Inno USB2 PHY both change; enumeration and resume are untested. |
 | Ethernet | The on-board RTL8125 described under its PCIe port, with an `ethernet0` alias | Lets the bootloader pass a MAC address through the device tree. This is the one new board-level description. |
 | HDMI input | A media controller device, async-subdevice support, and 5V-detect changes that prepare for an HDMI bridge in front of the receiver | Changes the probe and hot-plug paths of the HDMI-input driver the board already uses; untested. |
@@ -117,8 +118,9 @@ feature:
   in FRL mode, VOP bandwidth-clock scaling, PHY mode switching, and
   transmitter feed-forward-equalization control. This joins the FRL PHY
   support already in Linux 7.0, the ROCK 5B enable GPIOs already in 7.2, and
-  the TxFFE PHY controls now in 7.4. It does not complete the separate HDMI
-  8K, ARC, or HDCP work.
+  the TxFFE PHY controls now in 7.4. Together with the video-port splice in
+  `public` this is the code an 8K HDMI 2.1 mode needs, but no such mode has
+  been tried. It does not add HDMI ARC or HDCP.
 The FRL code is present in the compiled objects. It has not run on this board,
 so WIP means “available for bring-up,” not “supported hardware.”
 
@@ -131,10 +133,11 @@ so WIP means “available for bring-up,” not “supported hardware.”
   combined Armbian 6.18 kernel when those validated interfaces are required.
 - No complete mainline RK3588 H.264 or H.265 encoder. The VEPU580 work is not
   part of these profiles.
-- No HDMI 8K, ARC, or HDCP; no DMC memory-frequency scaling; no IEP2; and no
-  unpublished camera, encoder, decoder, or board-enablement work.
-- No working claim for DisplayPort AltMode, camera, or crypto on the ROCK 5B
-  merely because their driver code compiled.
+- No HDMI ARC or HDCP; no DMC memory-frequency scaling; and no unpublished
+  camera, encoder, decoder, or board-enablement work.
+- No working claim for DisplayPort AltMode, camera, crypto, HDMI 8K, VRR,
+  or DisplayPort HDR on the ROCK 5B merely because their driver code
+  compiled.
 - No Android binder: Linux 7.4 dropped the C driver and this configuration
   does not build the Rust one.
 

@@ -57,6 +57,13 @@ whole-package build of this pin, and neither build log has a compiler
 warning. Neither package is installed on the board.
 [W05](../../../status.md#watch-w05) owns the live archive record.
 
+**Not uploaded:** a second pin of the same day,
+`7.4.0+git20261221.1+rk3588maxline{public,wip}-0ubuntu1`, adds the six
+series that had to be ported (HDMI 8K, HDMI VRR, DW-DP HDR, SMMUv3 PM,
+Hantro fault recovery, and the USB-C DP hotplug bridge). It is what
+`build-kernel.sh` now produces. Its source packages build locally and are
+unsigned; the archive still serves the pin above.
+
 | Binary | `public` bytes | `wip` bytes |
 | --- | ---: | ---: |
 | `linux-image-ysp-maxline-*-rockchip64` | 56,778,958 | 56,773,650 |

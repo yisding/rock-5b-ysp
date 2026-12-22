@@ -1,5 +1,5 @@
 diff --git a/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c b/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c
-index 50fcbff7c4160..eb9ef1509aa15 100644
+index d4fe69b1f1abd..200e3e0319af9 100644
 --- a/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c
 +++ b/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.c
 @@ -84,11 +84,15 @@ struct dw_hdmi_qp {
@@ -259,7 +259,7 @@ index 50fcbff7c4160..eb9ef1509aa15 100644
  
  	return 0;
  }
-@@ -764,8 +904,8 @@ static int dw_hdmi_qp_bridge_write_avi_infoframe(struct drm_bridge *bridge,
+@@ -773,8 +913,8 @@ static int dw_hdmi_qp_bridge_write_avi_infoframe(struct drm_bridge *bridge,
  	dw_hdmi_qp_write_infoframe(hdmi, buffer, len, PKT_AVI_CONTENTS0);
  
  	dw_hdmi_qp_mod(hdmi, 0, PKTSCHED_AVI_FIELDRATE, PKTSCHED_PKT_CONFIG1);
@@ -270,7 +270,7 @@ index 50fcbff7c4160..eb9ef1509aa15 100644
  
  	return 0;
  }
-@@ -1055,6 +1195,12 @@ static const struct drm_bridge_funcs dw_hdmi_qp_bridge_funcs = {
+@@ -1100,6 +1240,12 @@ static const struct drm_bridge_funcs dw_hdmi_qp_bridge_funcs = {
  	.hpd_enable = dw_hdmi_qp_bridge_hpd_enable,
  	.hpd_disable = dw_hdmi_qp_bridge_hpd_disable,
  	.edid_read = dw_hdmi_qp_bridge_edid_read,
@@ -283,7 +283,7 @@ index 50fcbff7c4160..eb9ef1509aa15 100644
  	.hdmi_scrambler_enable = dw_hdmi_qp_bridge_scrambler_enable,
  	.hdmi_scrambler_disable = dw_hdmi_qp_bridge_scrambler_disable,
  	.hdmi_clear_avi_infoframe = dw_hdmi_qp_bridge_clear_avi_infoframe,
-@@ -1192,9 +1338,15 @@ struct dw_hdmi_qp *dw_hdmi_qp_bind(struct platform_device *pdev,
+@@ -1240,9 +1386,15 @@ struct dw_hdmi_qp *dw_hdmi_qp_bind(struct platform_device *pdev,
  
  	if (hdmi->no_hpd) {
  		hdmi->bridge.supported_hdmi_ver = HDMI_VERSION_1_4;
@@ -301,7 +301,7 @@ index 50fcbff7c4160..eb9ef1509aa15 100644
  
  	if (plat_data->supported_formats)
 diff --git a/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.h b/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.h
-index c07847e8d7dd0..dfb8cb6614ad7 100644
+index 6ce87064a267d..e1610df4fe3cd 100644
 --- a/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.h
 +++ b/drivers/gpu/drm/bridge/synopsys/dw-hdmi-qp.h
 @@ -23,6 +23,7 @@
@@ -312,7 +312,7 @@ index c07847e8d7dd0..dfb8cb6614ad7 100644
  #define GLOBAL_SWDISABLE				0x44
  #define CEC_SWDISABLE					BIT(17)
  #define AVP_DATAPATH_PACKET_AUDIO_SWDISABLE		BIT(10)
-@@ -216,6 +217,8 @@
+@@ -217,6 +218,8 @@
  #define PKTSCHED_ACR_TX_EN				BIT(1)
  #define PKTSCHED_NULL_TX_EN				BIT(0)
  #define PKTSCHED_PKT_CONTROL0				0xaac
@@ -322,10 +322,10 @@ index c07847e8d7dd0..dfb8cb6614ad7 100644
  #define PKTSCHED_PKT_STATUS0				0xab4
  #define PKTSCHED_PKT_STATUS1				0xab8
 diff --git a/drivers/gpu/drm/display/drm_bridge_connector.c b/drivers/gpu/drm/display/drm_bridge_connector.c
-index 22cd54878b1c6..cf0aec49f266a 100644
+index e9702668b510a..44b4ad01a6e7d 100644
 --- a/drivers/gpu/drm/display/drm_bridge_connector.c
 +++ b/drivers/gpu/drm/display/drm_bridge_connector.c
-@@ -456,6 +456,28 @@ drm_bridge_connector_tmds_char_rate_valid(const struct drm_connector *connector,
+@@ -467,6 +467,28 @@ drm_bridge_connector_tmds_char_rate_valid(const struct drm_connector *connector,
  		return MODE_OK;
  }
  
@@ -354,8 +354,8 @@ index 22cd54878b1c6..cf0aec49f266a 100644
  static int drm_bridge_connector_clear_avi_infoframe(struct drm_connector *connector)
  {
  	struct drm_bridge_connector *bridge_connector =
-@@ -617,6 +639,87 @@ static int drm_bridge_connector_scrambler_disable(struct drm_connector *connecto
- 	return bridge->funcs->hdmi_scrambler_disable(bridge);
+@@ -655,6 +677,87 @@ static int drm_bridge_connector_write_vtem_emp(struct drm_connector *connector,
+ 	return bridge->funcs->hdmi_write_vtem_emp(bridge, buffer, len);
  }
  
 +static int drm_bridge_connector_frl_configure(struct drm_connector *connector,
@@ -442,7 +442,7 @@ index 22cd54878b1c6..cf0aec49f266a 100644
  static const struct drm_edid *
  drm_bridge_connector_read_edid(struct drm_connector *connector)
  {
-@@ -635,6 +738,7 @@ static const struct drm_connector_hdmi_funcs drm_bridge_connector_hdmi_funcs = {
+@@ -673,6 +776,7 @@ static const struct drm_connector_hdmi_funcs drm_bridge_connector_hdmi_funcs = {
  	.supported_formats = BIT(DRM_OUTPUT_COLOR_FORMAT_RGB444),
  	.max_bpc = 8,
  	.tmds_char_rate_valid = drm_bridge_connector_tmds_char_rate_valid,
@@ -450,7 +450,7 @@ index 22cd54878b1c6..cf0aec49f266a 100644
  	.read_edid = drm_bridge_connector_read_edid,
  	.avi = {
  		.clear_infoframe = drm_bridge_connector_clear_avi_infoframe,
-@@ -644,7 +748,7 @@ static const struct drm_connector_hdmi_funcs drm_bridge_connector_hdmi_funcs = {
+@@ -682,7 +786,7 @@ static const struct drm_connector_hdmi_funcs drm_bridge_connector_hdmi_funcs = {
  		.clear_infoframe = drm_bridge_connector_clear_hdmi_infoframe,
  		.write_infoframe = drm_bridge_connector_write_hdmi_infoframe,
  	},
@@ -459,8 +459,8 @@ index 22cd54878b1c6..cf0aec49f266a 100644
  };
  
  static const struct drm_connector_infoframe_funcs drm_bridge_connector_hdmi_audio_infoframe = {
-@@ -953,6 +1057,15 @@ struct drm_connector *drm_bridge_connector_init(struct drm_device *drm,
- 			     !bridge->funcs->hdmi_scrambler_disable))
+@@ -1001,6 +1105,15 @@ struct drm_connector *drm_bridge_connector_init(struct drm_device *drm,
+ 			     !bridge->funcs->hdmi_clear_vtem_emp))
  				return ERR_PTR(-EINVAL);
  
 +			if (bridge->supported_hdmi_ver >= HDMI_VERSION_2_1 &&
@@ -475,7 +475,7 @@ index 22cd54878b1c6..cf0aec49f266a 100644
  			bridge_connector->bridge_hdmi = drm_bridge_get(bridge);
  		}
  
-@@ -1056,6 +1169,18 @@ struct drm_connector *drm_bridge_connector_init(struct drm_device *drm,
+@@ -1104,6 +1217,18 @@ struct drm_connector *drm_bridge_connector_init(struct drm_device *drm,
  			bridge_connector->hdmi_funcs.supported_tmds_char_rate =
  				bridge_connector->bridge_hdmi->max_tmds_char_rate;
  
@@ -494,9 +494,9 @@ index 22cd54878b1c6..cf0aec49f266a 100644
  		if (bridge_connector->bridge_hdmi->max_bpc)
  			bridge_connector->hdmi_funcs.max_bpc =
  				bridge_connector->bridge_hdmi->max_bpc;
-@@ -1079,6 +1204,22 @@ struct drm_connector *drm_bridge_connector_init(struct drm_device *drm,
- 				drm_bridge_connector_scrambler_disable;
- 		}
+@@ -1131,6 +1256,22 @@ struct drm_connector *drm_bridge_connector_init(struct drm_device *drm,
+ 			bridge_connector->hdmi_funcs.vtem =
+ 				drm_bridge_connector_hdmi_vtem_emp;
  
 +		if (bridge_connector->bridge_hdmi->supported_hdmi_ver >= HDMI_VERSION_2_1) {
 +			bridge_connector->hdmi_funcs.frl_configure =
@@ -518,7 +518,7 @@ index 22cd54878b1c6..cf0aec49f266a 100644
  					       &drm_bridge_connector_funcs,
  					       &bridge_connector->hdmi_funcs,
 diff --git a/drivers/gpu/drm/display/drm_hdmi_helper.c b/drivers/gpu/drm/display/drm_hdmi_helper.c
-index 278cfda38e188..8929033beae21 100644
+index 29e712a59ccf0..89446ca548ddc 100644
 --- a/drivers/gpu/drm/display/drm_hdmi_helper.c
 +++ b/drivers/gpu/drm/display/drm_hdmi_helper.c
 @@ -1,5 +1,6 @@
@@ -715,10 +715,10 @@ index 278cfda38e188..8929033beae21 100644
  
  	/*
  	 * HDMI 2.0 requires that one should not send scrambled data prior
-@@ -765,3 +876,549 @@ int drm_connector_hdmi_sync_scdc(struct drm_connector *connector, bool plugged,
- 	return ret;
+@@ -820,3 +931,549 @@ int drm_connector_hdmi_update_vrr_limits(struct drm_connector *conn,
+ 	return 0;
  }
- EXPORT_SYMBOL(drm_connector_hdmi_sync_scdc);
+ EXPORT_SYMBOL(drm_connector_hdmi_update_vrr_limits);
 +
 +enum drm_hdmi_frl_lts {
 +	DRM_HDMI_FRL_LTS1,	/* Read sink version & FLT capabilities */
@@ -1266,10 +1266,10 @@ index 278cfda38e188..8929033beae21 100644
 +}
 +EXPORT_SYMBOL(drm_connector_hdmi_disable_frl);
 diff --git a/drivers/gpu/drm/display/drm_hdmi_state_helper.c b/drivers/gpu/drm/display/drm_hdmi_state_helper.c
-index 434d43c4dc860..36e11595a8ec8 100644
+index e37ce8c5d19b1..b7fe1868f60c7 100644
 --- a/drivers/gpu/drm/display/drm_hdmi_state_helper.c
 +++ b/drivers/gpu/drm/display/drm_hdmi_state_helper.c
-@@ -554,26 +554,60 @@ sink_supports_format_bpc(const struct drm_connector *connector,
+@@ -556,26 +556,60 @@ sink_supports_format_bpc(const struct drm_connector *connector,
  static enum drm_mode_status
  hdmi_clock_valid(const struct drm_connector *connector,
  		 const struct drm_display_mode *mode,
@@ -1339,7 +1339,7 @@ index 434d43c4dc860..36e11595a8ec8 100644
  	return MODE_OK;
  }
  
-@@ -585,21 +619,32 @@ hdmi_compute_clock(const struct drm_connector *connector,
+@@ -587,21 +621,32 @@ hdmi_compute_clock(const struct drm_connector *connector,
  {
  	enum drm_mode_status status;
  	unsigned long long clock;
@@ -1376,7 +1376,7 @@ index 434d43c4dc860..36e11595a8ec8 100644
  }
  
  static bool
-@@ -970,7 +1015,7 @@ drm_hdmi_connector_mode_valid(struct drm_connector *connector,
+@@ -1454,7 +1499,7 @@ drm_hdmi_connector_mode_valid(struct drm_connector *connector,
  	if (!clock)
  		return MODE_ERROR;
  
@@ -1571,7 +1571,7 @@ index 74388481fc556..fd5b4f836af2a 100644
 +}
 +EXPORT_SYMBOL(drm_scdc_get_frl_ltp_request);
 diff --git a/drivers/gpu/drm/drm_connector.c b/drivers/gpu/drm/drm_connector.c
-index 4935fadc4e88b..b265ab1bf9314 100644
+index 9b10e8a013a35..68b5a34a7d515 100644
 --- a/drivers/gpu/drm/drm_connector.c
 +++ b/drivers/gpu/drm/drm_connector.c
 @@ -609,6 +609,17 @@ int drmm_connector_hdmi_init(struct drm_device *dev,
@@ -1672,7 +1672,7 @@ index 4935fadc4e88b..b265ab1bf9314 100644
  	 * drm_connector_attach_max_bpc_property() requires the
  	 * connector to have a state.
 diff --git a/drivers/gpu/drm/rockchip/Kconfig b/drivers/gpu/drm/rockchip/Kconfig
-index 754d9b977ff19..a474a979810e4 100644
+index 4209813a26dae..eb31435f74af0 100644
 --- a/drivers/gpu/drm/rockchip/Kconfig
 +++ b/drivers/gpu/drm/rockchip/Kconfig
 @@ -20,7 +20,7 @@ config DRM_ROCKCHIP
@@ -1685,7 +1685,7 @@ index 754d9b977ff19..a474a979810e4 100644
  	  Choose this option if you have a Rockchip soc chipset.
  	  This driver provides kernel mode setting and buffer
 diff --git a/drivers/gpu/drm/rockchip/dw_hdmi_qp-rockchip.c b/drivers/gpu/drm/rockchip/dw_hdmi_qp-rockchip.c
-index 5f48be355b50f..2bbfbb9592386 100644
+index 2b457c286f84e..addf460c87e15 100644
 --- a/drivers/gpu/drm/rockchip/dw_hdmi_qp-rockchip.c
 +++ b/drivers/gpu/drm/rockchip/dw_hdmi_qp-rockchip.c
 @@ -1,7 +1,7 @@
@@ -1734,7 +1734,7 @@ index 5f48be355b50f..2bbfbb9592386 100644
  #define RK3588_GRF_VO1_CON9		0x0024
  #define RK3588_HDMI0_GRANT_SEL		BIT(10)
  #define RK3588_HDMI1_GRANT_SEL		BIT(12)
-@@ -145,19 +153,38 @@ static int __pure dw_hdmi_qp_rockchip_bus_fmt_to_reg(u32 bus_fmt)
+@@ -149,19 +157,38 @@ static int __pure dw_hdmi_qp_rockchip_bus_fmt_to_reg(u32 bus_fmt)
  	return -EINVAL;
  }
  
@@ -1777,7 +1777,7 @@ index 5f48be355b50f..2bbfbb9592386 100644
  }
  
  /**
-@@ -219,6 +246,7 @@ dw_hdmi_qp_rockchip_encoder_atomic_check(struct drm_encoder *encoder,
+@@ -224,6 +251,7 @@ dw_hdmi_qp_rockchip_encoder_atomic_check(struct drm_encoder *encoder,
  	struct rockchip_hdmi_qp *hdmi = to_rockchip_hdmi_qp(encoder);
  	union phy_configure_opts phy_cfg = {};
  	unsigned int overscan;
@@ -1785,7 +1785,7 @@ index 5f48be355b50f..2bbfbb9592386 100644
  	int ingest_fmt;
  	int ret;
  
-@@ -256,25 +284,42 @@ dw_hdmi_qp_rockchip_encoder_atomic_check(struct drm_encoder *encoder,
+@@ -267,25 +295,42 @@ dw_hdmi_qp_rockchip_encoder_atomic_check(struct drm_encoder *encoder,
  		return -EINVAL;
  	}
  
@@ -1838,7 +1838,7 @@ index 5f48be355b50f..2bbfbb9592386 100644
  	.atomic_check	= dw_hdmi_qp_rockchip_encoder_atomic_check,
  };
  
-@@ -355,12 +400,41 @@ static void dw_hdmi_qp_rk3588_disable_hpd(struct dw_hdmi_qp *dw_hdmi, void *data
+@@ -366,12 +411,41 @@ static void dw_hdmi_qp_rk3588_disable_hpd(struct dw_hdmi_qp *dw_hdmi, void *data
  	cancel_delayed_work(&hdmi->hpd_work);
  }
  
@@ -1880,7 +1880,7 @@ index 5f48be355b50f..2bbfbb9592386 100644
  };
  
  static enum drm_connector_status
-@@ -418,6 +492,8 @@ static const struct dw_hdmi_qp_phy_ops rk3576_hdmi_phy_ops = {
+@@ -429,6 +503,8 @@ static const struct dw_hdmi_qp_phy_ops rk3576_hdmi_phy_ops = {
  	.read_hpd	= dw_hdmi_qp_rk3576_read_hpd,
  	.enable_hpd	= dw_hdmi_qp_rk3576_enable_hpd,
  	.disable_hpd	= dw_hdmi_qp_rk3576_disable_hpd,
@@ -1889,7 +1889,7 @@ index 5f48be355b50f..2bbfbb9592386 100644
  };
  
  static void dw_hdmi_qp_rk3588_hpd_work(struct work_struct *work)
-@@ -531,6 +607,9 @@ static void dw_hdmi_qp_rk3576_enc_init(struct rockchip_hdmi_qp *hdmi,
+@@ -542,6 +618,9 @@ static void dw_hdmi_qp_rk3576_enc_init(struct rockchip_hdmi_qp *hdmi,
  	int color = dw_hdmi_qp_rockchip_bus_fmt_to_reg(state->bus_format);
  	u32 val;
  
@@ -1899,7 +1899,7 @@ index 5f48be355b50f..2bbfbb9592386 100644
  	if (state->output_bpc == 10)
  		val = FIELD_PREP_WM16(RK3576_COLOR_DEPTH_MASK, RK3576_10BPC);
  	else
-@@ -548,6 +627,11 @@ static void dw_hdmi_qp_rk3588_enc_init(struct rockchip_hdmi_qp *hdmi,
+@@ -559,6 +638,11 @@ static void dw_hdmi_qp_rk3588_enc_init(struct rockchip_hdmi_qp *hdmi,
  	int color = dw_hdmi_qp_rockchip_bus_fmt_to_reg(state->bus_format);
  	u32 val;
  
@@ -1911,10 +1911,10 @@ index 5f48be355b50f..2bbfbb9592386 100644
  	if (state->output_bpc == 10)
  		val = FIELD_PREP_WM16(RK3588_COLOR_DEPTH_MASK, RK3588_10BPC);
  	else
-@@ -580,6 +664,10 @@ struct rockchip_hdmi_qp_cfg {
- 	unsigned int port_ids[MAX_HDMI_PORT_NUM];
+@@ -592,6 +676,10 @@ struct rockchip_hdmi_qp_cfg {
  	const struct rockchip_hdmi_qp_ctrl_ops *ctrl_ops;
  	const struct dw_hdmi_qp_phy_ops *phy_ops;
+ 	bool supports_vrr;
 +	u8 min_frl_rate_per_lane;
 +	u8 min_frl_lanes;
 +	u8 max_frl_rate_per_lane;
@@ -1922,16 +1922,16 @@ index 5f48be355b50f..2bbfbb9592386 100644
  };
  
  static const struct rockchip_hdmi_qp_cfg rk3576_hdmi_cfg = {
-@@ -599,6 +687,8 @@ static const struct rockchip_hdmi_qp_cfg rk3588_hdmi_cfg = {
- 	},
+@@ -612,6 +700,8 @@ static const struct rockchip_hdmi_qp_cfg rk3588_hdmi_cfg = {
  	.ctrl_ops = &rk3588_hdmi_ctrl_ops,
  	.phy_ops = &rk3588_hdmi_phy_ops,
+ 	.supports_vrr = true,
 +	/* FIXME: Screen flickering above 10 Gbps/lane, cap until root-caused */
 +	.max_frl_rate_per_lane = 10,
  };
  
  static const struct of_device_id dw_hdmi_qp_rockchip_dt_ids[] = {
-@@ -665,6 +755,9 @@ static int dw_hdmi_qp_rockchip_bind(struct device *dev, struct device *master,
+@@ -678,6 +768,9 @@ static int dw_hdmi_qp_rockchip_bind(struct device *dev, struct device *master,
  	plat_data.phy_ops = cfg->phy_ops;
  	plat_data.phy_data = hdmi;
  	plat_data.max_bpc = 10;
@@ -1942,10 +1942,10 @@ index 5f48be355b50f..2bbfbb9592386 100644
  	plat_data.supported_formats = BIT(DRM_OUTPUT_COLOR_FORMAT_RGB444) |
  				      BIT(DRM_OUTPUT_COLOR_FORMAT_YCBCR444) |
 diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_drv.h b/drivers/gpu/drm/rockchip/rockchip_drm_drv.h
-index d57620c66f16d..923345777a2fd 100644
+index 1d6f5b94241fe..9148e8f39472a 100644
 --- a/drivers/gpu/drm/rockchip/rockchip_drm_drv.h
 +++ b/drivers/gpu/drm/rockchip/rockchip_drm_drv.h
-@@ -59,6 +59,7 @@ struct rockchip_crtc_state {
+@@ -64,6 +64,7 @@ struct rockchip_crtc_state {
  	u32 bus_flags;
  	int color_space;
  	struct drm_connector_tv_margins tv_margins;
@@ -1954,10 +1954,10 @@ index d57620c66f16d..923345777a2fd 100644
  #define to_rockchip_crtc_state(s) \
  		container_of(s, struct rockchip_crtc_state, base)
 diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
-index 1e61e293fcd6b..4816c4a4c58d5 100644
+index 4fe98194dc885..855e11de40188 100644
 --- a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
 +++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.c
-@@ -104,6 +104,9 @@ enum vop2_afbc_format {
+@@ -105,6 +105,9 @@ enum vop2_afbc_format {
  	VOP2_AFBC_FMT_INVALID = -1,
  };
  
@@ -1967,7 +1967,7 @@ index 1e61e293fcd6b..4816c4a4c58d5 100644
  /*
   * bus-format types.
   */
-@@ -1098,6 +1101,17 @@ static void vop2_crtc_atomic_disable(struct drm_crtc *crtc,
+@@ -1127,6 +1130,17 @@ static void vop2_crtc_atomic_disable(struct drm_crtc *crtc,
  
  	clk_disable_unprepare(vp->dclk);
  
@@ -1985,7 +1985,7 @@ index 1e61e293fcd6b..4816c4a4c58d5 100644
  	vp->enabled = false;
  
  	vop2->enable_count--;
-@@ -1885,6 +1899,13 @@ static void vop2_crtc_atomic_enable(struct drm_crtc *crtc,
+@@ -2248,6 +2262,13 @@ static void vop2_crtc_atomic_enable(struct drm_crtc *crtc,
  
  	vop2->enable_count++;
  
@@ -2000,10 +2000,10 @@ index 1e61e293fcd6b..4816c4a4c58d5 100644
  
  	vop2_crtc_enable_irq(vp, VP_INT_POST_BUF_EMPTY);
 diff --git a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.h b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.h
-index a1668d234b846..75b90c869d603 100644
+index 9fbb494b41aa5..b37ad01049cfa 100644
 --- a/drivers/gpu/drm/rockchip/rockchip_drm_vop2.h
 +++ b/drivers/gpu/drm/rockchip/rockchip_drm_vop2.h
-@@ -333,6 +333,7 @@ struct vop2 {
+@@ -383,6 +383,7 @@ struct vop2 {
  	 * we need a ref counter here.
  	 */
  	unsigned int enable_count;
@@ -2012,7 +2012,7 @@ index a1668d234b846..75b90c869d603 100644
  	struct clk *aclk;
  	struct clk *pclk;
 diff --git a/drivers/video/hdmi.c b/drivers/video/hdmi.c
-index 7eeadac2de696..c84dc91537e53 100644
+index ed0c14eec95ec..c4171ae261318 100644
 --- a/drivers/video/hdmi.c
 +++ b/drivers/video/hdmi.c
 @@ -32,6 +32,141 @@
@@ -2198,7 +2198,7 @@ index ad33f9cafdebd..35a4c86050d97 100644
  
  struct dw_hdmi_qp *dw_hdmi_qp_bind(struct platform_device *pdev,
 diff --git a/include/drm/display/drm_hdmi_helper.h b/include/drm/display/drm_hdmi_helper.h
-index 2cdd6e3bc090b..183239ac84337 100644
+index dd96885bb5929..ebd26e82a25ad 100644
 --- a/include/drm/display/drm_hdmi_helper.h
 +++ b/include/drm/display/drm_hdmi_helper.h
 @@ -36,6 +36,12 @@ drm_hdmi_acr_get_n_cts(unsigned long long tmds_char_rate,
@@ -2214,9 +2214,9 @@ index 2cdd6e3bc090b..183239ac84337 100644
  bool
  drm_hdmi_mode_needs_scrambling(const struct drm_display_mode *mode,
  			       unsigned int bpc, enum drm_output_color_format fmt);
-@@ -50,4 +56,7 @@ int
- drm_connector_hdmi_sync_scdc(struct drm_connector *connector, bool plugged,
- 			     struct drm_modeset_acquire_ctx *ctx);
+@@ -53,4 +59,7 @@ drm_connector_hdmi_sync_scdc(struct drm_connector *connector, bool plugged,
+ int drm_connector_hdmi_update_vrr_limits(struct drm_connector *conn,
+ 					 const struct drm_display_mode *mode);
  
 +int drm_connector_hdmi_enable_frl(struct drm_connector *connector,
 +				  const struct drm_connector_state *conn_state);
@@ -2423,7 +2423,7 @@ index 6a8be1f16ce0a..2944f812e796c 100644
 +				  u8 *ln0, u8 *ln1, u8 *ln2, u8 *ln3);
  #endif
 diff --git a/include/drm/drm_bridge.h b/include/drm/drm_bridge.h
-index 753f193c28032..393ee057a0bdc 100644
+index a3b267fe337ef..a5cf355cd55c5 100644
 --- a/include/drm/drm_bridge.h
 +++ b/include/drm/drm_bridge.h
 @@ -610,6 +610,119 @@ struct drm_bridge_funcs {
@@ -2546,7 +2546,7 @@ index 753f193c28032..393ee057a0bdc 100644
  	/**
  	 * @hdmi_clear_avi_infoframe:
  	 *
-@@ -1151,6 +1264,29 @@ struct drm_bridge {
+@@ -1180,6 +1293,29 @@ struct drm_bridge {
  	 */
  	unsigned long long max_tmds_char_rate;
  
@@ -2577,13 +2577,13 @@ index 753f193c28032..393ee057a0bdc 100644
  	 * @max_bpc: Maximum bits per char the HDMI bridge supports. Allowed
  	 * values are 8, 10 and 12. This is only relevant if
 diff --git a/include/drm/drm_connector.h b/include/drm/drm_connector.h
-index 2a804d42d4b1f..6cb1bd910a096 100644
+index c9aec80ebcd35..f4413b01ce5a0 100644
 --- a/include/drm/drm_connector.h
 +++ b/include/drm/drm_connector.h
-@@ -1210,6 +1210,23 @@ struct drm_connector_hdmi_state {
- 	 * deliberately not requested by the helper.
+@@ -1249,6 +1249,23 @@ struct drm_connector_hdmi_state {
+ 	 * not in use.
  	 */
- 	bool scrambler_needed;
+ 	u8 qms_tfr_byte;
 +
 +	/**
 +	 * @frl_rate_per_lane: Per-lane FRL bit rate, in Gbps, for the
@@ -2604,7 +2604,7 @@ index 2a804d42d4b1f..6cb1bd910a096 100644
  };
  
  /**
-@@ -1516,6 +1533,34 @@ struct drm_connector_hdmi_funcs {
+@@ -1561,6 +1578,34 @@ struct drm_connector_hdmi_funcs {
  	 */
  	unsigned long long supported_tmds_char_rate;
  
@@ -2639,7 +2639,7 @@ index 2a804d42d4b1f..6cb1bd910a096 100644
  	/**
  	 * @supported_formats:
  	 *
-@@ -1547,6 +1592,35 @@ struct drm_connector_hdmi_funcs {
+@@ -1592,6 +1637,35 @@ struct drm_connector_hdmi_funcs {
  				const struct drm_display_mode *mode,
  				unsigned long long tmds_rate);
  
@@ -2675,7 +2675,7 @@ index 2a804d42d4b1f..6cb1bd910a096 100644
  	/**
  	 * @read_edid:
  	 *
-@@ -1592,6 +1666,98 @@ struct drm_connector_hdmi_funcs {
+@@ -1637,6 +1711,98 @@ struct drm_connector_hdmi_funcs {
  	 */
  	int (*scrambler_disable)(struct drm_connector *connector);
  
@@ -2774,7 +2774,7 @@ index 2a804d42d4b1f..6cb1bd910a096 100644
  	/**
  	 * @avi:
  	 *
-@@ -2204,25 +2370,86 @@ struct drm_connector_hdmi {
+@@ -2257,6 +2423,30 @@ struct drm_connector_hdmi {
  	 */
  	unsigned long long max_tmds_char_rate;
  
@@ -2805,7 +2805,8 @@ index 2a804d42d4b1f..6cb1bd910a096 100644
  	/**
  	 * @scrambler_enabled: Tracks whether HDMI 2.0 scrambler is currently enabled.
  	 */
- 	bool scrambler_enabled;
+@@ -2269,19 +2459,56 @@ struct drm_connector_hdmi {
+ 	bool qms_supported;
  
  	/**
 -	 * @scdc_work: Work item currently used to monitor sink-side scrambling
@@ -2865,7 +2866,7 @@ index 2a804d42d4b1f..6cb1bd910a096 100644
  	/**
  	 * @funcs: HDMI connector Control Functions and controller capabilities
  	 */
-@@ -2818,6 +3045,23 @@ drm_connector_hdmi_scrambler_supported(const struct drm_connector *connector)
+@@ -2916,6 +3143,23 @@ drm_connector_hdmi_scrambler_supported(const struct drm_connector *connector)
  		connector->hdmi.funcs->supported_hdmi_ver >= HDMI_VERSION_2_0;
  }
  
@@ -2890,10 +2891,10 @@ index 2a804d42d4b1f..6cb1bd910a096 100644
  				     enum drm_connector_status status);
  enum drm_connector_color_format
 diff --git a/include/linux/hdmi.h b/include/linux/hdmi.h
-index 7d96821b486d0..4376929d25f8f 100644
+index 71048c277c515..c9c28bac5381c 100644
 --- a/include/linux/hdmi.h
 +++ b/include/linux/hdmi.h
-@@ -68,6 +68,65 @@ enum hdmi_infoframe_type {
+@@ -69,6 +69,65 @@ enum hdmi_infoframe_type {
  #define HDMI_1_3_TMDS_CHAR_RATE_MAX_HZ    340000000
  #define HDMI_2_0_TMDS_CHAR_RATE_MAX_HZ    600000000
  

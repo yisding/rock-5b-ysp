@@ -14,12 +14,16 @@
 > Host OS: Armbian 26.5.1 / Ubuntu 26.04 (`resolute`)
 > Running recovery kernel: `6.18.68-ysp-rockchip64`
 > Result: both profiles replayed onto `v7.4`, then extended on 2026-12-21
-> with the fifteen further public series that apply. The full-tree native
-> arm64 `Image modules dtbs` build passes for both with no compiler warning,
-> and the code the pinned configuration skips compiles under an extended
-> configuration. Both profiles produced source packages, which were signed
-> and uploaded to `ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21,
-> where both built and published. Nothing has been installed or booted.
+> with the fifteen further public series that apply, and again the same day
+> with the six that had to be ported. The full-tree native arm64
+> `Image modules dtbs` build passes for both with no compiler warning, the
+> code the pinned configuration skips compiles under an extended
+> configuration, and the `public` profile passes the DRM and SMMUv3 KUnit
+> suites in a guest. Both profiles produce source packages. The pin without
+> the six ports was signed and uploaded to
+> `ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21, where it built and
+> published; the pin with them has not been uploaded. Nothing has been
+> installed or booted.
 
 ## Repository handoff
 
@@ -49,8 +53,10 @@ the refreshed source profiles; no refreshed binary package is claimed here.
 | Layer | Identity | Size relative to parent |
 | --- | --- | --- |
 | Linus base | `v7.4`, `87b69755cfd30f028f8f8822a7f1ea88036f7d88` | pinned 2026-12-20; Makefile version `7.4.0` |
-| Public | `maxline-public-20261221`, `1c980dcbc1dd600104bc719ab59c216bc8ee0c4b` | 289 commits; 235 files, 38,342 insertions, 4,573 deletions above `v7.4` |
-| WIP | `maxline-wip-20261221`, `34c9dba83d4ddd751b03871295c09e6b3ea32a90` | 24-commit tail; 20 files, 2,110 insertions, 142 deletions above the public head |
+| Public | `maxline-public-20261221.1`, `f1c3103bfbe43db4a9e178c88e829b246ceca3b4` | 391 commits; 307 files, 51,780 insertions, 12,140 deletions above `v7.4`; not uploaded |
+| WIP | `maxline-wip-20261221.1`, `e8b00aca8a908322f55d6e03386b1280c17ba593` | 24-commit tail; 20 files, 2,110 insertions, 142 deletions above the public head; not uploaded |
+| Uploaded 2026-12-21 public | `maxline-public-20261221`, `1c980dcbc1dd600104bc719ab59c216bc8ee0c4b` | 289 commits above `v7.4`; the first 289 commits of the current head; in the experimental archive |
+| Uploaded 2026-12-21 WIP | `maxline-wip-20261221`, `34c9dba83d4ddd751b03871295c09e6b3ea32a90` | the same 24-commit tail on that head; in the experimental archive |
 | Superseded 2026-12-20 public | `maxline-public-20261220`, `38e1e020273ee29cce5dd82eefe4def97defec88` | 189 commits above `v7.4`; the first 189 commits of the current head; never uploaded |
 | Superseded 2026-12-20 WIP | `maxline-wip-20261220`, `8652a544539ae8fc8f8f58e1da752010c4de1758` | the same 24-commit tail on that head |
 | linux-next donor | `next-20261218`, `1c7085b7b1c1` | source of the `linux-next` ledger rows; not a build base |
@@ -62,8 +68,8 @@ the refreshed source profiles; no refreshed binary package is claimed here.
 | Public-next | `rk3588-maxline-public-next`, `0cae4ac6682384151b7c94c5db7f614775e0eee6` | historical; 264 commits above linux-next |
 | WIP-next | `rk3588-maxline-wip-next`, `15a5179dc3b2318e6c56d300e2f4c74ef0a3fb7b` | historical; 19 commits above public-next |
 
-The public ledger has 65 rows: 22 `upstream`, 22 `applied`, 11 `reconciled`,
-9 `linux-next`, and 1 `superseded`. `applied`
+The public ledger has 72 rows: 22 `upstream`, 22 `applied`, 17 `reconciled`,
+10 `linux-next`, and 1 `superseded`. `applied`
 means the posted implementation was retained, `upstream` means the relevant
 current implementation was already in the base, `reconciled` means the
 feature was ported, combined with overlapping work, or applied after a
@@ -71,7 +77,8 @@ context-only fix, `linux-next` means the
 maintainer-applied commits from `next-20261218` were cherry-picked instead of
 a mailbox, and `superseded` means another carried series now provides the
 same change. `linux-next` rows record the series' first message id and have
-no mailbox hash. The WIP ledger records 29 Collabora donor commits: 23
+no mailbox hash; `hantro-media-next` is 27 commits from several postings and
+has neither. The WIP ledger records 29 Collabora donor commits: 23
 taken, 2 superseded by public rows, and 4 that reached Linus. Only selected
 non-debug feature work is retained; CI, debug, hack, and unrelated board work
 from the Collabora integration branch is excluded.
@@ -80,13 +87,15 @@ The exported deltas are pinned as follows:
 
 | File | SHA-256 |
 | --- | --- |
-| `patches/maxline-public.patch` | `a29ff977fff71bb0c8e229acf9f43c6f2e333158be5e673446afae54e5f02607` |
-| `patches/maxline-wip.patch` | `e90682947be16bdede95c29cdf05883a090fa548f7f084810289d65c9098d9ad` |
+| `patches/maxline-public.patch` | `43f2ee239ff6d02c1b6d2c009b424fe3e0332ba00cb30dc4a92dfc0921bcfca9` |
+| `patches/maxline-wip.patch` | `379a6002cb58cd0acb8945b3b7d7db26c2dad293382df12f7080f1b2a684bab5` |
 | `config/arm64-rockchip64.config` | `3bbf174222209cd72214c61bd2e4aa6129906c0256f52d5f4e61bfb5d80935da` |
 
 The configuration differs from the one pinned through 2026-12-20
 (`a571b504f7bd…`) by two added lines, `CONFIG_VIDEO_ROCKCHIP_IEP2=m` and
-`CONFIG_VIDEO_ROCKCHIP_JPEGD=m`.
+`CONFIG_VIDEO_ROCKCHIP_JPEGD=m`. The six ports did not change it:
+`DRM_AUX_HPD_TYPEC_BRIDGE`, the one option they add, is hidden and defaults
+to `TYPEC`, so `olddefconfig` sets it to `y`.
 
 `lore.kernel.org` now serves an anti-bot challenge to non-browser clients, so
 the reconstructed `https://lore.kernel.org/all/<first_message_id>/raw` URL no
@@ -131,8 +140,20 @@ patches:
   `set_fmt` pad op was ported to the `v7.4` signature.
 - DW-DP v13, Samsung DC-PHY v9, the dwc3 glue v19, and USBDP part 3 v17
   applied with at most one-line context ports.
+- The six series ported on 2026-12-21 each needed a decision, recorded as
+  a `[maxline: …]` note in the commit it belongs to: the HDMI 8K splice was
+  merged with three other reworks of the same VOP2 functions; DW-DP HDR
+  reads its max-bpc limit from the property because the carried cleanup
+  removed the connector field it used; SMMUv3 PM's shutdown path was ported
+  around `v7.4`'s devm disable action; the Hantro recovery series was ported
+  onto the carried fdinfo and tracepoint series after its 27 linux-next
+  prerequisites; and the VRR KUnit tests were adapted to a helper signature
+  the carried cleanup changed. The
+  [port finding](../../findings/2026-12-21-maxline-six-series-ported.md)
+  has each one.
 - The WIP tail is Collabora's current FRL stack with two trivial resolutions
-  against the public overscan fields. Its FRL files were compared with
+  against the public overscan fields, and four more additive ones against
+  the VRR series. Its FRL files were compared with
   Collabora's tip and differ only by excluded debug logging, the public
   overscan change, and two Collabora-only VOP2 commits.
 - The linux-next validation trees were not replayed. Their identities above
@@ -332,9 +353,90 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin make \
 
 ## 2026-12-21 compile results on `v7.4`
 
-### Current pin: 289 public commits, 24 WIP commits
+### Current pin: 391 public commits, 24 WIP commits
 
 Both profiles of the current pin pass `make -k -j8 Image modules dtbs` with
+the pinned configuration after `olddefconfig`:
+
+| Measure | `public` @ `f1c3103bfbe4` | `wip` @ `e8b00aca8a90` |
+| --- | ---: | ---: |
+| Exit status | 0 | 0 |
+| Compiler errors / warnings | 0 / 0 | 0 / 0 |
+| Kernel release of the bare tree | `7.4.0+` | `7.4.0+` |
+| `arch/arm64/boot/Image` bytes | 39,848,448 | 39,848,448 |
+| `vmlinux` bytes (unstripped) | 472,432,376 | 472,539,504 |
+| Modules (`modules.order`) | 3,482 | 3,482 |
+| Rockchip DTBs | 250 | 250 |
+| `rk3588-rock-5b.dtb` bytes | 203,085 | 203,085 |
+
+How to read this build:
+
+- **It is incremental.** The object tree is the one the uploaded pin was
+  built in. This run started from the pinned configuration and recompiled
+  1,040 objects for `public`; `wip` was built by checking out its
+  head in the same worktree, recompiling 266. Neither is a cold
+  build, and no Launchpad build of this pin exists.
+- **No log has a compiler warning.**
+- **The pinned configuration does not build nine of the files the ports
+  touch**: the DRM HDMI KUnit tests and test EDIDs, the SMMUv3 KUnit test
+  and iommufd file, the Tegra CMDQV file, the i.MX8M, sunxi and STM32MP25
+  Hantro variants, and i915's `intel_dp.c`. They were compiled in a second
+  object tree with those options, `COMPILE_TEST`, and `DRM_XE=m` enabled.
+  That run first failed with 36 errors, all in the VRR KUnit tests, which
+  called a test helper with the argument list it had before the carried
+  HDMI connector cleanup. After the fix it ends with exit status 0 and no
+  warning.
+- The VRR, SMMU PM and Type-C hotplug-bridge entry points are linked into
+  both `vmlinux` files, and the FRL entry points into `wip`'s.
+- Against the uploaded pin below, the ROCK 5B DTB grows by 272 bytes (the
+  Hantro reset lines) and `Image` is the same size.
+
+The DRM and SMMUv3 KUnit suites were also run, built into a minimal arm64
+kernel by `kunit.py` and booted in a KVM guest on the board:
+
+| Head | Cases | Passed | Failed |
+| --- | ---: | ---: | ---: |
+| `public`, uploaded pin (`1c980dcbc1dd`) | 760 | 760 | 0 |
+| `public`, current pin (`f1c3103bfbe4`) | 787 | 787 | 0 |
+| `wip`, uploaded pin (`34c9dba83d4d`) | 760 | 758 | 2 |
+| `wip`, current pin (`e8b00aca8a90`) | 787 | 785 | 2 |
+
+The 27 new cases are the VRR suite and two SMMUv3 runtime-PM cases. Both
+`wip` failures are `drm_test_connector_hdmi_init_max_tmds_rate_inferred`
+for HDMI 2.1 and 2.2: the HDMI cleanup's test creates such connectors
+without FRL callbacks, which the FRL tail rejects. They predate the ports.
+This is guest evidence about helper code run against mock devices, not a
+board result. The
+[port finding](../../findings/2026-12-21-maxline-six-series-ported.md#kunit-in-a-guest)
+says how the console logs were cleaned before parsing.
+
+Applying `patches/maxline-public.patch` to `git archive` of `87b69755cfd3`
+gives tree `1d85fa67e40a396d1a5de50f40816b580c309c57`, and adding
+`patches/maxline-wip.patch` gives
+`3542584ff9c7dbf0ecc06373fcfd0c624bf04cb8`: the tree ids of the two pinned
+heads.
+
+`MAXLINE_SOURCE_PACKAGE=1 kernel-versions/maxline/build-kernel.sh` built
+both unsigned source packages from the checked-in deltas and configuration:
+
+| Artifact | Bytes | SHA-256 |
+| --- | ---: | --- |
+| `…-public_7.4.0+git20261221.1+rk3588maxlinepublic.orig.tar.gz` | 278,842,666 | `8cad372f3e4fd428237c9b1734665ac5e6ff2950063fcc856627cb5938101b29` |
+| `…-public_…-0ubuntu1.dsc` | 1,776 | `7804c2a9009d41f0f818148eb1d087bbd3864cce86a2627ba8c2d4922d812856` |
+| `…-public_…-0ubuntu1_source.changes` | | `54b4d98ab9623fab75e0f826ac2b8ac86addfdb18bb19020a0f008e4c6e747ec` |
+| `…-wip_7.4.0+git20261221.1+rk3588maxlinewip.orig.tar.gz` | 278,136,814 | `32e17f8482c347ccb847f10a567e1927c6c2c81bd5fa91c35128285f17e6665e` |
+| `…-wip_…-0ubuntu1.dsc` | 1,716 | `c0cbf8e971d9737fd4201e8ef6e667d080070700134225ee5114e4846efc946d` |
+| `…-wip_…-0ubuntu1_source.changes` | | `f36205e66f3914b09f59e21f398912212871f0fdd42a81cdf07778761ed48205` |
+
+They target `resolute`, are unsigned, and have not been uploaded.
+
+### Uploaded pin: 289 public commits, 24 WIP commits
+
+This is the pin the experimental archive holds: the first 289 commits of the
+current public head, without the six ported series. The patch hashes it was
+built from are in this file's history, not in the table above.
+
+Both profiles of that pin pass `make -k -j8 Image modules dtbs` with
 the pinned configuration after `olddefconfig`:
 
 | Measure | `public` @ `1c980dcbc1dd` | `wip` @ `34c9dba83d4d` |
@@ -373,11 +475,10 @@ How to read this build:
   enabled, and build clean.
 - The FRL entry points are linked into the `wip` `vmlinux`.
 
-Applying `patches/maxline-public.patch` to `git archive` of `87b69755cfd3`
-gives tree `447bfd50a01c3265261b8d67b156d51b103952bd`, and adding
-`patches/maxline-wip.patch` gives
-`8984251bba2d0bfcb9ca47f5ab7bd731cdb50dca`: the tree ids of the two pinned
-heads.
+Applying that pin's `patches/maxline-public.patch` to `git archive` of
+`87b69755cfd3` gave tree `447bfd50a01c3265261b8d67b156d51b103952bd`, and
+adding its `patches/maxline-wip.patch` gave
+`8984251bba2d0bfcb9ca47f5ab7bd731cdb50dca`: the tree ids of its two heads.
 
 `MAXLINE_SOURCE_PACKAGE=1 kernel-versions/maxline/build-kernel.sh` built
 both unsigned source packages from the checked-in deltas and configuration:
@@ -414,7 +515,7 @@ locally.
 
 **The subsections below were recorded on the 2026-12-20 pin**, public
 `38e1e020273e` and WIP `8652a544539a`. Those 189 commits are the first 189 of
-the current public head, so the focused gates, the two defects they caught,
+both later public heads, so the focused gates, the two defects they caught,
 and the extended-configuration compile still describe code the current pin
 carries. Their sizes, tree ids, and package hashes belong to the superseded
 heads.
@@ -801,14 +902,15 @@ On `v7.4`, both profiles of the current pin pass the full-tree
 `Image modules dtbs` build with no warning, and the carried code the pinned
 configuration skips compiles under an extended configuration. Both results
 are incremental over an existing object tree, not cold builds. Both profiles
-build source packages, which were signed and uploaded to
-`ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21. Launchpad's arm64
-builds `34740133` (`public`) and `34740137` (`wip`) are the first cold,
-whole-package builds of this pin; both succeeded with gcc 15.2.0 and no
-compiler warning or error in either log, and the six binaries are Published
-([W05](../../status.md#watch-w05)). No binary package has been built from
-this pin locally, and the Launchpad binaries' payloads have not been
-inspected. **No maxline package has been installed or
+build source packages. **The current pin has not been uploaded and has no
+cold build.** The pin before it, without the six ported series, was signed
+and uploaded to `ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21.
+Launchpad's arm64 builds `34740133` (`public`) and `34740137` (`wip`) are
+the first cold, whole-package builds of that pin; both succeeded with gcc
+15.2.0 and no compiler warning or error in either log, and the six binaries
+are Published ([W05](../../status.md#watch-w05)). No binary package has
+been built from either pin locally, and the Launchpad binaries' payloads
+have not been inspected. **No maxline package has been installed or
 booted.** There is no claim for NVMe/root survival, Ethernet, USB, PCIe,
 suspend, display, audio, DisplayPort AltMode, camera, codec, NPU, crypto,
 HDMI-RX, FRL, or VP9 runtime behavior.
@@ -816,8 +918,13 @@ HDMI-RX, FRL, or VP9 runtime behavior.
 Two defects in this refresh were invisible to `git cherry-pick` and `git am`
 and surfaced only at compile time — a linux-next pick whose helper lives in a
 change maxline does not carry, and a V4L2 pad-op signature that changed under
-a posted driver. Treat a clean replay across a release boundary as unproven
-until the affected objects compile.
+a posted driver. The ports added two more: linux-next Hantro commits that
+need a V4L2 control commit from outside their directory, and VRR KUnit tests
+that called a helper with an argument list the carried cleanup had changed.
+The second sat in a file the pinned configuration does not build, so both
+full builds passed with it in place. Treat a clean replay across a release
+boundary as unproven until the affected objects compile, including the ones
+the package configuration skips.
 
 The shared ROCK 5B device tree now wires USB-C DP AltMode, but its FUSB302
 node is still `status = "fail"` as upstream leaves it; that path needs a
@@ -838,11 +945,15 @@ test the public platform/display/DP/media gates in the order documented in the
 [`README`](README.md#install-and-test-order). Test public VP9 after the platform gates. Install `wip` only after
 public is recoverable and understood; test FRL last.
 
-Six public series are known and not carried because each needs a port:
-HDMI 8K, HDMI VRR, DW-DP HDR, SMMUv3 runtime PM, Hantro fault recovery, and
-the generic USB-C DP hotplug bridge. No-code status TODOs remain outside the
-possible build: HDMI ARC/HDCP, DMC frequency scaling, VICAP DVP/scaler,
-unpublished
-codec formats, and missing board/sensor descriptions. FRL compilation alone
-does not satisfy the separate 8K TODO, and the upstream-oriented kernel does
-not provide Rockchip BSP userspace ABIs.
+The six series that needed a port are carried by the current pin: HDMI 8K,
+HDMI VRR, DW-DP HDR, SMMUv3 PM, Hantro fault recovery, and the generic USB-C
+DP hotplug bridge. They add to what a first boot should watch: SMMU suspend
+and resume on the NVMe path, the Hantro reset paths on the AV1 decoder and
+JPEG encoder cores, and a possible second hotplug bridge on the USB-C
+connector once the FUSB302 probes. The
+[port finding](../../findings/2026-12-21-maxline-six-series-ported.md#what-to-watch-on-the-board)
+explains each. No-code status TODOs remain outside the possible build: HDMI
+ARC/HDCP, DMC frequency scaling, VICAP DVP/scaler, unpublished codec
+formats, and missing board/sensor descriptions. Compiling the 8K splice and
+FRL does not show that an 8K mode works, and the upstream-oriented kernel
+does not provide Rockchip BSP userspace ABIs.

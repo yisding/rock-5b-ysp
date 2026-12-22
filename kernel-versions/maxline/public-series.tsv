@@ -3,6 +3,7 @@ can-tx-stall	20261119-rockchip-canfd-restart-close-v10-1-df23913aa33a@qq.com	10	
 csi-dphy-2500	20260630-feature-mipi-csi-dphy-4k60-v3-1-176792ab71fa@wolfvision.net	3	b90b452224ffe67a50c1cfe6fbb2d09287d2a6f27331e5cf7feae1697c31147a	upstream
 dfi-clocks	20261126-dfi-clocks-and-rk3576-support-v3-1-0f33c1b8df48@collabora.com	6	-	linux-next
 dp-altmode-race	20260717232612.3671978-2-rdbabiera@google.com	1	5f3476185a4097a2ae254a69c87f99655af6d89cdc4d377b2be96ed3acdf3ed0	upstream
+dw-dp-hdr	20260808095749.9428-2-royalnet026@gmail.com	5	8a8c903d0faadc1049bc02bd1a6705df0c0c5f4704b2996c970a8dbb290ac99f	reconciled
 dw-dp-improvements	20261212-synopsys-dw-dp-improvements-v13-1-0570a9844237@collabora.com	23	79bfa4854e6fcbfeb1f0bbd1acb85a6555dd8f7aee570e8f11767e6f6ed01879	applied
 dwc3-rockchip-glue	20261114-b4-rockchip-dwc3-rockchip-glue-v19-1-b79fb5f4b42a@collabora.com	6	8b3ff0c798223c1d9e11ca22985a75cb601e98539973246befac951777634ab4	applied
 edp-gpio-hpd	20261207110112.2487420-2-damon.ding@rock-chips.com	21	4ec40b0834b5a2195bd55464b380be89a2f5553fa7ea7358e384d649223603be	reconciled
@@ -10,13 +11,17 @@ emmc-dll-quirk	1775632729-22841-1-git-send-email-shawn.lin@rock-chips.com	1	6479
 emmc-platform-refactor	1774657762-152522-1-git-send-email-shawn.lin@rock-chips.com	1	031161fe1eaba82a21e8ed3809928218601236f27d84cd0bf2bcacc8e9dd1b05	upstream
 force-color-format	20260609-color-format-v17-1-35739b5782cc@collabora.com	28	5716b468bbde033b5216df2719aea22d63c1d7cb12dc466c09025844d7c63c9c	reconciled
 gpio-hibernation	20261108-b4-gpio-rockchip-hib-v2-1-27d3d510cb73@iav.lv	1	f605529675a63694e1dc73de698908c22d69f05ddeea8830a7864aecfaf47735	reconciled
+hantro-fault-recovery	20261206-hantro-robust-v4-1-b99d33a5ec6d@gmail.com	18	50376aecd55d554ba33a18b74f6f5e4ef5dae2934dc890e4390aebf4a18a14f7	reconciled
+hantro-media-next	-	27	-	linux-next
 hdmi-2-scrambling	20261005-dw-hdmi-qp-scramb-v12-0-195157ba0b40@collabora.com	16	6c15120deda3718a817b4ea5aa4c8a962ff49a69c325d9f221e25f21b65f3bf0	upstream
+hdmi-8k	20261116084555.1061-2-kernel@airkyi.com	3	9215c91941b0d2ea5ad21247d19c984cc4f41c89ba8607f01129375ac7faa022	reconciled
 hdmi-audio-phy-serialize	20261211085751.123514-1-rmxpzlb@gmail.com	1	fba9f5720b9883eb7cc7590c20cb1d2e47cf96a63633c3e84fb5cfe7cb9d9906	applied
 hdmi-audio-warnings	20260519-fix-hdmi-audio-warnings-v1-1-9608966c993f@collabora.com	1	7d269f8932a54233f464292660e048d27e373d455f5c464299c314a0bb3ae5e3	linux-next
 hdmi-connector-cleanup	20261217-drm-conn-hdmi-cleanup-v4-1-47945d3f6b71@collabora.com	24	7158bc29c3a33c84835d02b8dde58f6571f5b08aa6bb5c58d06fd57f8d383d3a	reconciled
 hdmi-qp-audio-ncts	86fcf349-0a7a-4618-9001-612371b0f71b@symple.nz	1	70168ad154f4c2e92c2042ba96ff2e185a65a83c6f1710f28160b59e772960c9	upstream
 hdmi-infoframe-limit	20260107-limit-infoframes-2-v4-1-213d0d3bd490@oss.qualcomm.com	10	c49a4c46d6eaad08cce456f3f8c7ca011494c2a1309eab7d24d8ff244acf0a00	upstream
 hdmi-overscan	20260602-hdmi-overscan-v1-1-31f71b817c80@flipper.net	2	1af02c20c7d976cbc63ca002a345fdd16c46edf853003731bd514cf4870d19ac	applied
+hdmi-vrr	20261105-vrr-limiter-uapi-v2-1-55f4215be2c2@collabora.com	27	4b8ec5aa01c833ed635ea409d93272c23e125eff32c09107de8bff24ae9ad96b	reconciled
 hdmirx-audio	20260721064115.64809-1-royalnet026@gmail.com	4	00205312de6647bee27d7725fa1a78c771675c6eaea0c9608b65a80fce2ea661	reconciled
 hdmi-scdc-debugfs	20260724-scdc-link-health-v9-0-bdda406d016d@collabora.com	5	2d2efe8423ddf8f2fd383ccd129c1a518bb8909752f6adf297158c725fe12b64	upstream
 hdmi-yuv	20261105-dw-hdmi-qp-yuv-v6-1-1bb63ef5766e@collabora.com	15	92b78811680b4b229d8f8b205787de2ba36fcfd3d40c8c7517ddfc56c6dedcc4	applied
@@ -49,9 +54,11 @@ rocket-npu-workloads	20260217-accel-rocket-clean-base-v1-1-d72354325a25@r-sc.ca	
 sai-slot-width	20260318-sai-slot-width-v1-1-1f68186f71e3@flipper.net	1	dfd41d03b5e03d17d941e78450dd212e38c8caa47ec5ec16e0d0b51bab7a1b10	upstream
 samsung-csi-dcphy	20261204-dcphy-rx-v1-v9-1-fad1cfe7f536@gmail.com	10	0e4c88d0abb271ce02c21fc993d6b980c4b521b3391058eaa102dedb35020346	applied
 shared-media-graph	20260619052637.1110672-2-paul.elder@ideasonboard.com	6	2e01d8751a9ca2841eef99fd86567b4a8abbe6881bf48a5c1096f6855c71a773	applied
+smmuv3-pm	20260929034510.2023173-2-praan@google.com	15	09d08a495b49460521cc2bfacedcb214dce487c32d5112697f4086639102d1f7	reconciled
 spi-atomic	20261119135808.2377849-2-heiko@sntech.de	6	4e09b6b6dffc2232ee8d5629100322ab209553636fd56e7258c2a27c1a7d34b9	applied
 usb-port-pairing	20261119-usb-port-pairing-v6-1-32bd7e36e426@gmail.com	3	741895e2188f2771252fcaec8bb51356386ae6974794c97810e64c5aa0d9b212	applied
 usb2-serror	20261110-phy-rockchip-inno-usb2-clock-fix-v5-1-d2e24582ab22@collabora.com	6	5f888a561855b8aaca0848f98a3362a1a68de81e1dccbe64e91d715499a6c665	applied
+usbc-dp-hpd-bridge	20261020072816.180-2-kernel@airkyi.com	7	d80f13380274cffbeceee879feb42cea416f84de4b2b77cd7e5fcaeb13d263a0	reconciled
 usbdp-cleanup	20260813-rockchip-usbdp-cleanup-v14-1-b5ad9c68fa11@collabora.com	38	08ede8fc6c2994a0eddf01f23b861857b100e1a7566ac9c96b3cd60ef8e46faf	upstream
 usbdp-part3	20261114-b4-rockchip-usbdp-cleanup-part3-v17-1-1af5f566408e@collabora.com	7	994cd2634578f7c94bf00109854a649f4ace222f331c47a4713b1efaf03ce575	applied
 v4l2-codec-tracepoints	20261211-v4l2-add-ftrace-v6-1-6204ba8e0db8@collabora.com	8	e9f1cbfaff067e5fca60a8a87f43a4645fe752118677adfa16d5380d8d1919bd	applied

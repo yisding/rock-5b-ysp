@@ -8,21 +8,21 @@ base:
   source: https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git
 profiles:
   public:
-    integration_branch: maxline-public-20261221
-    integration_commit: 1c980dcbc1dd600104bc719ab59c216bc8ee0c4b
-    commits_after_base: 289
+    integration_branch: maxline-public-20261221.1
+    integration_commit: f1c3103bfbe43db4a9e178c88e829b246ceca3b4
+    commits_after_base: 391
     patch: patches/maxline-public.patch
-    patch_sha256: a29ff977fff71bb0c8e229acf9f43c6f2e333158be5e673446afae54e5f02607
+    patch_sha256: 43f2ee239ff6d02c1b6d2c009b424fe3e0332ba00cb30dc4a92dfc0921bcfca9
     release: 7.4.0-ysp-maxline-public-rockchip64
-    package_version: 7.4.0+git20261221+rk3588maxlinepublic-0ubuntu1
+    package_version: 7.4.0+git20261221.1+rk3588maxlinepublic-0ubuntu1
   wip:
-    integration_branch: maxline-wip-20261221
-    integration_commit: 34c9dba83d4ddd751b03871295c09e6b3ea32a90
+    integration_branch: maxline-wip-20261221.1
+    integration_commit: e8b00aca8a908322f55d6e03386b1280c17ba593
     commits_after_public: 24
     patch: patches/maxline-wip.patch
-    patch_sha256: e90682947be16bdede95c29cdf05883a090fa548f7f084810289d65c9098d9ad
+    patch_sha256: 379a6002cb58cd0acb8945b3b7d7db26c2dad293382df12f7080f1b2a684bab5
     release: 7.4.0-ysp-maxline-wip-rockchip64
-    package_version: 7.4.0+git20261221+rk3588maxlinewip-0ubuntu1
+    package_version: 7.4.0+git20261221.1+rk3588maxlinewip-0ubuntu1
 predecessor:
   # The 2026-09-13 v7.3-rc2 pin this refresh replaces. Its packages are
   # Superseded in ppa:yi-ding/ubuntu-rock-5b-experimental since the
@@ -179,16 +179,6 @@ series_deferred_20261220:
       Still requires struct rocket_device::max_cores and the multi-core slot
       rework from the unmerged "accel/rocket: RK3576 NPU (RKNN) enablement"
       series, which maxline does not carry.
-  needs_port_20261221:
-    # Trial-applied on 2026-12-21 and left out; each needs a real port.
-    report: ../../findings/2026-12-21-maxline-uncarried-series-trial.md
-    series:
-      - HDMI 8K v3
-      - HDMI VRR v2
-      - DW-DP HDR v1
-      - SMMUv3 PM v11 (also listed as PCIe IOMMU runtime PM v11)
-      - Hantro fault recovery v4
-      - generic USB-C DP-AltMode hotplug bridge v13
 series_added_20261221:
   # The fifteen series from Collabora's 2026-12-20 status table that the
   # 2026-12-20 pin did not carry and that apply on it. `fixed_by_hand` marks
@@ -233,6 +223,60 @@ series_from_linux_next_20261221:
       a prerequisite from outside the series; the other six are patches 1-6
       of hdmirx-bridge-prep v4 as applied. One kzalloc line was resolved by
       hand against the v7.4 treewide allocation conversion.
+series_ported_20261221:
+  # The six series the 2026-12-21 trial left out because each needed a port.
+  # All are `reconciled` in the ledger.
+  report: ../../findings/2026-12-21-maxline-six-series-ported.md
+  hdmi-8k:
+    version: v3
+    patches: 3
+    patchwork_series: 1212449
+    port: merged against HDMI YUV v6, overscan and the VOP2 fixes v4
+  hdmi-vrr:
+    version: v2
+    patches: 27
+    patchwork_series: 1203311
+    port: >-
+      three context conflicts, including the KUnit suites and test EDIDs; the
+      KUnit patches also drop two helper arguments that the carried HDMI
+      connector cleanup removed
+  dw-dp-hdr:
+    version: v1
+    patches: 5
+    patchwork_series: 1142620
+    port: >-
+      bind error unwinding follows DW-DP v13, and the max-bpc limit is read
+      from the range property because drm_connector.max_bpc no longer exists
+  smmuv3-pm:
+    version: v11
+    patches: 15
+    patchwork_series: 1175745
+    port: >-
+      patch 2 of 16 is already in v7.4; the shutdown path is adapted to the
+      v7.4 devm disable action
+  hantro-fault-recovery:
+    version: v4
+    patches: 18
+    patchwork_series: 1233228
+    port: two patches placed by hand around the carried fdinfo and tracepoint series
+    needs: hantro-media-next
+  usbc-dp-hpd-bridge:
+    version: v8
+    patches: 7
+    patchwork_series: 1189490
+    port: one context conflict in cdn-dp
+    note: >-
+      Collabora's status table links the stale v13 of the previous
+      incarnation (patchwork 1031212, 2025-12-08). v8 of 2026-10-20 is the
+      current posting.
+  hantro-media-next:
+    commits: 27
+    first_commit: 1baf1bf25f9f
+    note: >-
+      The 26 drivers/media/platform/verisilicon commits in next-20261218 that
+      v7.4 lacks, which hantro-fault-recovery v4 is based on, plus
+      7ced84a1887b "media: v4l2-ctrls: validate AV1 reference frame index",
+      which one of them needs. Two picks were resolved by hand.
 config:
   path: config/arm64-rockchip64.config
   sha256: 3bbf174222209cd72214c61bd2e4aa6129906c0256f52d5f4e61bfb5d80935da
@@ -246,16 +290,21 @@ verification:
   public_compile: pass
   wip_compile: pass
   source_package_build: pass
-  uploaded_to: ppa:yi-ding/ubuntu-rock-5b-experimental
-  uploaded: 2026-12-21
-  launchpad_source_public_id: 19243566
-  launchpad_source_wip_id: 19243569
-  launchpad_build_public_id: 34740133
-  launchpad_build_wip_id: 34740137
+  uploaded_to: none
+  archive_holds:
+    # The pin this one supersedes, uploaded earlier on 2026-12-21.
+    archive: ppa:yi-ding/ubuntu-rock-5b-experimental
+    uploaded: 2026-12-21
+    package_version_public: 7.4.0+git20261221+rk3588maxlinepublic-0ubuntu1
+    package_version_wip: 7.4.0+git20261221+rk3588maxlinewip-0ubuntu1
+    public_commit: 1c980dcbc1dd600104bc719ab59c216bc8ee0c4b
+    wip_commit: 34c9dba83d4ddd751b03871295c09e6b3ea32a90
+    launchpad_source_public_id: 19243566
+    launchpad_source_wip_id: 19243569
+    launchpad_build_public_id: 34740133
+    launchpad_build_wip_id: 34740137
   uploaded_note: >-
-    Both source packages were signed and uploaded on 2026-12-21; both arm64
-    builds succeeded and the binaries are Published. status.md W05 owns the
-    live archive record. The
-    2026-12-20 v7.4 pin (public 38e1e020273e, wip 8652a544539a) was
-    superseded by this one before any upload.
+    This pin, the 2026-12-21 pin plus the six ported series, has not been
+    uploaded. The archive holds its predecessor, built and Published on
+    2026-12-21; status.md W05 owns the live archive record.
   booted_on_rock_5b: false

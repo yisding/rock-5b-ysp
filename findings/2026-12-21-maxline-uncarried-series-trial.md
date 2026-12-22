@@ -80,6 +80,11 @@ pinned configuration, so it was compiled separately (below).
 
 ## The six that need a port
 
+All six were ported and pinned later the same day; the
+[port finding](2026-12-21-maxline-six-series-ported.md) has the result. What
+follows is what the trial found. The hotplug bridge entry describes the
+posting the status table links; the port used the current one, v8.
+
 - **HDMI 8K v3 (1212449, 3 patches).** Applies on bare `v7.4`. On maxline,
   the two-video-port splice patch rejects 8 of 79 hunks in
   `rockchip_drm_vop2.c`, and 12 once the VOP2 fixes v4 are also present. The
@@ -189,4 +194,6 @@ The trial is a trial application and a compile result, and the pin adds a
 full build of both profiles. Nothing was booted. The pinned source packages
 were uploaded to the experimental archive later the same day;
 [W05](../status.md#watch-w05) owns that record.
-The six series listed above are still not carried.
+The six series listed above were not carried by that pin. They were ported
+afterwards into `maxline-public-20261221.1`; see the
+[port finding](2026-12-21-maxline-six-series-ported.md).

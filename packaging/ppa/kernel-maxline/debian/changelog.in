@@ -24,6 +24,12 @@ linux-rockchip64-ysp-maxline-@PROFILE@ (@VERSION@) resolute; urgency=medium
     Y8/Y10 formats. The PHP IOMMU series enables an SMMU in front of the
     SATA, GMAC and USB host2 controllers.
   * Enabled VIDEO_ROCKCHIP_IEP2 and VIDEO_ROCKCHIP_JPEGD as modules.
+  * Ported the six remaining public series from Collabora's status table:
+    HDMI 8K output by splicing two VOP2 video ports, HDMI VRR and QMS,
+    DW-DP HDR metadata and BT.2020, SMMUv3 runtime and system PM, Hantro
+    fault and timeout recovery on top of the linux-next verisilicon
+    backlog, and the generic USB Type-C DP hotplug bridge. HDMI VRR adds
+    new KMS connector properties that are still under review upstream.
   * wip only: rebuilt the HDMI 2.1 FRL tail from Collabora's rockchip-v7.4
     branch.
   * Package a unique kernel release, DTB tree, and headers for Armbian,
