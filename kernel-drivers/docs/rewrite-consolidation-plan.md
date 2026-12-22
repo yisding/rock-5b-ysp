@@ -1,6 +1,8 @@
 # Rewrite-driver consolidation plan (measure, bound, subtract)
 
-> **Status:** Proposed 2026-12-20. No phase has started. Decisions D1–D5 below
+> **Status:** Proposed 2026-12-20. No phase has started. The register rows that
+> needed neither a board result nor an owner decision were fixed on 2026-12-22
+> ([finding](../../findings/2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md)). Decisions D1–D5 below
 > are the owner's and gate Phases 2–5.
 >
 > **Canonical gap:** the
@@ -204,11 +206,10 @@ Then refactor:
 
 - **Remove hard CCU** (D1): retry successors, retry tokens, group closure
   records, the cluster power lease and the coordinator descriptor chain. With
-  one attempt per job, the activation's separate reference count and
-  `rk_mpp_activation_try_reclaim()` go too, which removes M6 by construction
-  along with M10 and M14. If D1 keeps hard CCU, retain every predecessor until
-  job release, as RGA already does, and delete early reclaim.
-- **Delete write-only fields and unobservable states** (M8).
+  one attempt per job, the activation's separate reference count goes too,
+  along with M10 and M14. Early reclaim, and M6 with it, is already deleted.
+- **Delete write-only fields and unobservable states** (M8). Done on 2026-12-22
+  for the fields; `RESOURCES_QUARANTINED` and `CLOSURE_QUARANTINED` remain.
 - **One terminal function.** Error interrupt, timeout, IOMMU fault, abort,
   remove and shutdown call it; the hand-written unlock ladders go.
 - **One power count** (optional, last). Move clock enable and reset deassert

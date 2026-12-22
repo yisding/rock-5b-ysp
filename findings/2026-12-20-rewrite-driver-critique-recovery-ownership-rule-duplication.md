@@ -15,6 +15,10 @@
 > so; DESIGN for the follow-up. Nothing was built, booted or run for this
 > finding.
 
+> **Updated 2026-12-22 by** [the second review](2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md):
+> M2, M6, M8, M11, M12, R3, R4, R9 and R10 are fixed, R8 in part, and M13 is
+> withdrawn. The text below describes the drivers at `ab169b790c70`.
+
 ## Result
 
 Six review passes read all of the production code in both drivers (about 17,400
@@ -241,29 +245,29 @@ On this board both device nodes are `root:video 0660` with an ACL.
 | ID | Anchor | Defect | Evidence | Phase |
 |---|---|---|---|---|
 | M1 | `rk_mpp_hw_stop_active()` | AV1 is isolated for the rest of the boot after any abnormal terminal | Rechecked; hardware reach unmeasured | 1, 2 |
-| M2 | `rk_mpp_hw_remove()` | One quarantine blocks every MPP unbind | Rechecked | 2 |
+| M2 | `rk_mpp_hw_remove()` | One quarantine blocks every MPP unbind | Fixed in `507e184024bc` / `daa37009535d`: tests only devices sharing the owner's cluster or IOMMU group | 2 |
 | M3 | probe unwind, remove, shutdown | Retry-forever loops (five) | Two rechecked | 2 |
 | M4 | `rk_mpp_job_queue_current_locked()` | No bound on retained jobs per session | Rechecked | 2 |
 | M5 | `rk_mpp_av1_afbc_required_span()` | `WARN_ONCE` reachable from the validation ioctl | Fixed in `1197604321b6` / `dd79c1db9003`: a one-time info message | 2 |
-| M6 | `rk_mpp_activation_ref_put()` | Activation dereferenced after its reference is dropped; hard CCU only | Ordering rechecked; race HYPOTHESIS | 2 or 4 |
+| M6 | `rk_mpp_activation_ref_put()` | Activation dereferenced after its reference is dropped; hard CCU only | Fixed in `507e184024bc` / `daa37009535d`: the reclaim step is deleted; attempts are freed with the job | 2 or 4 |
 | M7 | `rk_mpp_import_iova_at_offset()` | Translation bounds the base, not the extent | Rechecked; effect HYPOTHESIS | 1 |
-| M8 | activation, reset domain, `rk_mpp_hw` | Write-only fields and unobservable states | Fields rechecked; states reported | 4 |
+| M8 | activation, reset domain, `rk_mpp_hw` | Write-only fields and unobservable states | Fixed in `507e184024bc` / `daa37009535d`: the fields and two of the states are deleted | 4 |
 | M9 | `rk_mpp_job_complete()` | The DONE debug event is recorded after the selected core is released, so it names no core | Fixed in `1197604321b6` / `dd79c1db9003`: recorded while the core is held | 2 |
 | M10 | `rk_mpp_cluster_rebuild_locked()` | Coordinator and reset domain are cleared and refilled under `hw_lock` while readers hold other locks; hard CCU only | Reported | 4 |
-| M11 | `rk_mpp_rkvenc2_thread()` | Interrupt status drained after recovery may have gated the clocks | Reported | 2 |
-| M12 | `rk_mpp_execute_jobs()` | Commands executed during batch collection run again when the syscall restarts | Reported; impact HYPOTHESIS | 2 |
-| M13 | `rk_mpp_trans_fd_to_iova()` | Late errors leave the new mappings on the session | Reported | 2 |
+| M11 | `rk_mpp_rkvenc2_thread()` | Interrupt status drained after recovery may have gated the clocks | Fixed in `507e184024bc` / `daa37009535d`: status is drained only when the core was not reset | 2 |
+| M12 | `rk_mpp_execute_jobs()` | Commands executed during batch collection run again when the syscall restarts | Fixed in `507e184024bc` / `daa37009535d`: such an ioctl returns `-EINTR` | 2 |
+| M13 | `rk_mpp_trans_fd_to_iova()` | Late errors leave the new mappings on the session | Withdrawn 2026-12-22: the mappings are the session's import cache, as `ABI.rst` documents and the vendor driver does | 2 |
 | M14 | `rk_mpp_cluster_start_ccu_job()`, `rk_mpp_rkvdec2_restart_ccu_job()` | Stale core-work mask against the power lease; a failed trylock aborts every dependent; hard CCU only | Reported; HYPOTHESIS | 4 |
 | R1 | `rk_rga2_check_scale_axis()` | Bilinear downscale of 16x or more accepted, then refused at emit | Fixed in `1197604321b6` / `dd79c1db9003`: the gate applies the emitter's limit | 3 |
 | R2 | `rk_rga2_dither_flags_allowed()` | RGB565 dither exemption covers one path of five | Fixed in `1197604321b6` / `dd79c1db9003` on the kernel side; librga's use of the bit on those paths is still unverified | 3 |
-| R3 | `rk_rga2_validate_image()` | 10-bit source crop alignment disagrees with the emitter | Partly rechecked | 3 |
-| R4 | `rk_rga2_rop_bitblt_allowed()` | In-place ROP with rotate checks the wrong rectangle | Reported | 3 |
+| R3 | `rk_rga2_validate_image()` | 10-bit source crop alignment disagrees with the emitter | Fixed in `ddf0d6815450` / `9d24fab1e724`: RGA2 refuses a start that is not a multiple of four | 3 |
+| R4 | `rk_rga2_rop_bitblt_allowed()` | In-place ROP with rotate checks the wrong rectangle | Fixed in `ddf0d6815450` / `9d24fab1e724`: tests the canvas rectangle | 3 |
 | R5 | `rk_rga2_decode_transform()` | Rotate decode differs between RGA2 and RGA3 | Reported | 3 |
 | R6 | `rk_rga_import_userptr()` | Every user buffer is pinned for write | Rechecked | 2 |
 | R7 | `rk_rga_charge_userptr_pages()` | Service-wide pin budget; no per-opener limits | Reported | 2 |
-| R8 | `rk_rga_job_queue_and_wait()` | Uninterruptible wait on a job a failed reset never completes | Wait rechecked; path reported | 1, 2 |
-| R9 | `rk_rga_job_queue_on_hw()` | Dispatch runs after the only hardware reference was handed to the job; also at the requeue and reroute sites | Code shape rechecked; use-after-free against unbind HYPOTHESIS | 2 |
-| R10 | `rk_rga_ioctl_blit()` | The kernel-owned acquire fd is closed before an interruptible wait, so a restarted syscall sees a closed or reused fd | Reported | 2 |
+| R8 | `rk_rga_job_queue_and_wait()` | Uninterruptible wait on a job a failed reset never completes | Partly fixed in `ddf0d6815450` / `9d24fab1e724`: a fatal signal ends the wait; the job itself is still not completed | 1, 2 |
+| R9 | `rk_rga_job_queue_on_hw()` | Dispatch runs after the only hardware reference was handed to the job; also at the requeue and reroute sites | Fixed in `ddf0d6815450` / `9d24fab1e724`: the dispatcher holds its own reference | 2 |
+| R10 | `rk_rga_ioctl_blit()` | The kernel-owned acquire fd is closed before an interruptible wait, so a restarted syscall sees a closed or reused fd | Fixed in `ddf0d6815450` / `9d24fab1e724`: returns `-EINTR` once an fd was closed | 2 |
 | R11 | `rk_rga2_prepare_img_mmu()` | Sink guards skipped for contiguous buffers | Rechecked | 2 |
 | R12 | `rk_rga_job_current_exec()`, `rk_rga_emitter_require_plan()` | KUnit hooks alter production control flow | Rechecked | 5 |
 | R13 | `rk_rga_hw_suspend()`, MPP suspend | Suspend returns `-EBUSY` instead of quiescing | Reported | 2 |

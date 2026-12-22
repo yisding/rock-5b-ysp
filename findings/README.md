@@ -206,10 +206,11 @@ The `/dev/rga` driver — session lifetime, userptr/dma-buf imports, and the 10-
 - [`2026-07-20`](2026-07-20-rga2-unmapped-page-table-dma-sync.md) — RGA2 syncs page-table memory through an unmapped DMA address
 - [`2026-07-17`](2026-07-17-rga-session-close-uaf.md) — RGA session-close force-free ignores refcounts; a leaked test handle exposed it as a kernel Oops
 
-### Clean-room rewrite drivers (66)
+### Clean-room rewrite drivers (67)
 
 The from-scratch MPP/RGA replacement: reviews, soft-CCU wedges, and reset/lifecycle races.
 
+- [`2026-12-22`](2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md) — Second rewrite review: 26 defects fixed on both lines, with less code; the RGA3 changes need the board first
 - [`2026-12-20`](2026-12-20-rewrite-driver-critique-recovery-ownership-rule-duplication.md) — Rewrite driver critique: input handling holds up; recovery, ownership bookkeeping and duplicated RGA rules are the weak parts
 - [`2026-12-15`](2026-12-15-rewrite-rga-clip-gate-rejected-librga-rotate-and-fill.md) — Rewrite RGA refused librga's clip window, which rejected every 90/270° rotate and imrectangle
 - [`2026-12-14`](2026-12-14-rewrite-6-18-kasan-first-conformance-run.md) — Rewrite 6.18 KASAN conformance: MPP and decode are clean, the RGA driver rejects every rotation
@@ -387,6 +388,7 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 `status.md` always uses current numbers.
 
 <!-- findings-index:start -->
+- [`2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md`](2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md) — Second rewrite review: 26 defects fixed on both lines, with less code; the RGA3 changes need the board first
 - [`2026-12-21-maxline-uncarried-series-trial.md`](2026-12-21-maxline-uncarried-series-trial.md) — Fifteen of the 21 uncarried RK3588 series apply and build on the 7.4 maxline; six need porting
 - [`2026-12-21-maxline-six-series-ported.md`](2026-12-21-maxline-six-series-ported.md) — The six left-out RK3588 series are ported onto the 7.4 maxline; both profiles build
 - [`2026-12-21-maxline-rebased-to-linux-7-4.md`](2026-12-21-maxline-rebased-to-linux-7-4.md) — Maxline rebased to Linux 7.4 and re-audited against every carried series

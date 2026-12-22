@@ -105,9 +105,8 @@ and its CCU/link/DCHS/power/timing resources. A committed hard-CCU retry gets a
 distinct successor and transfers the complete resource record; it never
 rewrites the predecessor in place. Terminal reasons accumulate under a stable
 priority, then one completion owner drains resources, releases selected-core
-and session-dispatch ownership, and alone publishes `DONE`. A retired drained
-predecessor becomes `RECLAIMABLE` only after its typed references are gone.
-Quarantine deliberately retains its exact references and resources through
+and session-dispatch ownership, and alone publishes `DONE`. Every attempt stays
+on its job's list and is freed with the job. Quarantine deliberately retains its exact references and resources through
 reboot. The [refactor case study](07-ownership-refactor-case-study.md) explains
 the checkpoint sequence that established these invariants.
 
@@ -135,9 +134,9 @@ across logical generations.
 Step 1 does not preempt a frame that is executing. Since the 2026-11-22 tips,
 close and `RESET_SESSION` mark the job cancelled and then wait up to 1 s (twice
 the watchdog) for it to reach `DONE` through its own IRQ or timeout, on every
-core, and fall into the reset path only if it does neither. No core has an
-engine-level stop, so the alternative is pulsing the reset lines of an engine
-that is still issuing bus transactions; on AV1, whose recovery is terminal,
+core, and fall into the reset path only if it does neither. The driver uses no
+engine-level stop (the vendor has one for RKVENC2 and RKVDEC2), so the
+alternative is pulsing the reset lines of an engine that is still issuing bus transactions; on AV1, whose recovery is terminal,
 that cost every user the decoder until reboot. The wait holds no lock and is
 uninterruptible. Timeout, IOMMU-fault, error-IRQ, remove, and shutdown still
 reset without an engine-level stop.
@@ -375,9 +374,9 @@ stronger than copying a pointer and hoping the job remains alive.
 The normal state progression is:
 
 ```text
-UNINSTALLED -> SLOTTED -> CLAIMED -> RETIRED -> RECLAIMABLE
+UNINSTALLED -> SLOTTED -> CLAIMED -> RETIRED
                       \-> QUARANTINED
-SLOTTED -> SUPERSEDED -> RETIRED -> RECLAIMABLE   (hard-CCU retry predecessor)
+SLOTTED -> SUPERSEDED   (hard-CCU retry predecessor)
 ```
 
 One claim helper owns every active-slot detach. A failed stop may restore the

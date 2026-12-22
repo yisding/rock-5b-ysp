@@ -165,6 +165,9 @@ fd-acquisition	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_kunit_ins
 fd-acquisition	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_kunit_install_fence_fd	1	reserved_fd = get_unused_fd_flags(O_CLOEXEC);
 fd-acquisition	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_fence_fd_state_kunit	1	fd = rk_rga_fence_create_fd(fence, &sync_file);
 fd-acquisition	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_fence_fd_state_kunit	2	fd = rk_rga_fence_create_fd(fence, &sync_file);
+manual-list-link	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_batch_refused_job_kunit	1	list_add_tail(&finished->session_link, &sessions[1]->active_jobs);
+manual-list-link	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_batch_refused_job_kunit	1	list_add_tail(&poller->link, &batch.jobs);
+manual-list-link	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_batch_refused_job_kunit	1	list_add_tail(&refused->link, &batch.jobs);
 manual-list-link	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_core_identity_kunit	1	list_add_tail(&dec0->link, &srv->hw_list);
 manual-list-link	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_core_identity_kunit	1	list_add_tail(&enc0->link, &srv->hw_list);
 manual-list-link	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_core_identity_kunit	1	list_add_tail(&enc2->link, &srv->hw_list);
@@ -240,6 +243,8 @@ manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_be
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_for_job_kunit	1	list_add_tail(&idle->node, &hw_list);
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_for_job_kunit	1	list_add_tail(&rga2_idle->node, &hw_list);
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_for_job_kunit	1	list_add_tail(&rga2_other->node, &hw_list);
+manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_for_job_kunit	1	list_move(&rga2_idle->node, &hw_list);
+manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_for_job_kunit	1	list_move_tail(&rga2_idle->node, &hw_list);
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_abort_queued_jobs_kunit	1	list_add_tail(&job0->node, &hw->job_queue);
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_abort_queued_jobs_kunit	1	list_add_tail(&job1->node, &hw->job_queue);
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	list_add_tail(&rga3.node, &session->rga->hw_list);

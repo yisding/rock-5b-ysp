@@ -2716,7 +2716,6 @@ static bool rk_mpp_activation_ref_put(struct rk_mpp_activation_ref *ref)
 	if (WARN_ON_ONCE(!refcount_dec_not_one(&activation->refs)))
 		return false;
 	memset(ref, 0, sizeof(*ref));
-	rk_mpp_activation_try_reclaim(activation);
 	rk_mpp_job_put(job);
 	return true;
 }
@@ -2994,6 +2993,22 @@ static bool rk_mpp_activation_finish_observed_terminal(
 	spin_unlock_irqrestore(&hw->lock, flags);
 	return finished;
 }
+static void rk_mpp_activation_quarantine_locked(
+		struct rk_mpp_service *srv, struct rk_mpp_activation_ref *ref,
+		enum rk_mpp_activation_transition_reason reason)
+{
+	struct rk_mpp_activation *activation = ref->activation;
+	lockdep_assert_held(&srv->quarantine_lock);
+	activation->closure.state = RK_MPP_ACTIVATION_CLOSURE_QUARANTINED;
+	activation->slot_state = RK_MPP_ACTIVATION_QUARANTINED;
+	activation->transition_reason = reason;
+	if (list_empty(&activation->quarantine_link)) {
+		list_add_tail(&activation->quarantine_link,
+			      &srv->quarantined_activations);
+		atomic_inc(&srv->quarantine_count);
+	}
+	memset(ref, 0, sizeof(*ref));
+}
 static bool rk_mpp_activation_claim_quarantine(
 		struct rk_mpp_hw *hw, struct rk_mpp_hw *ccu,
 		struct rk_mpp_activation_claim_token *token,
@@ -3048,17 +3063,7 @@ static bool rk_mpp_activation_claim_quarantine(
 				RK_MPP_ACTIVATION_RETIREMENT_CORE;
 		}
 	}
-	activation->closure.state = RK_MPP_ACTIVATION_CLOSURE_QUARANTINED;
-	activation->slot_state = RK_MPP_ACTIVATION_QUARANTINED;
-	activation->transition_reason = token->reason;
-	activation->quarantine_generation = token->ref.generation;
-	if (list_empty(&activation->quarantine_link)) {
-		list_add_tail(&activation->quarantine_link,
-			      &srv->quarantined_activations);
-		atomic_inc(&srv->quarantine_count);
-	}
-	activation->quarantine_ref_count++;
-	memset(&token->ref, 0, sizeof(token->ref));
+	rk_mpp_activation_quarantine_locked(srv, &token->ref, token->reason);
 	token->reason = RK_MPP_TRANSITION_NONE;
 	spin_unlock_irqrestore(&hw->lock, flags);
 	mutex_unlock(&srv->quarantine_lock);
@@ -3098,8 +3103,9 @@ static bool rk_mpp_hw_restore_or_quarantine(
 	return false;
 }
 static bool
-rk_mpp_service_has_quarantined_activation(struct rk_mpp_service *srv)
+rk_mpp_hw_has_quarantined_activation(struct rk_mpp_hw *hw)
 {
+	struct rk_mpp_service *srv = hw->srv;
 	bool found;
 	mutex_lock(&srv->quarantine_lock);
 	found = !list_empty(&srv->quarantined_activations);
@@ -3520,7 +3526,7 @@ static void rk_mpp_hw_remove(struct rk_mpp_hw *hw)
 {
 	bool dma_unquiesced = false;
 	int stop_ret = 0;
-	if (rk_mpp_service_has_quarantined_activation(hw->srv)) {
+	if (rk_mpp_hw_has_quarantined_activation(hw)) {
 		dma_unquiesced = true;
 		if (!stop_ret)
 			stop_ret = -EUCLEAN;
@@ -3528,7 +3534,7 @@ static void rk_mpp_hw_remove(struct rk_mpp_hw *hw)
 }
 static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
 {
-	if (rk_mpp_service_has_quarantined_activation(hw->srv)) {
+	if (rk_mpp_hw_has_quarantined_activation(hw)) {
 		dev_crit(hw->dev,
 			 "shutdown retaining quarantined DMA ownership until reboot\\n");
 		rk_mpp_hw_disable_irq(hw);
@@ -3546,7 +3552,6 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
             "\tRK_MPP_ACTIVATION_CLAIMED,\n"
             "\tRK_MPP_ACTIVATION_SUPERSEDED,\n"
             "\tRK_MPP_ACTIVATION_RETIRED,\n"
-            "\tRK_MPP_ACTIVATION_RECLAIMABLE,\n"
             "\tRK_MPP_ACTIVATION_QUARANTINED,\n"
             "};\n"
             "enum rk_mpp_activation_resource_state {\n"
@@ -3659,8 +3664,6 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
             "\trefcount_t refs;\n"
             "\tstruct list_head job_link;\n"
             "\tstruct list_head quarantine_link;\n"
-            "\tu32 quarantine_ref_count;\n"
-            "\tu64 quarantine_generation;\n"
             "\tstruct rk_mpp_job *job;\n"
             "\tstruct rk_mpp_hw *selected_hw;\n"
             "\tenum rk_mpp_activation_slot_state slot_state;\n"
@@ -3698,8 +3701,6 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
             "\trefcount_set(&activation->refs, 1);\n"
             "\tINIT_LIST_HEAD(&activation->job_link);\n"
             "\tINIT_LIST_HEAD(&activation->quarantine_link);\n"
-            "\tactivation->quarantine_ref_count = 0;\n"
-            "\tactivation->quarantine_generation = 0;\n"
             "\tactivation->job = job;\n"
             "\tactivation->selected_hw = NULL;\n"
             "\tactivation->slot_state = RK_MPP_ACTIVATION_UNINSTALLED;\n"
@@ -3843,29 +3844,10 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
             "static bool rk_mpp_activation_storage_released(\n"
             "\t\tconst struct rk_mpp_activation *activation)\n"
             "{\n"
-            "\tif (activation && activation->slot_state ==\n"
-            "\t\t\t  RK_MPP_ACTIVATION_RECLAIMABLE)\n"
-            "\t\treturn rk_mpp_activation_refs_released(activation) &&\n"
-            "\t\t       !activation->selected_hw &&\n"
-            "\t\t       (activation->resource_state ==\n"
-            "\t\t\t\tRK_MPP_ACTIVATION_RESOURCES_PRISTINE ||\n"
-            "\t\t\tactivation->resource_state ==\n"
-            "\t\t\t\tRK_MPP_ACTIVATION_RESOURCES_HANDED_OFF ||\n"
-            "\t\t\tactivation->resource_state ==\n"
-            "\t\t\t\tRK_MPP_ACTIVATION_RESOURCES_DRAINED) &&\n"
-            "\t\t       !memchr_inv(&activation->resources, 0,\n"
-            "\t\t\t\t    sizeof(activation->resources));\n"
             "\treturn rk_mpp_activation_refs_released(activation) &&\n"
             "\t       !activation->selected_hw &&\n"
             "\t       rk_mpp_activation_retirement_released(activation) &&\n"
-            "\t       (activation->resource_state ==\n"
-            "\t\t\tRK_MPP_ACTIVATION_RESOURCES_PRISTINE ||\n"
-            "\t\tactivation->resource_state ==\n"
-            "\t\t\tRK_MPP_ACTIVATION_RESOURCES_HANDED_OFF ||\n"
-            "\t\tactivation->resource_state ==\n"
-            "\t\t\tRK_MPP_ACTIVATION_RESOURCES_DRAINED) &&\n"
-            "\t       !memchr_inv(&activation->resources, 0,\n"
-            "\t\t\t    sizeof(activation->resources));\n"
+            "\t       rk_mpp_activation_resources_released(activation);\n"
             "}\n"
             "static struct rk_mpp_job *rk_mpp_activation_job(\n"
             "\t\tconst struct rk_mpp_activation *activation)\n"
@@ -4033,7 +4015,6 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
             "\tstruct rk_mpp_hw *ccu;\n"
             "\tstruct rk_mpp_service *srv = hw->srv;\n"
             "\tunsigned long flags;\n"
-            "\tu64 generation;\n"
             "\tint error = status ?: -EUCLEAN;\n"
             "\tlockdep_assert_held(&hw->run_lock);\n"
             "\tif (!token || !rk_mpp_activation_ref_valid(&token->ref))\n"
@@ -4043,7 +4024,6 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
             "\tccu = rk_mpp_job_resources(job)->rkvdec_ccu;\n"
             "\tif (ccu)\n"
             "\t\tlockdep_assert_held(&ccu->ccu_recovery_lock);\n"
-            "\tgeneration = token->ref.generation;\n"
             "\tmutex_lock(&srv->quarantine_lock);\n"
             "\tspin_lock_irqsave(&hw->lock, flags);\n"
             "\tif (core && !activation->closure.core.valid) {\n"
@@ -4051,19 +4031,8 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
             "\t\tactivation->closure.core.status = status;\n"
             "\t\tactivation->closure.core.valid = true;\n"
             "\t}\n"
-            "\tactivation->closure.state = RK_MPP_ACTIVATION_CLOSURE_QUARANTINED;\n"
-            "\tactivation->slot_state = RK_MPP_ACTIVATION_QUARANTINED;\n"
-            "\tactivation->resource_state =\n"
-            "\t\tRK_MPP_ACTIVATION_RESOURCES_QUARANTINED;\n"
-            "\tactivation->transition_reason = RK_MPP_TRANSITION_RETRY_REPLACED;\n"
-            "\tactivation->quarantine_generation = generation;\n"
-            "\tif (list_empty(&activation->quarantine_link)) {\n"
-            "\t\tlist_add_tail(&activation->quarantine_link,\n"
-            "\t\t\t      &srv->quarantined_activations);\n"
-            "\t\tatomic_inc(&srv->quarantine_count);\n"
-            "\t}\n"
-            "\tactivation->quarantine_ref_count++;\n"
-            "\tmemset(&token->ref, 0, sizeof(token->ref));\n"
+            "\trk_mpp_activation_quarantine_locked(srv, &token->ref,\n"
+            "\t\t\t\t\t    RK_MPP_TRANSITION_RETRY_REPLACED);\n"
             "\tspin_unlock_irqrestore(&hw->lock, flags);\n"
             "\tmutex_unlock(&srv->quarantine_lock);\n"
             "\trk_mpp_hw_handle_reset_failure(hw, error);\n"
@@ -4243,7 +4212,6 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
             "\thw->reset_domain = domain;\n"
             "\tdomain->node = node;\n"
             "\tdomain->reset_domain_state = RK_MPP_RESET_DOMAIN_IDLE;\n"
-            "\tatomic_read(&domain->reset_domain_operation_pending);\n"
             "\tdomain->backend_ops->assert(domain, hw);\n"
             "\trk_mpp_cluster_register_member_locked(cluster, hw);\n"
             "\trk_mpp_hw_init_cluster_locked(hw);\n"
@@ -4535,7 +4503,6 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
             self.assertIn("mpp-reset-domain-binding-access", baseline_text)
             self.assertIn("mpp-reset-domain-registry-access", baseline_text)
             self.assertIn("mpp-reset-domain-state-write", baseline_text)
-            self.assertIn("mpp-reset-domain-pending-access", baseline_text)
             self.assertIn("mpp-reset-backend-access", baseline_text)
             self.assertIn("mpp-cluster-lifecycle-entry", baseline_text)
             self.assertIn("mpp-cluster-topology-entry", baseline_text)
@@ -4642,14 +4609,6 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
                     "\thws[0]->reset_domain = domain;\n"
                     "\tdomain->members.next = &domain->members;\n"
                     "\tdomains[0]->reset_domain_epoch++;\n"
-                    "\tatomic_set(\n"
-                    "\t\t&domains[0]->reset_domain_operation_pending, 0);\n"
-                    "\tatomic_inc_return(\n"
-                    "\t\t&domains[0]->reset_domain_operation_pending);\n"
-                    "\tatomic_dec(\n"
-                    "\t\t&domains[0]->reset_domain_operation_pending);\n"
-                    "\tatomic_add(1,\n"
-                    "\t\t&domains[0]->reset_domain_operation_pending);\n"
                     "\trk_mpp_cluster_unregister_member_locked(hw);\n"
                     "\trk_mpp_cluster_get_locked(srv, node, &added);\n"
                     "\trk_mpp_cluster_dma_group_count_locked(cluster);\n"
@@ -4745,9 +4704,6 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
                 "NEW\tmpp-reset-domain-registry-access", changed.stderr
             )
             self.assertIn("NEW\tmpp-reset-domain-state-write", changed.stderr)
-            self.assertIn(
-                "NEW\tmpp-reset-domain-pending-access", changed.stderr
-            )
             self.assertIn("NEW\tmpp-reset-backend-access", changed.stderr)
             self.assertIn("NEW\tmpp-cluster-lifecycle-entry", changed.stderr)
             self.assertIn("NEW\tmpp-cluster-topology-entry", changed.stderr)
@@ -4806,22 +4762,6 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
                 (
                     "mpp-reset-domain-operation-entry",
                     "rk_mpp_reset_domain_finish",
-                ),
-                (
-                    "mpp-reset-domain-state-write",
-                    "atomic_set( &domains[0]->reset_domain_operation_pending",
-                ),
-                (
-                    "mpp-reset-domain-state-write",
-                    "atomic_inc_return( &domains[0]->reset_domain_operation_pending",
-                ),
-                (
-                    "mpp-reset-domain-state-write",
-                    "atomic_dec( &domains[0]->reset_domain_operation_pending",
-                ),
-                (
-                    "mpp-reset-domain-state-write",
-                    "atomic_add(1, &domains[0]->reset_domain_operation_pending",
                 ),
                 (
                     "mpp-reset-domain-member-entry",
@@ -5784,10 +5724,10 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
                 ),
                 (
                     "storage release ignores outstanding owners",
-                    "\t\treturn rk_mpp_activation_refs_released(activation) &&\n"
-                    "\t\t       !activation->selected_hw &&\n",
-                    "\t\treturn true &&\n"
-                    "\t\t       !activation->selected_hw &&\n",
+                    "\treturn rk_mpp_activation_refs_released(activation) &&\n"
+                    "\t       !activation->selected_hw &&\n",
+                    "\treturn true &&\n"
+                    "\t       !activation->selected_hw &&\n",
                     "exact activation reference contract drifted",
                 ),
             )
@@ -6068,10 +6008,10 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
                 (
                     "removed remove and shutdown quarantine gates",
                     pristine.replace(
-                        "rk_mpp_service_has_quarantined_activation(hw->srv)",
+                        "rk_mpp_hw_has_quarantined_activation(hw)",
                         "false",
                     ),
-                    "unexpected rk_mpp_service_has_quarantined_activation "
+                    "unexpected rk_mpp_hw_has_quarantined_activation "
                     "call map",
                 ),
             )

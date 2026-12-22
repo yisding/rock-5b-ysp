@@ -1,19 +1,16 @@
 # Rewrite protected-state writer inventory; new signals fail, resolved signals are allowed.
-# source-head	1197604321b6359961cda475a554d39b89ee526d
-# source-head	dd79c1db9003f3810cde675906cc11af1df899b9
+# source-head	5258a8dc16661d760faba772230bf1e62e748d05
+# source-head	c4ab6912a89a27bc74649a717e58273229800994
 # category	source	function	ordinal	normalized source signal
-mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_claim_quarantine	1	activation->resource_state = RK_MPP_ACTIVATION_RESOURCES_QUARANTINED;
-mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_claim_quarantine	1	activation->slot_state = RK_MPP_ACTIVATION_QUARANTINED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_drain_resources	1	activation->resource_state = RK_MPP_ACTIVATION_RESOURCES_DRAINED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_finish_observed_terminal_locked	1	activation->slot_state = RK_MPP_ACTIVATION_RETIRED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_finish_terminal_locked	1	activation->slot_state = RK_MPP_ACTIVATION_RETIRED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_install_locked	1	activation->resource_state = RK_MPP_ACTIVATION_RESOURCES_OWNED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_install_locked	1	activation->slot_state = RK_MPP_ACTIVATION_SLOTTED;
-mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_retry_quarantine	1	activation->resource_state = RK_MPP_ACTIVATION_RESOURCES_QUARANTINED;
-mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_retry_quarantine	1	activation->slot_state = RK_MPP_ACTIVATION_QUARANTINED;
+mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_quarantine_locked	1	activation->resource_state = RK_MPP_ACTIVATION_RESOURCES_QUARANTINED;
+mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_quarantine_locked	1	activation->slot_state = RK_MPP_ACTIVATION_QUARANTINED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_storage_init	1	activation->resource_state = RK_MPP_ACTIVATION_RESOURCES_PRISTINE;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_storage_init	1	activation->slot_state = RK_MPP_ACTIVATION_UNINSTALLED;
-mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_try_reclaim	1	activation->slot_state = RK_MPP_ACTIVATION_RECLAIMABLE;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_claim_active_locked	1	activation->slot_state = RK_MPP_ACTIVATION_CLAIMED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_claim_active_locked	1	if (WARN_ON_ONCE(!rk_mpp_activation_note_reason(activation, reason, false, 0))) { activation->slot_state = RK_MPP_ACTIVATION_SLOTTED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_commit_active_retry	1	old->resource_state = RK_MPP_ACTIVATION_RESOURCES_HANDED_OFF;
@@ -50,12 +47,9 @@ mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_schedule_timeout	1	if (!rk_mpp_activation_ref_empty(&replacement) && WARN_ON_ONCE(!rk_mpp_activation_ref_move(&hw->timeout_ref, &replacement))) goto snapshot_deadline;
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_schedule_timeout	1	if (hw->active_ref.activation != hw->timeout_ref.activation || hw->active_ref.generation != hw->timeout_ref.generation) { if (!rk_mpp_activation_ref_empty(&hw->active_ref) && WARN_ON_ONCE(!rk_mpp_activation_ref_clone(&replacement, &hw->active_ref))) goto snapshot_deadline;
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_take_timeout_ref	1	taken = rk_mpp_activation_ref_empty(&hw->timeout_ref) ? false : rk_mpp_activation_ref_move(ref, &hw->timeout_ref);
-mpp-generation-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_claim_quarantine	1	activation->quarantine_generation = token->ref.generation;
 mpp-generation-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_install_locked	1	activation->generation = generation;
 mpp-generation-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_ref_get	1	ref->generation = activation->generation;
-mpp-generation-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_retry_quarantine	1	activation->quarantine_generation = generation;
 mpp-generation-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_storage_init	1	activation->generation = 0;
-mpp-generation-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_storage_init	1	activation->quarantine_generation = 0;
 mpp-generation-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_av1_afbc_ack_locked	1	hw->av1_afbc_status_generation = hw->av1_afbc_armed_generation;
 mpp-generation-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_av1_disarm_afbc	1	hw->av1_afbc_armed_generation = 0;
 mpp-generation-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_av1_disarm_afbc	1	hw->av1_afbc_status_generation = 0;

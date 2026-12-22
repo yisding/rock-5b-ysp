@@ -77,21 +77,10 @@ MPP_RESET_DOMAIN_BINDING_RE = re.compile(
     r"reset_domain_link)\b"
 )
 MPP_RESET_DOMAIN_REGISTRY_ACCESS_RE = re.compile(r"\bdomain->(?:node|members)\b")
-MPP_RESET_DOMAIN_STATE_DIRECT_WRITE_RE = field_write_re(
-    r"reset_domain_(?:operation_pending|state|epoch|responsible|pulse_count|"
-    r"deassert_count|refusal_count|overlap_count|member_count|"
-    r"last_core_id|last_error)",
+MPP_RESET_DOMAIN_STATE_WRITE_RE = field_write_re(
+    r"reset_domain_(?:state|epoch|responsible|member_count)",
     publishers=rf"(?:{FIELD_PUBLISHERS}|atomic_(?!(?:read(?:_[A-Za-z0-9_]+)?|"
     rf"cond_read_(?:relaxed|acquire))\s*\()[A-Za-z0-9_]+)",
-)
-MPP_RESET_DOMAIN_STATE_WRITE_RE = re.compile(
-    rf"(?:{MPP_RESET_DOMAIN_STATE_DIRECT_WRITE_RE.pattern}|"
-    rf"\batomic_(?!(?:read(?:_[A-Za-z0-9_]+)?|"
-    rf"cond_read_(?:relaxed|acquire))\s*\()[A-Za-z0-9_]+\s*\(\s*"
-    rf"[^,]+,\s*&?\s*{FIELD_TARGET}reset_domain_operation_pending\b)"
-)
-MPP_RESET_DOMAIN_PENDING_ACCESS_RE = re.compile(
-    r"\breset_domain_operation_pending\b"
 )
 MPP_RESET_BACKEND_ACCESS_RE = re.compile(r"\b(?:backend_ops|backend_data)\b")
 MPP_CLUSTER_LIFECYCLE_RE = re.compile(
@@ -239,9 +228,9 @@ ACTIVATION_FIELD_PUBLISHERS = rf"(?:{FIELD_PUBLISHERS}|memset|memcpy|memmove)"
 MPP_ACTIVATION_OBJECT_TARGET = rf"{FIELD_TARGET}activation_storage"
 MPP_ACTIVATION_FIELDS = (
     r"job|selected_hw|slot_state|resource_state|transition_reason|reason_mask|"
-    r"reason_result_mask|reason_result|final_result|outcome_finalized|generation|"
+    r"reason_result_mask|reason_result|outcome_finalized|generation|"
     r"watchdog_deadline|watchdog_deadline_valid|closure|quarantine_link|"
-    r"quarantine_ref_count|quarantine_generation|resources"
+    r"resources"
 )
 ACTIVATION_POINTER_QUALIFIERS = (
     r"(?:(?:const|volatile|restrict|__restrict|__restrict__)\b\s*)*"
@@ -309,7 +298,7 @@ MPP_ACTIVATION_ENTRY_RE = re.compile(
     r"rk_mpp_hw_(?:advance_active_generation_locked|install_active_locked|"
     r"claim_active_locked|restore_active_locked|restore_or_quarantine|"
     r"job_is_quarantined|active_retry_(?:ready|matches_locked)|"
-    r"commit_active_retry)|rk_mpp_service_has_quarantined_activation)\s*\("
+    r"commit_active_retry)|rk_mpp_hw_has_quarantined_activation)\s*\("
 )
 MPP_RETRY_TOKEN_ACCESS_RE = re.compile(
     r"\btoken\s*(?:->|\.)\s*ref\b"
@@ -370,18 +359,6 @@ MPP_QUARANTINE_LINK_WRITE_RE = re.compile(
     r"\b(?:INIT_LIST_HEAD|list_(?:add(?:_tail)?|del(?:_init)?|move(?:_tail)?|"
     r"replace(?:_init)?|splice(?:_init)?(?:_tail)?|swap))\s*\([^;]*"
     rf"{FIELD_TARGET}quarantine_link\b)"
-)
-MPP_QUARANTINE_REF_ACCESS_RE = re.compile(
-    rf"{FIELD_TARGET}quarantine_ref_count\b"
-)
-MPP_QUARANTINE_REF_WRITE_RE = field_write_re(
-    r"quarantine_ref_count", publishers=ACTIVATION_FIELD_PUBLISHERS
-)
-MPP_QUARANTINE_GENERATION_ACCESS_RE = re.compile(
-    rf"{FIELD_TARGET}quarantine_generation\b"
-)
-MPP_QUARANTINE_GENERATION_WRITE_RE = field_write_re(
-    r"quarantine_generation", publishers=ACTIVATION_FIELD_PUBLISHERS
 )
 MPP_ACTIVATION_ACCESS_RE = re.compile(
     rf"(?:{MPP_ACTIVATION_OBJECT_TARGET}\b|"
@@ -565,7 +542,7 @@ MPP_ACTIVATION_DEADLINE_WRITE_OWNERS = {
     "rk_mpp_hw_commit_active_retry",
 }
 MPP_ACTIVATION_SLOT_STATE_ACCESS_OWNERS = {
-    "rk_mpp_activation_claim_quarantine",
+    "rk_mpp_activation_quarantine_locked",
     "rk_mpp_activation_claim_put",
     "rk_mpp_activation_selectable_locked",
     "rk_mpp_activation_selected_hw_releasable_locked",
@@ -574,7 +551,6 @@ MPP_ACTIVATION_SLOT_STATE_ACCESS_OWNERS = {
     "rk_mpp_activation_storage_init",
     "rk_mpp_activation_install_locked",
     "rk_mpp_activation_observation_matches",
-    "rk_mpp_activation_storage_released",
     "rk_mpp_activation_retirement_released",
     "rk_mpp_activation_free_unpublished",
     "rk_mpp_hw_claim_active_locked",
@@ -583,12 +559,10 @@ MPP_ACTIVATION_SLOT_STATE_ACCESS_OWNERS = {
     "rk_mpp_hw_commit_active_retry",
     "rk_mpp_hw_job_is_quarantined",
     "rk_mpp_activation_finish_retry_locked",
-    "rk_mpp_activation_retry_quarantine",
     "rk_mpp_hw_install_active_locked",
-    "rk_mpp_activation_try_reclaim",
 }
 MPP_ACTIVATION_SLOT_STATE_WRITE_OWNERS = {
-    "rk_mpp_activation_claim_quarantine",
+    "rk_mpp_activation_quarantine_locked",
     "rk_mpp_activation_finish_terminal_locked",
     "rk_mpp_activation_finish_observed_terminal_locked",
     "rk_mpp_activation_storage_init",
@@ -596,9 +570,7 @@ MPP_ACTIVATION_SLOT_STATE_WRITE_OWNERS = {
     "rk_mpp_hw_claim_active_locked",
     "rk_mpp_hw_restore_active_locked",
     "rk_mpp_hw_commit_active_retry",
-    "rk_mpp_activation_retry_quarantine",
     "rk_mpp_hw_install_active_locked",
-    "rk_mpp_activation_try_reclaim",
 }
 MPP_ACTIVATION_REASON_ACCESS_OWNERS = MPP_ACTIVATION_SLOT_STATE_ACCESS_OWNERS | {
     "rk_mpp_activation_finalize_result",
@@ -610,7 +582,6 @@ MPP_ACTIVATION_REFCOUNT_ACCESS_OWNERS = {
     "rk_mpp_activation_ref_clone",
     "rk_mpp_activation_ref_put",
     "rk_mpp_activation_refs_released",
-    "rk_mpp_activation_try_reclaim",
     "rk_mpp_activation_free_unpublished",
     "rk_mpp_job_release_activation_storage",
 }
@@ -621,10 +592,10 @@ MPP_ACTIVATION_REFCOUNT_WRITE_OWNERS = {
     "rk_mpp_activation_ref_put",
     "rk_mpp_activation_free_unpublished",
     "rk_mpp_job_release_activation_storage",
-    "rk_mpp_activation_try_reclaim",
 }
 MPP_ACTIVATION_CLOSURE_ACCESS_OWNERS = {
     "rk_mpp_activation_claim_quarantine",
+    "rk_mpp_activation_quarantine_locked",
     "rk_mpp_activation_closure_pristine",
     "rk_mpp_activation_finish_terminal_locked",
     "rk_mpp_activation_finish_observed_terminal_locked",
@@ -641,12 +612,11 @@ MPP_ACTIVATION_CLOSURE_WRITE_OWNERS = {
     "rk_mpp_activation_storage_init",
 }
 MPP_ACTIVATION_CLOSURE_STATE_WRITE_OWNERS = {
-    "rk_mpp_activation_claim_quarantine",
+    "rk_mpp_activation_quarantine_locked",
     "rk_mpp_activation_finish_terminal_locked",
     "rk_mpp_activation_finish_observed_terminal_locked",
     "rk_mpp_activation_finish_retry_locked",
     "rk_mpp_hw_commit_active_retry",
-    "rk_mpp_activation_retry_quarantine",
 }
 MPP_ACTIVATION_CLOSURE_GROUP_WRITE_OWNERS = {
     "rk_mpp_activation_claim_quarantine",
@@ -714,37 +684,35 @@ MPP_CLAIM_TOKEN_WRITE_OWNERS = {
     "rk_mpp_hw_restore_active_locked",
 }
 MPP_ACTIVATION_QUARANTINE_ACCESS_OWNERS = {
-    "rk_mpp_activation_claim_quarantine",
+    "rk_mpp_activation_quarantine_locked",
     "rk_mpp_activation_storage_init",
-    "rk_mpp_activation_retry_quarantine",
 }
 MPP_ACTIVATION_QUARANTINE_WRITE_OWNERS = (
     MPP_ACTIVATION_QUARANTINE_ACCESS_OWNERS
 )
 MPP_QUARANTINE_LOCK_ACCESS_OWNERS = {
     "rk_mpp_activation_claim_quarantine",
-    "rk_mpp_service_has_quarantined_activation",
+    "rk_mpp_activation_quarantine_locked",
+    "rk_mpp_hw_has_quarantined_activation",
     "rk_mpp_service_state_init",
     "rk_mpp_activation_retry_quarantine",
 }
 MPP_QUARANTINE_LIST_ACCESS_OWNERS = MPP_QUARANTINE_LOCK_ACCESS_OWNERS
 MPP_QUARANTINE_LIST_WRITE_OWNERS = {
-    "rk_mpp_activation_claim_quarantine",
+    "rk_mpp_activation_quarantine_locked",
     "rk_mpp_service_state_init",
-    "rk_mpp_activation_retry_quarantine",
 }
 MPP_QUARANTINE_COUNT_ACCESS_OWNERS = {
-    "rk_mpp_activation_claim_quarantine",
+    "rk_mpp_activation_quarantine_locked",
     "rk_mpp_runtime_register",
     "rk_mpp_service_state_init",
-    "rk_mpp_activation_retry_quarantine",
 }
 MPP_QUARANTINE_COUNT_WRITE_OWNERS = {
-    "rk_mpp_activation_claim_quarantine",
+    "rk_mpp_activation_quarantine_locked",
     "rk_mpp_service_state_init",
-    "rk_mpp_activation_retry_quarantine",
 }
 MPP_SELECTED_HW_ACCESS_OWNERS = {
+    "rk_mpp_activation_involves_hw",
     "rk_mpp_activation_claim_quarantine",
     "rk_mpp_activation_finish_terminal_locked",
     "rk_mpp_activation_finish_observed_terminal_locked",
@@ -755,7 +723,6 @@ MPP_SELECTED_HW_ACCESS_OWNERS = {
     "rk_mpp_activation_selected_hw_releasable_locked",
     "rk_mpp_activation_storage_released",
     "rk_mpp_activation_take_selected_hw_locked",
-    "rk_mpp_activation_try_reclaim",
     "rk_mpp_av1_submit",
     "rk_mpp_av1_validate",
     "rk_mpp_av1_activation_publish_and_start",
@@ -836,7 +803,6 @@ MPP_CURRENT_ACTIVATION_ACCESS_OWNERS = {
     "rk_mpp_activation_init",
     "rk_mpp_activation_selectable_locked",
     "rk_mpp_activation_selected_hw_releasable_locked",
-    "rk_mpp_activation_try_reclaim",
     "rk_mpp_av1_submit",
     "rk_mpp_av1_validate",
     "rk_mpp_av1_activation_publish_and_start",
@@ -912,7 +878,7 @@ MPP_CURRENT_ACTIVATION_ACCESS_OWNERS = {
     "rk_mpp_rkvenc2_validate",
     "rk_mpp_scheduler_take_job",
     "rk_mpp_scheduler_work",
-    "rk_mpp_execute_jobs",
+    "rk_mpp_batch_submit_job",
 }
 MPP_CURRENT_ACTIVATION_WRITE_OWNERS = {
     "rk_mpp_activation_init",
@@ -921,7 +887,6 @@ MPP_CURRENT_ACTIVATION_WRITE_OWNERS = {
 }
 MPP_ACTIVATION_STORAGE_ACCESS_OWNERS = {
     "rk_mpp_activation_init",
-    "rk_mpp_activation_try_reclaim",
     "rk_mpp_job_release_activation_storage",
 }
 MPP_ACTIVATION_LIST_ACCESS_OWNERS = {
@@ -947,7 +912,6 @@ MPP_ACTIVATION_LINK_ACCESS_OWNERS = {
     "rk_mpp_activation_init",
     "rk_mpp_activation_selectable_locked",
     "rk_mpp_activation_selected_hw_releasable_locked",
-    "rk_mpp_activation_try_reclaim",
     "rk_mpp_activation_free_unpublished",
     "rk_mpp_dispatch_lease_released",
     "rk_mpp_hw_restore_active_locked",
@@ -960,7 +924,6 @@ MPP_ACTIVATION_LINK_WRITE_OWNERS = {
     "rk_mpp_activation_init",
     "rk_mpp_job_release_activation_storage",
     "rk_mpp_hw_commit_active_retry",
-    "rk_mpp_activation_try_reclaim",
 }
 MPP_ACTIVATION_ALLOCATION_OWNERS = {
     "rk_mpp_activation_alloc_successor",
@@ -968,11 +931,11 @@ MPP_ACTIVATION_ALLOCATION_OWNERS = {
 MPP_ACTIVATION_FREE_OWNERS = {
     "rk_mpp_activation_free_unpublished",
     "rk_mpp_job_release_activation_storage",
-    "rk_mpp_activation_try_reclaim",
 }
 MPP_RKVDEC_CCU_ACCESS_RE = re.compile(rf"{FIELD_TARGET}rkvdec_ccu\b")
 MPP_RKVDEC_CCU_WRITE_RE = field_write_re(r"rkvdec_ccu")
 MPP_RKVDEC_CCU_ACCESS_OWNERS = {
+    "rk_mpp_activation_involves_hw",
     "rk_mpp_activation_claim_quarantine",
     "rk_mpp_activation_finish_terminal_locked",
     "rk_mpp_activation_finish_observed_terminal_locked",
@@ -1142,7 +1105,6 @@ DISPATCH_OWNER_ACCESS_OWNERS = {
     "rk_mpp_dispatch_lease_release_locked",
     "rk_mpp_dispatch_lease_transfer_locked",
     "rk_mpp_hw_active_retry_matches_locked",
-    "rk_mpp_activation_try_reclaim",
 }
 DISPATCH_OWNER_WRITE_OWNERS = {
     "rk_mpp_dispatch_lease_acquire_locked",
@@ -1972,6 +1934,7 @@ def validate_mpp_activation_ref_contract(
         if re.search(ref_type, function.signature + " " + function.text)
     }
     expected_ref_users = {
+        "rk_mpp_activation_quarantine_locked",
         "rk_mpp_activation_ref_empty",
         "rk_mpp_activation_ref_valid",
         "rk_mpp_activation_ref_get",
@@ -1991,6 +1954,7 @@ def validate_mpp_activation_ref_contract(
         raise ValueError(f"unexpected activation reference owner set: {sorted(ref_users)}")
 
     allowed_address_consumers = {
+        "rk_mpp_activation_quarantine_locked",
         "rk_mpp_activation_ref_empty",
         "rk_mpp_activation_ref_valid",
         "rk_mpp_activation_ref_get",
@@ -2017,17 +1981,6 @@ def validate_mpp_activation_ref_contract(
         for _line, statement in function.statements:
             for expression in expressions:
                 consumers = direct_address_consumers(statement, expression)
-                if (
-                    function.name
-                    in {
-                        "rk_mpp_activation_claim_quarantine",
-                        "rk_mpp_activation_retry_quarantine",
-                    }
-                    and expression == "token->ref"
-                    and statement
-                    == "memset(&token->ref, 0, sizeof(token->ref));"
-                ):
-                    consumers.discard("memset")
                 unreviewed = consumers - allowed_address_consumers
                 if unreviewed:
                     raise ValueError(
@@ -2105,7 +2058,6 @@ def validate_mpp_activation_ref_contract(
             "if (WARN_ON_ONCE(!refcount_dec_not_one(&activation->refs))) "
             "return false;",
             "memset(ref, 0, sizeof(*ref));",
-            "rk_mpp_activation_try_reclaim(activation);",
             "rk_mpp_job_put(job);",
             "return true;",
         ),
@@ -2113,28 +2065,10 @@ def validate_mpp_activation_ref_contract(
             "return activation && refcount_read(&activation->refs) == 1;",
         ),
         "rk_mpp_activation_storage_released": (
-            "if (activation && activation->slot_state == "
-            "RK_MPP_ACTIVATION_RECLAIMABLE) return "
-            "rk_mpp_activation_refs_released(activation) && "
-            "!activation->selected_hw && (activation->resource_state == "
-            "RK_MPP_ACTIVATION_RESOURCES_PRISTINE || "
-            "activation->resource_state == "
-            "RK_MPP_ACTIVATION_RESOURCES_HANDED_OFF || "
-            "activation->resource_state == "
-            "RK_MPP_ACTIVATION_RESOURCES_DRAINED) && "
-            "!memchr_inv(&activation->resources, 0, "
-            "sizeof(activation->resources));",
             "return rk_mpp_activation_refs_released(activation) && "
             "!activation->selected_hw && "
             "rk_mpp_activation_retirement_released(activation) && "
-            "(activation->resource_state == "
-            "RK_MPP_ACTIVATION_RESOURCES_PRISTINE || "
-            "activation->resource_state == "
-            "RK_MPP_ACTIVATION_RESOURCES_HANDED_OFF || "
-            "activation->resource_state == "
-            "RK_MPP_ACTIVATION_RESOURCES_DRAINED) && "
-            "!memchr_inv(&activation->resources, 0, "
-            "sizeof(activation->resources));",
+            "rk_mpp_activation_resources_released(activation);",
         ),
         "rk_mpp_hw_take_timeout_ref": (
             "unsigned long flags;",
@@ -2178,7 +2112,7 @@ def validate_mpp_activation_ref_contract(
             "rk_mpp_hw_timeout_work": 1,
         },
         "rk_mpp_activation_refs_released": {
-            "rk_mpp_activation_storage_released": 2,
+            "rk_mpp_activation_storage_released": 1,
             "rk_mpp_activation_free_unpublished": 1,
             "rk_mpp_job_release_activation_storage": 1,
         },
@@ -2306,12 +2240,8 @@ def validate_mpp_retry_retirement_contract(
         (
             "rk_mpp_activation_ref_valid(&token->ref)",
             "activation = token->ref.activation",
-            "generation = token->ref.generation",
-            "RK_MPP_ACTIVATION_CLOSURE_QUARANTINED",
-            "RK_MPP_ACTIVATION_QUARANTINED",
-            "activation->quarantine_generation = generation",
-            "activation->quarantine_ref_count++",
-            "memset(&token->ref, 0, sizeof(token->ref))",
+            "rk_mpp_activation_quarantine_locked(srv, &token->ref, "
+            "RK_MPP_TRANSITION_RETRY_REPLACED)",
             "rk_mpp_hw_handle_reset_failure(hw, error)",
         ),
     )
@@ -2426,7 +2356,6 @@ def validate_mpp_retry_retirement_contract(
             "struct rk_mpp_hw *ccu;",
             "struct rk_mpp_service *srv = hw->srv;",
             "unsigned long flags;",
-            "u64 generation;",
             "int error = status ?: -EUCLEAN;",
             "lockdep_assert_held(&hw->run_lock);",
             "if (!token || !rk_mpp_activation_ref_valid(&token->ref)) "
@@ -2435,27 +2364,14 @@ def validate_mpp_retry_retirement_contract(
             "job = activation->job;",
             "ccu = rk_mpp_job_resources(job)->rkvdec_ccu;",
             "if (ccu) lockdep_assert_held(&ccu->ccu_recovery_lock);",
-            "generation = token->ref.generation;",
             "mutex_lock(&srv->quarantine_lock);",
             "spin_lock_irqsave(&hw->lock, flags);",
             "if (core && !activation->closure.core.valid) { "
             "activation->closure.core.result = *core;",
             "activation->closure.core.status = status;",
             "activation->closure.core.valid = true;",
-            "} activation->closure.state = "
-            "RK_MPP_ACTIVATION_CLOSURE_QUARANTINED;",
-            "activation->slot_state = RK_MPP_ACTIVATION_QUARANTINED;",
-            "activation->resource_state = "
-            "RK_MPP_ACTIVATION_RESOURCES_QUARANTINED;",
-            "activation->transition_reason = "
-            "RK_MPP_TRANSITION_RETRY_REPLACED;",
-            "activation->quarantine_generation = generation;",
-            "if (list_empty(&activation->quarantine_link)) { "
-            "list_add_tail(&activation->quarantine_link, "
-            "&srv->quarantined_activations);",
-            "atomic_inc(&srv->quarantine_count);",
-            "} activation->quarantine_ref_count++;",
-            "memset(&token->ref, 0, sizeof(token->ref));",
+            "} rk_mpp_activation_quarantine_locked(srv, &token->ref, "
+            "RK_MPP_TRANSITION_RETRY_REPLACED);",
             "spin_unlock_irqrestore(&hw->lock, flags);",
             "mutex_unlock(&srv->quarantine_lock);",
             "rk_mpp_hw_handle_reset_failure(hw, error);",
@@ -3148,11 +3064,7 @@ def validate_mpp_terminal_claim_contract(
             "rk_mpp_activation_ref_valid(&token->ref)",
             "activation = token->ref.activation",
             "error = quarantine_error ?: core_status ?: group_status ?: -EUCLEAN",
-            "RK_MPP_ACTIVATION_CLOSURE_QUARANTINED",
-            "RK_MPP_ACTIVATION_QUARANTINED",
-            "activation->quarantine_generation = token->ref.generation",
-            "activation->quarantine_ref_count++",
-            "memset(&token->ref, 0, sizeof(token->ref))",
+            "rk_mpp_activation_quarantine_locked(srv, &token->ref, token->reason)",
             "token->reason = RK_MPP_TRANSITION_NONE",
             "rk_mpp_hw_handle_reset_failure(hw, error)",
         ),
@@ -3164,7 +3076,7 @@ def validate_mpp_terminal_claim_contract(
             "rk_mpp_rkvdec2_submit": 1,
             "rk_mpp_av1_submit": 1,
         },
-        "rk_mpp_service_has_quarantined_activation": {
+        "rk_mpp_hw_has_quarantined_activation": {
             "rk_mpp_hw_remove": 1,
             "rk_mpp_hw_shutdown": 1,
         },
@@ -3415,7 +3327,7 @@ def validate_mpp_terminal_claim_contract(
             "rk_mpp_av1_submit": 1,
             "rk_mpp_av1_thread": 2,
         },
-        "rk_mpp_service_has_quarantined_activation": {
+        "rk_mpp_hw_has_quarantined_activation": {
             "rk_mpp_hw_remove": 1,
             "rk_mpp_hw_shutdown": 1,
         },
@@ -3474,7 +3386,7 @@ def validate_mpp_terminal_claim_contract(
             "quarantine_error, core_status, core, group_status, group));",
             "return false;",
         ),
-        "rk_mpp_service_has_quarantined_activation": (
+        "rk_mpp_hw_has_quarantined_activation": (
             "bool found;",
             "mutex_lock(&srv->quarantine_lock);",
             "found = !list_empty(&srv->quarantined_activations);",
@@ -3594,11 +3506,9 @@ def validate_mpp_terminal_claim_contract(
             "RK_MPP_ACTIVATION_CLOSURE_QUARANTINED",
             "RK_MPP_ACTIVATION_QUARANTINED",
             "activation->transition_reason = token->reason",
-            "activation->quarantine_generation = token->generation",
             "list_add_tail(&activation->quarantine_link, "
             "&srv->quarantined_activations)",
             "atomic_inc(&srv->quarantine_count)",
-            "activation->quarantine_ref_count++",
             "memset(token, 0, sizeof(*token))",
             "spin_unlock_irqrestore(&hw->lock, flags)",
             "mutex_unlock(&srv->quarantine_lock)",
@@ -3619,7 +3529,7 @@ def validate_mpp_terminal_claim_contract(
         by_name,
         "rk_mpp_hw_remove",
         (
-            "if (rk_mpp_service_has_quarantined_activation(hw->srv)) { "
+            "if (rk_mpp_hw_has_quarantined_activation(hw)) { "
             "dma_unquiesced = true",
             "if (!stop_ret) stop_ret = -EUCLEAN",
         ),
@@ -3628,7 +3538,7 @@ def validate_mpp_terminal_claim_contract(
         by_name,
         "rk_mpp_hw_shutdown",
         (
-            "if (rk_mpp_service_has_quarantined_activation(hw->srv)) { "
+            "if (rk_mpp_hw_has_quarantined_activation(hw)) { "
             "dev_crit(hw->dev, \"shutdown retaining quarantined DMA ownership "
             "until reboot\\n\")",
             "rk_mpp_hw_disable_irq(hw); return;",
@@ -3646,13 +3556,11 @@ def validate_mpp_phase3_completion_contract(
 
     expected_field_users = {
         "resource_state": {
-            "rk_mpp_activation_claim_quarantine",
             "rk_mpp_activation_drain_resources",
             "rk_mpp_activation_install_locked",
             "rk_mpp_activation_resources_released",
-            "rk_mpp_activation_retry_quarantine",
+            "rk_mpp_activation_quarantine_locked",
             "rk_mpp_activation_storage_init",
-            "rk_mpp_activation_storage_released",
             "rk_mpp_hw_commit_active_retry",
             "rk_mpp_hw_install_active_locked",
         },
@@ -3669,10 +3577,6 @@ def validate_mpp_phase3_completion_contract(
         "reason_result": {
             "rk_mpp_activation_arbitrate",
             "rk_mpp_activation_note_reason",
-            "rk_mpp_activation_storage_init",
-        },
-        "final_result": {
-            "rk_mpp_activation_finalize_result",
             "rk_mpp_activation_storage_init",
         },
         "outcome_finalized": {
@@ -3780,30 +3684,11 @@ def validate_mpp_phase3_completion_contract(
 
     require_ordered_fragments(
         by_name,
-        "rk_mpp_activation_try_reclaim",
-        (
-            "mutex_lock(&session->lock)",
-            "mutex_lock(&session->srv->sched_lock)",
-            "refcount_read(&activation->refs) != 1",
-            "activation->selected_hw",
-            "session->rkvdec_dispatch_owner == activation",
-            "rk_mpp_activation_retirement_released(activation)",
-            "rk_mpp_activation_resources_released(activation)",
-            "activation->slot_state = RK_MPP_ACTIVATION_RECLAIMABLE",
-            "activation == READ_ONCE(job->current_activation)",
-            "list_del_init(&activation->job_link)",
-            "refcount_dec_and_test(&activation->refs)",
-            "kfree(activation)",
-        ),
-    )
-    require_ordered_fragments(
-        by_name,
         "rk_mpp_activation_finalize_result",
         (
             "if (activation->outcome_finalized) goto unlock",
             "rk_mpp_job_note_terminal_reason_locked(job, reason, result)",
             "rk_mpp_activation_arbitrate(activation, &result)",
-            "activation->final_result = result",
             "activation->outcome_finalized = true",
             "*final_result = result",
         ),
@@ -3817,7 +3702,6 @@ def validate_mpp_phase3_completion_contract(
             "rk_mpp_activation_release_selected_hw(activation)",
             "rk_mpp_scheduler_release_session(job)",
             "rk_mpp_job_publish_outcome(job, final_result)",
-            "rk_mpp_activation_try_reclaim(activation)",
         ),
     )
     require_ordered_fragments(
@@ -4635,7 +4519,6 @@ def raw_signals(
                     "RK_MPP_ACTIVATION_CLAIMED, "
                     "RK_MPP_ACTIVATION_SUPERSEDED, "
                     "RK_MPP_ACTIVATION_RETIRED, "
-                    "RK_MPP_ACTIVATION_RECLAIMABLE, "
                     "RK_MPP_ACTIVATION_QUARANTINED, };",
                 ),
                 (
@@ -4716,16 +4599,6 @@ def raw_signals(
                     "mpp-activation-quarantine-link-schema",
                     re.compile(r"\bstruct\s+list_head\s+quarantine_link\s*;"),
                     "struct list_head quarantine_link member",
-                ),
-                (
-                    "mpp-activation-quarantine-ref-schema",
-                    re.compile(r"\bu32\s+quarantine_ref_count\s*;"),
-                    "u32 quarantine_ref_count member",
-                ),
-                (
-                    "mpp-activation-quarantine-generation-schema",
-                    re.compile(r"\bu64\s+quarantine_generation\s*;"),
-                    "u64 quarantine_generation member",
                 ),
                 (
                     "mpp-activation-parent-schema",
@@ -5356,10 +5229,6 @@ def raw_signals(
                                 MPP_RESET_DOMAIN_STATE_WRITE_RE,
                             ),
                             (
-                                "mpp-reset-domain-pending-access",
-                                MPP_RESET_DOMAIN_PENDING_ACCESS_RE,
-                            ),
-                            (
                                 "mpp-reset-backend-access",
                                 MPP_RESET_BACKEND_ACCESS_RE,
                             ),
@@ -5712,22 +5581,6 @@ def raw_signals(
                                 (
                                     "mpp-activation-quarantine-link-write",
                                     MPP_QUARANTINE_LINK_WRITE_RE,
-                                ),
-                                (
-                                    "mpp-activation-quarantine-ref-access",
-                                    MPP_QUARANTINE_REF_ACCESS_RE,
-                                ),
-                                (
-                                    "mpp-activation-quarantine-ref-write",
-                                    MPP_QUARANTINE_REF_WRITE_RE,
-                                ),
-                                (
-                                    "mpp-activation-quarantine-generation-access",
-                                    MPP_QUARANTINE_GENERATION_ACCESS_RE,
-                                ),
-                                (
-                                    "mpp-activation-quarantine-generation-write",
-                                    MPP_QUARANTINE_GENERATION_WRITE_RE,
                                 ),
                                 (
                                     "mpp-quarantine-lock-access",

@@ -38,7 +38,8 @@ that these symbols still delimit the same responsibilities.
    backend hard IRQ -> backend IRQ thread -> exact activation claim ->
    `rk_mpp_activation_complete_claim()` -> `rk_mpp_job_complete()` ->
    `rk_mpp_session_poll_job()`.
-7. Follow `rk_mpp_activation_try_reclaim()` for a retired retry predecessor.
+7. Follow `rk_mpp_job_release_activation_storage()`, which frees every attempt
+   with its job.
 8. Read timeout/fault recovery, quarantine, and then platform remove.
 9. Read permanent DMA isolation last; it makes more sense after normal
    ownership is clear.
