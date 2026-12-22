@@ -337,6 +337,7 @@ The Debian composite trees remain reconstructible:
 
 | Composite | Base and layering |
 |-----------|-------------------|
+| `rk3588-rewrite-armbian-6.18.68@9b988267440b` | The next row plus the six commits `1197604321b6..5258a8dc1666` of `rk3588-rewrite-6.18` |
 | `rk3588-rewrite-armbian-6.18.68@231c919f144d` | `v6.18.68@a3c82e3f4eda` + Armbian build checkout `bb94f01e` / snapshot `ee90bda2aaf4` (four core patches disabled), then all 482 commits of `rk3588-rewrite-6.18@1197604321b6`, then one commit removing six patcher backups |
 | `rk3588-rewrite-armbian-7.3-rc2@23383677d9809` | `v7.3-rc2@df2908090cda3` + Armbian build checkout `2a53f158` / snapshot `f57f0d57308eb`, then all 370 mainline rewrite commits |
 | `rk3588-rewrite-armbian-6.18.51@a498b9bfc93b` | `v6.18.51@f6388029ea9e2` + Armbian build checkout `2a53f158` / snapshot `5288609495ad`, then the 445 commits of the 6.18 rewrite through `7c38fc4ffaba` |

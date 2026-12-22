@@ -1,3 +1,24 @@
+linux-rockchip64-ysp-alpha-6.18 (6.18.68+rk3588rewritealpha20261222-0ubuntu1) resolute; urgency=medium
+
+  * Add the six second-review commits of rk3588-rewrite-6.18, now at
+    5258a8dc1666, to the 6.18.68 composite. Linux 6.18.68, the Armbian patch
+    layer and the package config are unchanged from the 20261220 package.
+  * MPP: clean the encoder's source frame from the CPU cache before every
+    encode, which fixes intermittently corrupt H.264/HEVC from reused
+    CPU-written frames. Report a bitstream overflow with its frame, end the
+    slice stream when a frame fails, and keep one refused job, stuck core or
+    coordinator unbind from taking other work down.
+  * RGA: accept imquantize, blends and in-place copies onto RGB565, BT.709
+    fills and palette uploads in a task list as librga sends them. Keep the
+    first error of an RGA3 task, and fix several lifetime and restart errors.
+  * RGA: prefer RGA3 over RGA2 on equal load, and place RGA3 output at a
+    non-zero offset through the overlay unit, as the vendor driver does. This
+    changes which core runs ordinary work.
+  * These six commits have run only under KVM KUnit. This release
+    configuration has not been installed or booted.
+
+ -- Yi Ding <yi.s.ding@gmail.com>  Tue, 22 Dec 2026 07:51:01 -0800
+
 linux-rockchip64-ysp-alpha-6.18 (6.18.68+rk3588rewritealpha20261220-0ubuntu1) resolute; urgency=medium
 
   * Re-layer the rewrite composite onto Linux 6.18.68 (a3c82e3f4eda). The
