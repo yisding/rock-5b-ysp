@@ -311,6 +311,7 @@ verification:
   uploaded_note: >-
     This pin, the 2026-12-21 pin plus the six ported series, was signed and
     uploaded at 02:12 UTC on 2026-12-22 (18:12 PST on 2026-12-21) and
-    accepted. status.md W05 owns the Launchpad build and publication state.
+    accepted, and both arm64 builds succeeded. status.md W05 owns the
+    publication state.
     Its predecessor was built and Published on 2026-12-21.
   booted_on_rock_5b: false

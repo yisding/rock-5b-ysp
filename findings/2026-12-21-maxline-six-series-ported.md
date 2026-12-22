@@ -281,6 +281,6 @@ RK3588 does not use it.
 
 Ports, compile results, and a guest KUnit run. Nothing was installed or
 booted. The local builds are incremental; Launchpad's builds of the uploaded
-packages are the first cold ones, and [W05](../status.md#watch-w05) owns
-their outcome. The `accel/rocket` DVFS series is still deliberately left
+packages are the first cold ones, and both succeeded without a compiler
+warning ([W05](../status.md#watch-w05)). The `accel/rocket` DVFS series is still deliberately left
 out.

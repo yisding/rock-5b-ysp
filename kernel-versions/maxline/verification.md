@@ -446,8 +446,10 @@ Type-C hotplug bridge, the SMMU PM ops and the adapted VRR tests, and FRL
 code only in `wip`. Both were uploaded to
 `ppa:yi-ding/ubuntu-rock-5b-experimental` at 02:12 UTC on 2026-12-22 (18:12
 PST on 2026-12-21) and accepted as source publications `19245534`
-(`public`) and `19245535` (`wip`). [W05](../../status.md#watch-w05) owns the
-Launchpad build and publication state. No binary package has been built
+(`public`) and `19245535` (`wip`). Arm64 builds `34742568` (`public`,
+02:14–03:01 UTC) and `34742569` (`wip`, 02:15–02:58 UTC) both succeeded with
+gcc 15.2.0 and no compiler warning or error in either log.
+[W05](../../status.md#watch-w05) owns the publication state. No binary package has been built
 from this pin locally.
 
 ### First uploaded pin: 289 public commits, 24 WIP commits
@@ -923,9 +925,11 @@ On `v7.4`, both profiles of the current pin pass the full-tree
 configuration skips compiles under an extended configuration. Both results
 are incremental over an existing object tree, not cold builds. Both profiles
 build source packages, which were signed and uploaded to
-`ppa:yi-ding/ubuntu-rock-5b-experimental` at 02:12 UTC on 2026-12-22;
-[W05](../../status.md#watch-w05) owns the outcome of those builds, which
-are the current pin's first cold ones. The pin before it, without the six
+`ppa:yi-ding/ubuntu-rock-5b-experimental` at 02:12 UTC on 2026-12-22.
+Launchpad's arm64 builds `34742568` (`public`) and `34742569` (`wip`) are the
+current pin's first cold, whole-package builds; both succeeded with no
+compiler warning or error. [W05](../../status.md#watch-w05) owns their
+publication state. The pin before it, without the six
 ported series, was uploaded there on 2026-12-21.
 Launchpad's arm64 builds `34740133` (`public`) and `34740137` (`wip`) are
 the first cold, whole-package builds of that pin; both succeeded with gcc
