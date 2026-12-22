@@ -55,8 +55,8 @@ the refreshed source profiles; no refreshed binary package is claimed here.
 | Linus base | `v7.4`, `87b69755cfd30f028f8f8822a7f1ea88036f7d88` | pinned 2026-12-20; Makefile version `7.4.0` |
 | Public | `maxline-public-20261221.1`, `f1c3103bfbe43db4a9e178c88e829b246ceca3b4` | 391 commits; 307 files, 51,780 insertions, 12,140 deletions above `v7.4`; uploaded 2026-12-22 UTC |
 | WIP | `maxline-wip-20261221.1`, `e8b00aca8a908322f55d6e03386b1280c17ba593` | 24-commit tail; 20 files, 2,110 insertions, 142 deletions above the public head; uploaded 2026-12-22 UTC |
-| Uploaded 2026-12-21 public | `maxline-public-20261221`, `1c980dcbc1dd600104bc719ab59c216bc8ee0c4b` | 289 commits above `v7.4`; the first 289 commits of the current head; in the experimental archive |
-| Uploaded 2026-12-21 WIP | `maxline-wip-20261221`, `34c9dba83d4ddd751b03871295c09e6b3ea32a90` | the same 24-commit tail on that head; in the experimental archive |
+| Uploaded 2026-12-21 public | `maxline-public-20261221`, `1c980dcbc1dd600104bc719ab59c216bc8ee0c4b` | 289 commits above `v7.4`; the first 289 commits of the current head; Superseded in the experimental archive |
+| Uploaded 2026-12-21 WIP | `maxline-wip-20261221`, `34c9dba83d4ddd751b03871295c09e6b3ea32a90` | the same 24-commit tail on that head; Superseded in the experimental archive |
 | Superseded 2026-12-20 public | `maxline-public-20261220`, `38e1e020273ee29cce5dd82eefe4def97defec88` | 189 commits above `v7.4`; the first 189 commits of the current head; never uploaded |
 | Superseded 2026-12-20 WIP | `maxline-wip-20261220`, `8652a544539ae8fc8f8f58e1da752010c4de1758` | the same 24-commit tail on that head |
 | linux-next donor | `next-20261218`, `1c7085b7b1c1` | source of the `linux-next` ledger rows; not a build base |
@@ -449,7 +449,8 @@ PST on 2026-12-21) and accepted as source publications `19245534`
 (`public`) and `19245535` (`wip`). Arm64 builds `34742568` (`public`,
 02:14–03:01 UTC) and `34742569` (`wip`, 02:15–02:58 UTC) both succeeded with
 gcc 15.2.0 and no compiler warning or error in either log.
-[W05](../../status.md#watch-w05) owns the publication state. No binary package has been built
+The binaries were Published at 04:17 UTC
+([W05](../../status.md#watch-w05)). No binary package has been built
 from this pin locally.
 
 ### First uploaded pin: 289 public commits, 24 WIP commits
@@ -928,13 +929,13 @@ build source packages, which were signed and uploaded to
 `ppa:yi-ding/ubuntu-rock-5b-experimental` at 02:12 UTC on 2026-12-22.
 Launchpad's arm64 builds `34742568` (`public`) and `34742569` (`wip`) are the
 current pin's first cold, whole-package builds; both succeeded with no
-compiler warning or error. [W05](../../status.md#watch-w05) owns their
-publication state. The pin before it, without the six
+compiler warning or error, and the six binaries are Published
+([W05](../../status.md#watch-w05)). The pin before it, without the six
 ported series, was uploaded there on 2026-12-21.
 Launchpad's arm64 builds `34740133` (`public`) and `34740137` (`wip`) are
 the first cold, whole-package builds of that pin; both succeeded with gcc
-15.2.0 and no compiler warning or error in either log, and the six binaries
-are Published ([W05](../../status.md#watch-w05)). No binary package has
+15.2.0 and no compiler warning or error in either log, and its six
+binaries, Published that day, are now Superseded. No binary package has
 been built from either pin locally, and the Launchpad binaries' payloads
 have not been inspected. **No maxline package has been installed or
 booted.** There is no claim for NVMe/root survival, Ethernet, USB, PCIe,

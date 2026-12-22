@@ -311,7 +311,8 @@ verification:
   uploaded_note: >-
     This pin, the 2026-12-21 pin plus the six ported series, was signed and
     uploaded at 02:12 UTC on 2026-12-22 (18:12 PST on 2026-12-21) and
-    accepted, and both arm64 builds succeeded. status.md W05 owns the
-    publication state.
-    Its predecessor was built and Published on 2026-12-21.
+    accepted, both arm64 builds succeeded, and the binaries were Published at
+    04:17 UTC. status.md W05 owns the live archive record.
+    Its predecessor was built and Published on 2026-12-21 and is now
+    Superseded.
   booted_on_rock_5b: false

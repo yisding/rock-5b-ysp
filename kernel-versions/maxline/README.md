@@ -19,7 +19,7 @@ maxline adds for the ROCK 5B](board-support.md).
 | Developer focus | Reproduce the pinned proposal integration, review conflict resolutions and profile boundaries, build co-installable packages, and advance them through explicit boot and hardware gates. |
 | Owns | The manifest, public/WIP ledgers, exported integration patches, pinned config, build helper, board comparison, historical design record, and measured verification record in this directory. The Debian packaging overlay remains under [`packaging/ppa/kernel-maxline/`](../../packaging/ppa/kernel-maxline/README.md). |
 | Depends on | Torvalds Linux `v7.4@87b69755cfd3`, the pinned proposal sources, Armbian's boot/package contract, and tested serial or physical recovery access before installation. |
-| Current state | Both stacks moved from `v7.3-rc2` to released Linux `v7.4`. The release absorbed more than 80 of the 248 public commits; the rest were replayed from current sources — seven series at newer public revisions, five as their maintainer-applied linux-next commits, and five new rows — leaving 189 public commits. A second pass on 2026-12-21 added the fifteen public series from Collabora's status table that apply on that base, for 289, and a third ported the six that did not, for 391. The WIP tail was rebuilt from Collabora's current FRL stack and is 24 commits. Both profiles pass a full native arm64 compile and build source packages. The 289-commit pin was uploaded to `ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21, built there, and Published with its binaries. The 391-commit pin with the six ports was signed and uploaded there at 02:12 UTC on 2026-12-22 and both arm64 builds succeeded; [W05](../../status.md#watch-w05) owns its publication state. No maxline profile has been installed, booted, or hardware-tested. See [`status.md` track 13](../../status.md#dashboard). |
+| Current state | Both stacks moved from `v7.3-rc2` to released Linux `v7.4`. The release absorbed more than 80 of the 248 public commits; the rest were replayed from current sources — seven series at newer public revisions, five as their maintainer-applied linux-next commits, and five new rows — leaving 189 public commits. A second pass on 2026-12-21 added the fifteen public series from Collabora's status table that apply on that base, for 289, and a third ported the six that did not, for 391. The WIP tail was rebuilt from Collabora's current FRL stack and is 24 commits. Both profiles pass a full native arm64 compile and build source packages. The 289-commit pin was uploaded to `ppa:yi-ding/ubuntu-rock-5b-experimental` on 2026-12-21, built there, and Published that day. The 391-commit pin with the six ports was signed and uploaded there at 02:12 UTC on 2026-12-22, both arm64 builds succeeded, and its binaries are Published, superseding the 289-commit pin ([W05](../../status.md#watch-w05)). No maxline profile has been installed, booted, or hardware-tested. See [`status.md` track 13](../../status.md#dashboard). |
 
 ## Maintained records
 
@@ -329,11 +329,11 @@ Applying the two exported patches to an archive of `v7.4` reproduces both
 integration trees exactly, and both profiles build source packages from the
 checked-in deltas. The current pin's packages were signed and uploaded to
 the experimental archive at 02:12 UTC on 2026-12-22, where both cold arm64
-builds succeeded without a compiler warning;
-[W05](../../status.md#watch-w05) owns their publication state. The
+builds succeeded without a compiler warning and the binaries are Published
+([W05](../../status.md#watch-w05)). The
 previous pin's, without the six ports, were uploaded there on 2026-12-21,
 where both cold arm64 builds succeeded without a compiler warning and the
-binaries are Published. Local
+binaries Published; they are now Superseded. Local
 binary `.deb` builds have not been rerun; the six packages, payload
 inspection, and external-module headers smoke tests recorded on 2026-07-17
 belong to superseded source identities and remain historical evidence in the

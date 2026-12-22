@@ -55,22 +55,27 @@ packages were signed, uploaded at 02:12 UTC on 2026-12-22 (18:12 PST on
 [`34742569`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+build/34742569)).
 Both arm64 builds succeeded by 03:01 UTC. They are the first cold,
 whole-package builds of this pin, and neither log has a compiler warning.
-The binaries were not published at 03:05 UTC; until they are, `apt` installs
-the pin below. [W05](../../../status.md#watch-w05) owns the live archive
-record.
+The sources and all six arm64 binaries are **Published** (binaries at 04:17
+UTC), so `apt` now selects this pin. Neither package is installed on the
+board, and the binaries' payloads have not been inspected.
+[W05](../../../status.md#watch-w05) owns the live archive record.
 
-**Previous upload:** 2026-12-21, the first pin on Linux `v7.4`,
+| Binary | `public` bytes | `wip` bytes |
+| --- | ---: | ---: |
+| `linux-image-ysp-maxline-*-rockchip64` | 56,768,974 | 56,777,674 |
+| `linux-dtb-ysp-maxline-*-rockchip64` | 782,748 | 782,456 |
+| `linux-headers-ysp-maxline-*-rockchip64` | 17,209,228 | 17,191,826 |
+
+**Previous upload, now Superseded:** 2026-12-21, the first pin on Linux `v7.4`,
 `7.4.0+git20261221+rk3588maxline{public,wip}-0ubuntu1`. Both source packages
 were signed, uploaded and accepted (`public` source `19243566`, build
 [`34740133`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+build/34740133);
 `wip` source `19243569`, build
 [`34740137`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b-experimental/+build/34740137)).
 Both builds succeeded on Launchpad's arm64 builders, and the sources and all
-six arm64 binaries Published that day; the sources are now Superseded by the
-upload above. The local compile was incremental; Launchpad's is the first cold,
-whole-package build of this pin, and neither build log has a compiler
-warning. Neither package is installed on the board.
-[W05](../../../status.md#watch-w05) owns the live archive record.
+six arm64 binaries Published that day. The local compile was incremental;
+Launchpad's is the first cold, whole-package build of this pin, and neither build log has a compiler
+warning. Neither package was installed on the board.
 
 These are the previous upload's binaries:
 
