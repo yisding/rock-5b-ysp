@@ -231,7 +231,7 @@ state observed on its last-checked date.
   an API/index failure, and before claiming a package is newly installable.
 - **Why recheck:** Acceptance, build state, and binary publication can change
   after upload without a local repository edit.
-- **Last checked:** 2026-12-22
+- **Last checked:** 2026-12-23
 - **State 2026-12-21 (maxline 7.4, experimental archive):**
   `linux-rockchip64-ysp-maxline-public` and `-wip`
   `7.4.0+git20261221+rk3588maxline{public,wip}-0ubuntu1` (Linux `v7.4`,
