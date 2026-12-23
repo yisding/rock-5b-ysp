@@ -4,13 +4,14 @@ This directory defines the co-installable ROCK 5B 6.18 rewrite kernel package.
 The replacement package now uses the exact Armbian current/forward-port source
 line first, then applies the clean-room rewrite series.
 
-> **Guest-tested, not runtime-verified (2026-12-22):** the current pin adds the
-> six second-review commits. Its driver objects build with the package config
-> and both KUnit suites pass in a KVM guest. Launchpad built it and it is
-> Published. It has not been installed or booted, and unlike the previous pin
-> its driver source has no board evidence under any build. It also changes
-> which RGA core runs ordinary work
-> ([finding](../../../findings/2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md)).
+> **Guest-tested, not runtime-verified (2026-12-23):** the current pin adds the
+> nine third-review commits to the six of the second review. Its driver objects
+> build with the package config and both KUnit suites pass in a KVM guest. It
+> has not been installed or booted, and neither review's driver source has board
+> evidence under any build. Together they change which RGA core runs ordinary
+> work, where RGA3 places overlays, and when the Rockchip IOMMU TLB is
+> invalidated
+> ([finding](../../../findings/2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md)).
 
 ## Package shape
 
@@ -20,8 +21,8 @@ line first, then applies the clean-room rewrite series.
 | Source package | `linux-rockchip64-ysp-alpha-6.18` |
 | Binary packages | `linux-image-ysp-alpha-6.18-rockchip64`, `linux-dtb-ysp-alpha-6.18-rockchip64`, `linux-headers-ysp-alpha-6.18-rockchip64` |
 | Kernel release | `6.18.68-ysp-alpha-6.18-rockchip64` |
-| Debian version | `6.18.68+rk3588rewritealpha20261222-0ubuntu1` |
-| Publication state | Uploaded 2026-12-22 (16:01 UTC); accepted at 16:02 UTC as source publication [`19247518`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+sourcepub/19247518/+listing-archive-extra); arm64 build [`34745265`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+build/34745265) `Successfully built` at 18:37 UTC. The source and all three arm64 binaries are Published, superseding `6.18.68+rk3588rewritealpha20261220-0ubuntu1`. Not installed. [W05](../../../status.md#watch-w05) owns the live archive record. |
+| Debian version | `6.18.68+rk3588rewritealpha20261223-0ubuntu1` |
+| Publication state | Uploaded 2026-12-23 (08:38 UTC); accepted at 08:39 UTC as source publication [`19252324`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+sourcepub/19252324/+listing-archive-extra); arm64 build [`34750976`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+build/34750976) started at 08:39 UTC. The previous `6.18.68+rk3588rewritealpha20261222-0ubuntu1` stays the Published version until it finishes. Not installed. [W05](../../../status.md#watch-w05) owns the live archive record. |
 
 ## Source inputs
 
@@ -30,9 +31,9 @@ line first, then applies the clean-room rewrite series.
 | Official base | kernel.org `v6.18.68`, commit `a3c82e3f4eda6662daba4bc5b67b4078cc76aa60` |
 | Armbian patch source | build checkout `bb94f01e`, `rockchip64-current` patch set (`archive/rockchip64-6.18`), with `media-0001`, `media-0007`, `media-0010` and `iommu-rockchip-drop-global-rk-ops-per-device-ops` disabled |
 | Armbian-patched snapshot | `ee90bda2aaf44448676cae2844692626afe78dbe` (242 commits above the base) |
-| Rewrite series source | `rk3588-rewrite-6.18` at `5258a8dc16661d760faba772230bf1e62e748d05` |
+| Rewrite series source | `rk3588-rewrite-6.18` at `6346124be84ba22996fdb6b789d7d0ba7156b40d` |
 | Composite branch | `rk3588-rewrite-armbian-6.18.68` (pushed to `linux-rock5b`) |
-| Composite package head | `9b988267440b08d70fc575d77a8cfb4f215a9381` (731 commits above the base) |
+| Composite package head | `848d79eb8afce740ea2369b84d637421fcb0110b` (740 commits above the base) |
 | Default repository | `$WORKSPACE_ROOT/kernel/linux-6.18-rkvenc`; the exporter archives the composite commit directly, independent of the checked-out branch |
 | Config | Armbian `linux-rockchip64-current.config` at that checkout (sha256 `3dbc880a162d…`), plus rewrite/KUnit enablement and conflicting MPP/RGA drivers disabled. No KASAN, lockdep or kmemleak |
 
@@ -55,6 +56,12 @@ the rewrite's provider hooks. The userpatches directory must be empty for this
 run: a local rewrite build leaves the whole rewrite series staged there, and
 the snapshot would otherwise contain it. `KERNEL_EXTRA_DIR` keeps the run in
 its own kernel worktree, so it does not discard a local flavor's build state.
+
+The 2026-12-23 pin is the 2026-12-22 composite `9b988267440b` plus the nine
+commits `5258a8dc1666..6346124be84b`, carried over with an identical delta. The
+base, the Armbian snapshot and the package config are unchanged. The driver files
+and both IOMMU providers are byte-identical to `rk3588-rewrite-6.18` at
+`6346124be84b`.
 
 The 2026-12-22 pin is the 2026-12-20 composite `231c919f144d` plus the six
 commits `1197604321b6..5258a8dc1666`, cherry-picked without a conflict. The base,
@@ -100,6 +107,20 @@ bash kernel-drivers/scripts/build-kernel.sh ppa-rewrite-6.18
 the repository's checked-out branch does not affect the export.
 
 ## Validation
+
+### 2026-12-23 pin (`848d79eb8afc`)
+
+- **Driver build with the package config: pass.** Both IOMMU providers, both
+  rewrite objects and the ROCK 5B DTB, from a clean archive of the head, with no
+  warning.
+- **KUnit in a KVM guest: pass.** 111 MPP + 159 RGA cases, no kernel report. The
+  worktree was created with `git worktree add --no-checkout`, which avoids the
+  sparse-checkout problem described below.
+- The build gate and source audits passed on the branch tip `6346124be84b`, not
+  on the composite, for the reason given below.
+- **Source package: pass.** Signatures and `Checksums-Sha256` verify, and the
+  driver files in the archive match the branch tip.
+- No full kernel compile has finished for this pin; Launchpad's is the first.
 
 ### 2026-12-22 pin (`9b988267440b`)
 
