@@ -9,6 +9,11 @@
 > COMPILE-VERIFIED; MEASURED only as KUnit in a KVM guest. Nothing here has run
 > on the board.
 
+> **Updated 2026-12-23 by** [the third review](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md):
+> it fixes a defect introduced here (a soft-CCU decoder core stayed disconnected
+> after an unbind) and the late-IOMMU-fault half of an open item below. Its tips
+> replace the ones named here for the board run.
+
 ## Result
 
 This pass read the open rows of the

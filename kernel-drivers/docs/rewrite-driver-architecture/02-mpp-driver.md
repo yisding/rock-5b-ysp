@@ -435,8 +435,10 @@ required memory ordering, and only then ring the doorbell/start bit.
 Encoder slice mode is a second completion stream. Hard IRQ acknowledges and
 records the lease-bound status, then the threaded handler pushes slice lengths
 into a per-job `kfifo` protected by a spinlock and wakes `POLL_HW_IRQ` waiters
-before final frame completion. The terminal interrupt follows the same lease
-check before the thread reads result registers and completes the job.
+before final frame completion. The last slot of the `kfifo` is kept for the final
+slice; when a slow reader leaves no other room, a slice's length is added to the
+next record instead, as in the vendor driver. The terminal interrupt follows the
+same lease check before the thread reads result registers and completes the job.
 
 ### 3.9 Decoder backends and CCU modes
 

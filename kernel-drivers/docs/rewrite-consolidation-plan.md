@@ -2,7 +2,9 @@
 
 > **Status:** Proposed 2026-12-20. No phase has started. The register rows that
 > needed neither a board result nor an owner decision were fixed on 2026-12-22
-> ([finding](../../findings/2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md)). Decisions D1–D5 below
+> ([finding](../../findings/2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md))
+> and 2026-12-23
+> ([finding](../../findings/2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md)). Decisions D1–D5 below
 > are the owner's and gate Phases 2–5.
 >
 > **Canonical gap:** the
@@ -207,7 +209,7 @@ Then refactor:
 - **Remove hard CCU** (D1): retry successors, retry tokens, group closure
   records, the cluster power lease and the coordinator descriptor chain. With
   one attempt per job, the activation's separate reference count goes too,
-  along with M10 and M14. Early reclaim, and M6 with it, is already deleted.
+  along with M14. Early reclaim (M6) is already deleted and M10 is fixed.
 - **Delete write-only fields and unobservable states** (M8). Done on 2026-12-22
   for the fields; `RESOURCES_QUARANTINED` and `CLOSURE_QUARANTINED` remain.
 - **One terminal function.** Error interrupt, timeout, IOMMU fault, abort,

@@ -182,6 +182,10 @@ drained or handed off and every external owner is gone. `QUARANTINED` says
 cleanup is unsafe, so the exact references and resources remain owned through
 reboot.
 
+> `RECLAIMABLE` no longer exists. The MPP driver dropped it on 2026-12-22 and the
+> RGA driver on 2026-12-23: attempts are freed with their job, so nothing acted on
+> the extra state. This chapter keeps it as part of the refactor's history.
+
 Stable terminal arbitration matters because asynchronous arrival order is not
 policy. An IRQ racing a fault or teardown must not produce a different public
 result merely because one CPU acquired the lock first. Each reason records its

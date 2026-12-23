@@ -232,7 +232,6 @@ manual-list-link	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_session
 manual-list-link	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_session_abort_jobs_kunit	1	list_add_tail(&queued->sched_link, &srv->queued_jobs);
 manual-list-link	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_session_abort_jobs_kunit	1	list_add_tail(&queued->session_link, &session.active_jobs);
 manual-list-link	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_session_poll_irq_nonblock_last_kunit	1	list_add_tail(&job->session_link, &session.active_jobs);
-manual-list-link	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_session_poll_irq_nonblock_last_kunit	2	list_add_tail(&job->session_link, &session.active_jobs);
 manual-list-link	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_session_poll_irq_nonslice_kunit	1	list_add_tail(&job->session_link, &session.active_jobs);
 manual-list-link	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_session_poll_nonblock_pending_kunit	1	list_add_tail(&job->session_link, &session.active_jobs);
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_core_slot_reprobe_kunit	1	list_add_tail(&rga2_0->node, &hw_list);

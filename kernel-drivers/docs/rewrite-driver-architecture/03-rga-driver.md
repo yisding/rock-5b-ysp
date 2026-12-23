@@ -61,7 +61,7 @@ layout, feature, and command-emission code.
 | `rk_rga_acquire_set` | job submission | acquire-fence array, callbacks, pending zero-crossing, work item, cancellation, and one owning job pointer |
 | `rk_rga_task_exec` | first job initialization or successor allocation | one task/core attempt: selected hardware, typed generation, execution mappings, RGA2 MMU table, immutable plan, coherent command allocation, USERPTR ownership, timing, IRQ observations, power, and retirement state |
 | `rk_rga_task_plan` | selected-core validation | immutable normalized semantics and concrete RGA2/RGA3 backend profile consumed by emitters |
-| `rk_rga_job_mapping` | task execution | role-specific DMA attachment or USERPTR mapping for one hardware core, including direct/staged and copy-owner state |
+| `rk_rga_job_mapping` | task execution | role-specific DMA attachment or USERPTR mapping for one hardware core |
 
 The session owns numeric handles; accepted requests and jobs own references to
 the objects behind those handles. Removing an ID from an IDR prevents future
@@ -71,9 +71,8 @@ The first task execution is embedded in the job. Each next task or same-task
 fallback gets distinct successor storage. A delayed IRQ, timeout, or fault can
 therefore retain `{exec, generation}` for the exact attempt instead of
 following a reused job pointer into a replacement task. The bounded successor
-allocations remain on the job's retained-execution list until final job release;
-`RECLAIMABLE` permits resource retirement but does not invite an eager free that
-could race lockless final puts from several asynchronous observers.
+allocations remain on the job's retained-execution list until final job release:
+an eager free could race lockless final puts from several asynchronous observers.
 
 ### 4.2 Session and request model
 
@@ -181,17 +180,13 @@ DMA-BUF and execution-owned USERPTR mappings use role-specific directions:
 | destination, including blend read/modify/write | `DMA_BIDIRECTIONAL` |
 
 This distinction is correctness, not just optimization. A source-only bounce
-buffer must not be copied back over destination data through an alias.
+buffer must not be copied back over destination data through an alias. One
+helper decides the direction for both memory types. Until 2026-12-23 USERPTR
+sources were mapped `DMA_BIDIRECTIONAL` and written back.
 
 At task completion, all mappings are unmapped before the next task is prepared.
 Any exporter bounce-buffer copyback is therefore complete before progression
 or fence signaling.
-
-Each mapping also records whether it is direct or staged and which mechanism
-owns copyback: the DMA API, a USERPTR shadow, or none. Those states make the
-future RGA2 large-segment staging route representable without pretending that
-the staging algorithm itself has been implemented. Ownership can be complete
-while a separate feature gate remains open.
 
 An exact RGA2 DMA-BUF attachment `-EIO` can identify a mapping that this core
 cannot consume, such as a high 1 MiB system-heap SG entry exceeding SWIOTLB's
@@ -268,9 +263,11 @@ wait between every stage.
 
 #### Synchronous submission
 
-The caller waits for acquire fences, queues the job, then waits on the job's
-waitqueue. Completion stores the result with release ordering before waking the
-waiter.
+The job is queued at once, or, like an asynchronous one, when its acquire fences
+signal. The caller then waits on the job's waitqueue. Only a fatal signal ends
+that wait, because the request is consumed and cannot be restarted; the wait is
+freezable, so a fence that never signals does not block a system suspend.
+Completion stores the result with release ordering before waking the waiter.
 
 #### Asynchronous submission
 
@@ -360,12 +357,12 @@ reference into a claim and changes the execution to `CLAIMED`. A stale event
 whose address or generation no longer matches cannot claim a successor.
 
 ```text
-UNINSTALLED -> SLOTTED -> CLAIMED -> RETIRED -> RECLAIMABLE
+UNINSTALLED -> SLOTTED -> CLAIMED -> RETIRED
                            \-> QUARANTINED (typed active owner retained)
 ```
 
-`RETIRED` records terminal ownership; `RECLAIMABLE` additionally proves no
-typed async reference remains. `QUARANTINED` means the opposite of cleanup:
+`RETIRED` records terminal ownership; the execution itself is freed with its
+job. `QUARANTINED` means the opposite of cleanup:
 DMA-visible resources stay owned because stop/isolation was not proved.
 
 Dispatch loops until either:
@@ -424,6 +421,14 @@ giant least-common-denominator path. Examples include:
 - RGA3 source/read-window, overlap/blend, and writeback paths;
 - family-specific format, stride, rotation, scaling, CSC, compression, and
   error-status handling.
+
+RGA3 can place only its top layer. The bottom layer, and with it the output,
+always starts at the surface origin. A copy to a destination offset therefore
+binds the destination itself as the bottom layer. A blend of two images into a
+third binds one of them, read from as far above and left of its window as the
+destination's offset, and rewrites that area of the destination from it.
+`rk_rga3_choose_blend_layers()` picks the image and refuses a request where
+neither fits.
 
 All implemented semantic families consume `const struct rk_rga_task_plan`.
 The raw `rga_req` is parser/validator input only. An emitter clears the command
@@ -496,9 +501,8 @@ The IRQ thread:
 5. passes the exact claim and DMA-stop verdict to the sole retirement engine;
 6. synchronizes USERPTR for CPU and unmaps all execution mappings, completing
    copyback and IOTLB invalidation while the core/IOMMU power domain is live;
-7. frees the execution's MMU/command allocations, powers down, and crosses
-   `RETIRED` toward `RECLAIMABLE`, while retaining the execution allocation
-   itself until final job release;
+7. frees the execution's MMU/command allocations, powers down, and marks the
+   execution `RETIRED`, while retaining its allocation until final job release;
 8. lets the job orchestrator advance/requeue the next task or complete the
    aggregate job;
 9. dispatches the next queued job.

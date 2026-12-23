@@ -198,6 +198,8 @@ owns the public verdict.
 | 6.18 rewrite misaligned-base refusal, RGB565 fix and RGA2 routing, 2026-12-20 | `rk3588-rewrite-6.18@ab169b790c70305eecf5dc3a2bf00d25be0299ea` on `v6.18.68@a3c82e3f4eda` | `697cb614a8ef` plus the RGA2 sink guard `21a9346b0b55`, the base-alignment refusal `28bcc9ebf469`, the RGB565 dither-flag fix `3e378a24c358` and RGA2 routing for RGA3-unfetchable USERPTR jobs. 481-commit local range |
 | 6.18 rewrite review fixes R1, R2, M5, M9, 2026-12-20 | `rk3588-rewrite-6.18@1197604321b6359961cda475a554d39b89ee526d` on `v6.18.68@a3c82e3f4eda` | `ab169b790c70` plus one commit fixing four defects from the 2026-12-20 review. 482-commit local range |
 | Mainline rewrite review fixes R1, R2, M5, M9, 2026-12-20 | `rk3588-rewrite-mainline@dd79c1db9003f3810cde675906cc11af1df899b9` on `v7.4-rc3@aebb72744764` | `16a0f2e384a8` plus the same commit. 406-commit local range |
+| 6.18 rewrite third review, 2026-12-23 | `rk3588-rewrite-6.18@6346124be84ba22996fdb6b789d7d0ba7156b40d` on `v6.18.68@a3c82e3f4eda` | `5258a8dc1666` plus nine commits, one of them to `rockchip-iommu.c` ([finding](../findings/2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md)). Pushed 2026-12-23. 497-commit local range |
+| Mainline rewrite third review, 2026-12-23 | `rk3588-rewrite-mainline@955e3e80e2197fef170ed6938f12dee0092d6e79` on `v7.4-rc3@aebb72744764` | `c4ab6912a89a` plus the same nine commits. Pushed 2026-12-23. 421-commit local range |
 | 6.18 rewrite second review, 2026-12-22 | `rk3588-rewrite-6.18@5258a8dc16661d760faba772230bf1e62e748d05` on `v6.18.68@a3c82e3f4eda` | `1197604321b6` plus six commits ([finding](../findings/2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md)). Pushed 2026-12-22. 488-commit local range |
 | Mainline rewrite second review, 2026-12-22 | `rk3588-rewrite-mainline@c4ab6912a89a27bc74649a717e58273229800994` on `v7.4-rc3@aebb72744764` | `dd79c1db9003` plus the same six commits. Pushed 2026-12-22. 412-commit local range |
 | Mainline rewrite misaligned-base refusal, RGB565 fix and RGA2 routing, 2026-12-20 | `rk3588-rewrite-mainline@16a0f2e384a8e2316c9422474391b8f64a605b0d` on `v7.4-rc3@aebb72744764` | `708f2c98a384` plus the same four commits (`f46cc1484719`, `721e28ecdfc6`, `87922e4fd61d`, `16a0f2e384a8`); byte-identical RGA driver directory. 405-commit local range |
@@ -337,6 +339,7 @@ The Debian composite trees remain reconstructible:
 
 | Composite | Base and layering |
 |-----------|-------------------|
+| `rk3588-rewrite-armbian-6.18.68@848d79eb8afc` | The next row plus the nine commits `5258a8dc1666..6346124be84b` of `rk3588-rewrite-6.18` |
 | `rk3588-rewrite-armbian-6.18.68@9b988267440b` | The next row plus the six commits `1197604321b6..5258a8dc1666` of `rk3588-rewrite-6.18` |
 | `rk3588-rewrite-armbian-6.18.68@231c919f144d` | `v6.18.68@a3c82e3f4eda` + Armbian build checkout `bb94f01e` / snapshot `ee90bda2aaf4` (four core patches disabled), then all 482 commits of `rk3588-rewrite-6.18@1197604321b6`, then one commit removing six patcher backups |
 | `rk3588-rewrite-armbian-7.3-rc2@23383677d9809` | `v7.3-rc2@df2908090cda3` + Armbian build checkout `2a53f158` / snapshot `f57f0d57308eb`, then all 370 mainline rewrite commits |

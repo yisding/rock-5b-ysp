@@ -1138,7 +1138,7 @@ MPP_JOB_LIFECYCLE_WRITE_RE = field_write_re(r"result|state")
 MPP_IRQ_SNAPSHOT_WRITE_RE = field_write_re(
     r"irq_status|av1_afbc_armed_generation|av1_afbc_status_generation|"
     r"av1_start_ns|av1_afbc_status_ns|av1_vcd_irq_ns|rkvenc_slice_done|"
-    r"rkvenc_slice_overflow"
+    r"rkvenc_slice_carry"
 )
 MPP_FAULT_SNAPSHOT_WRITE_RE = field_write_re(
     r"iommu_fault_pending|iommu_fault_generation"
@@ -3728,6 +3728,7 @@ def validate_mpp_phase3_completion_contract(
             "struct rk_mpp_hw *hw = rk_mpp_job_get_hw(job)",
             "const struct rk_mpp_backend_ops *ops = hw ? hw->match->ops : NULL",
             "rk_mpp_job_sealed_image(job)",
+            "flush_work(&hw->iommu_fault_work)",
             "ret = ops->submit(job, image)",
             "rk_mpp_job_complete(job, ret)",
             "rk_mpp_hw_put(hw)",
@@ -5051,7 +5052,6 @@ def raw_signals(
                 "enum rk_rga_task_exec_state { "
                 "RK_RGA_TASK_EXEC_UNINSTALLED, RK_RGA_TASK_EXEC_SLOTTED, "
                 "RK_RGA_TASK_EXEC_CLAIMED, RK_RGA_TASK_EXEC_RETIRED, "
-                "RK_RGA_TASK_EXEC_RECLAIMABLE, "
                 "RK_RGA_TASK_EXEC_QUARANTINED, };",
             )
             found.append(

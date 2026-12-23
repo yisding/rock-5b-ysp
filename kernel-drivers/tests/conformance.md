@@ -1553,11 +1553,12 @@ admission from repopulating the cleared cache or entering the scheduler.
 Active-list and scheduler-queue publication is one reset-atomic operation;
 repeating the bound client type remains valid, while changing an initialized
 session between encoder and decoder must return `-EBUSY`.
-Poll-lifecycle coverage additionally requires a slice-FIFO overflow to report
-`-EOVERFLOW` without permanently poisoning the head job: a later poll must be
-able to drain retained slice words and reach normal completion. A non-split
-`POLL_HW_IRQ` must take the full-frame path, and an empty session must return
-`-EIO`, before either path validates or touches a slice-only flexible buffer.
+Poll-lifecycle coverage additionally requires a slice FIFO that runs full to
+lose nothing: later slices are merged into the next record that finds room, the
+lengths still add up, and the frame's final record is always delivered once.
+A non-split `POLL_HW_IRQ` must take the full-frame path, and an empty session
+must return `-EIO`, before either path validates or touches a slice-only
+flexible buffer.
 Teardown-lifetime coverage additionally requires completion's
 `job->activation.selected_hw` detach and abort's hardware pin to share the
 session lock. An abort racing

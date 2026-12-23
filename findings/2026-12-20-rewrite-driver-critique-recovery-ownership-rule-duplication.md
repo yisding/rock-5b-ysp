@@ -18,6 +18,8 @@
 > **Updated 2026-12-22 by** [the second review](2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md):
 > M2, M6, M8, M11, M12, R3, R4, R9 and R10 are fixed, R8 in part, and M13 is
 > withdrawn. The text below describes the drivers at `ab169b790c70`.
+> **Updated 2026-12-23 by** [the third review](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md):
+> M10 is fixed and R15 in part.
 
 ## Result
 
@@ -253,7 +255,7 @@ On this board both device nodes are `root:video 0660` with an ACL.
 | M7 | `rk_mpp_import_iova_at_offset()` | Translation bounds the base, not the extent | Rechecked; effect HYPOTHESIS | 1 |
 | M8 | activation, reset domain, `rk_mpp_hw` | Write-only fields and unobservable states | Fixed in `507e184024bc` / `daa37009535d`: the fields and two of the states are deleted | 4 |
 | M9 | `rk_mpp_job_complete()` | The DONE debug event is recorded after the selected core is released, so it names no core | Fixed in `1197604321b6` / `dd79c1db9003`: recorded while the core is held | 2 |
-| M10 | `rk_mpp_cluster_rebuild_locked()` | Coordinator and reset domain are cleared and refilled under `hw_lock` while readers hold other locks; hard CCU only | Reported | 4 |
+| M10 | `rk_mpp_cluster_rebuild_locked()` | Coordinator and reset domain are cleared and refilled under `hw_lock` while readers hold other locks; hard CCU only | Fixed in `a9d3ac5bc556` / `41f574e8b421`: built first and published once. Not hard CCU only: every member shares the pointers | 4 |
 | M11 | `rk_mpp_rkvenc2_thread()` | Interrupt status drained after recovery may have gated the clocks | Fixed in `507e184024bc` / `daa37009535d`: status is drained only when the core was not reset | 2 |
 | M12 | `rk_mpp_execute_jobs()` | Commands executed during batch collection run again when the syscall restarts | Fixed in `507e184024bc` / `daa37009535d`: such an ioctl returns `-EINTR` | 2 |
 | M13 | `rk_mpp_trans_fd_to_iova()` | Late errors leave the new mappings on the session | Withdrawn 2026-12-22: the mappings are the session's import cache, as `ABI.rst` documents and the vendor driver does | 2 |
@@ -272,7 +274,7 @@ On this board both device nodes are `root:video 0660` with an ACL.
 | R12 | `rk_rga_job_current_exec()`, `rk_rga_emitter_require_plan()` | KUnit hooks alter production control flow | Rechecked | 5 |
 | R13 | `rk_rga_hw_suspend()`, MPP suspend | Suspend returns `-EBUSY` instead of quiescing | Reported | 2 |
 | R14 | `rk_rga_alloc_iommu_iova()` | IOVA path depends on DMA-layer internals | Rechecked | 5 |
-| R15 | RGA3 and RGA2 CSC mode, packed 4:2:2 offsets | `yuv2rgb_mode` and packed 4:2:2 evenness are not validated | Reported | 3 |
+| R15 | RGA3 and RGA2 CSC mode, packed 4:2:2 offsets | `yuv2rgb_mode` and packed 4:2:2 evenness are not validated | Evenness fixed in `b573acf08150` / `76154c22f404` for packed 4:2:2 on both core types; the CSC mode is still not validated | 3 |
 
 ## Boundary
 

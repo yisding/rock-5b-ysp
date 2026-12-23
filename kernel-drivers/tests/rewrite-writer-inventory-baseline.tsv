@@ -1,6 +1,6 @@
 # Rewrite protected-state writer inventory; new signals fail, resolved signals are allowed.
-# source-head	5258a8dc16661d760faba772230bf1e62e748d05
-# source-head	c4ab6912a89a27bc74649a717e58273229800994
+# source-head	6346124be84ba22996fdb6b789d7d0ba7156b40d
+# source-head	955e3e80e2197fef170ed6938f12dee0092d6e79
 # category	source	function	ordinal	normalized source signal
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_drain_resources	1	activation->resource_state = RK_MPP_ACTIVATION_RESOURCES_DRAINED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_finish_observed_terminal_locked	1	activation->slot_state = RK_MPP_ACTIVATION_RETIRED;
@@ -82,7 +82,6 @@ rga-exec-state-write	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_
 rga-exec-state-write	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_task_exec_retire	1	exec->state = RK_RGA_TASK_EXEC_RETIRED;
 rga-exec-state-write	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_task_exec_retire_engine	1	} exec->state = RK_RGA_TASK_EXEC_QUARANTINED;
 rga-exec-state-write	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_task_exec_storage_init	1	exec->state = RK_RGA_TASK_EXEC_UNINSTALLED;
-rga-exec-state-write	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_task_exec_try_reclaim	1	WRITE_ONCE(exec->state, RK_RGA_TASK_EXEC_RECLAIMABLE);
 rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_active_exec_locked	1	return hw->active_ref.exec;
 rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_active_generation_locked	1	return hw->active_ref.generation;
 rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_drop_matching_irq_ref	1	if (hw->irq_ref.exec == exec && hw->irq_ref.generation == exec->generation) WARN_ON_ONCE(!rk_rga_task_exec_ref_move(&ref, &hw->irq_ref));
@@ -101,7 +100,7 @@ rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_
 rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_take_active_locked	1	if (!claim || !rk_rga_task_exec_ref_empty(claim) || !rk_rga_task_exec_ref_valid(&hw->active_ref)) return NULL;
 rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_take_active_locked	1	if (WARN_ON_ONCE(exec->state != RK_RGA_TASK_EXEC_SLOTTED && exec->state != RK_RGA_TASK_EXEC_QUARANTINED) || WARN_ON_ONCE(!rk_rga_task_exec_ref_move(claim, &hw->active_ref))) return NULL;
 rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_take_irq_ref	1	taken = rk_rga_task_exec_ref_valid(&hw->irq_ref) && rk_rga_task_exec_ref_move(ref, &hw->irq_ref);
-rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_take_timeout_ref	1	taken = rk_rga_task_exec_ref_valid(&hw->timeout_ref) && rk_rga_task_exec_ref_move(ref, &hw->timeout_ref);
+rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_take_timeout_ref	1	taken = !delayed_work_pending(&hw->timeout_work) && rk_rga_task_exec_ref_valid(&hw->timeout_ref) && rk_rga_task_exec_ref_move(ref, &hw->timeout_ref);
 rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_irq_handler	1	if (ret == IRQ_WAKE_THREAD) { if (rk_rga_task_exec_ref_empty(&hw->irq_ref)) { if (WARN_ON_ONCE(!rk_rga_task_exec_ref_clone( &hw->irq_ref, &hw->active_ref))) ret = IRQ_HANDLED;
 rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_irq_handler	1	} else if (WARN_ON_ONCE( hw->irq_ref.exec != hw->active_ref.exec || hw->irq_ref.generation != hw->active_ref.generation)) { ret = IRQ_HANDLED;
 rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_irq_thread	1	if (hw->active_ref.generation == trigger.generation) exec = rk_rga_hw_take_active_if_locked(hw, trigger.exec, &claim);
