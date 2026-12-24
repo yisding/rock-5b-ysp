@@ -1,6 +1,11 @@
 # Rewrite-driver consolidation plan (measure, bound, subtract)
 
-> **Status:** Proposed 2026-12-20. No phase has started. The register rows that
+> **Status:** Proposed 2026-12-20. On 2026-12-23 the owner asked for the
+> reductions that a virtual machine can check, ahead of the order below: most of
+> Phase 3 and the test moves of Phase 5 are done, and MPP lost what needs no
+> board result
+> ([finding](../../findings/2026-12-23-rewrite-drivers-reduced-vm-checked.md)).
+> Phases 0–2 have not started. The register rows that
 > needed neither a board result nor an owner decision were fixed on 2026-12-22
 > ([finding](../../findings/2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md))
 > and 2026-12-23
@@ -13,7 +18,7 @@
 > R1–R15) is the work list; this page owns the order and the exit evidence.
 > Current qualification state stays with [status track 4](../../status.md).
 >
-> **Trust:** DESIGN. Nothing here has been implemented or run.
+> **Trust:** DESIGN. What has been implemented has run only in a KVM guest.
 
 ## Objective
 
@@ -74,7 +79,7 @@ Phases 3 and 4 are independent of each other and may run in either order.
 
 | ID | Question | Recommendation | Why | If decided the other way |
 |---|---|---|---|---|
-| D1 | Keep hard CCU in the rewrite? | Remove it. | The device tree selects soft CCU, the vendor defaults to soft, and [hard CCU has no hardware result](../iommu/docs/rewrite-hard-ccu-finding.md). Retry successors, retry tokens, group closure records and the cluster power lease exist for it, and register rows M6, M10 and M14 are hard-CCU only. | Hard CCU needs its own board qualification before Phase 4, and M6 is fixed in Phase 2. |
+| D1 | Keep hard CCU in the rewrite? | Remove it. | The device tree selects soft CCU, the vendor defaults to soft, and [hard CCU has no hardware result](../iommu/docs/rewrite-hard-ccu-finding.md). Retry successors, retry tokens and group closure records exist for it, and register rows M6, M10 and M14 are hard-CCU only. The cluster power lease stays: soft CCU also needs every sibling core powered. | Hard CCU needs its own board qualification before Phase 4, and M6 is fixed in Phase 2. |
 | D2 | What happens when DMA stop cannot be proved? | Retain what the engine may still touch, return an error, never block the caller, never widen beyond the device. | The current retry-forever loops turn an unproved stop into a hung unbind, a hung reboot or an unkillable process. Retaining memory is the safe part of the policy; waiting is not. | The loops stay, and Phase 2 only scopes quarantine to the device and makes waits killable. |
 | D3 | How are per-opener limits sized? | Fixed per-session caps, set from measured high-water marks with margin, and a per-opener pin budget. | No limit exists today. `RLIMIT_MEMLOCK` is the conventional charge for long-term pins, but its usual default is probably smaller than one 4K frame; measure before choosing it. | Charge `RLIMIT_MEMLOCK` and document the limit userspace must raise. |
 | D4 | Who owns the RGA3 IOVA space? | Decide after the Phase 5 experiment. Prefer the DMA API alone. | The hand-rolled IOVA path needs an export from `dma-iommu.c` that hands out the DMA layer's private allocator. | Own a paging domain outright and map every buffer through it. |
@@ -87,9 +92,9 @@ Phases 3 and 4 are independent of each other and may run in either order.
 | 0. Baseline | A line-coverage map of both driver files per conformance and fuzz stage; one release-configuration boot with conformance and a paired performance figure against the forward port; D1–D5 recorded. | A booted `rewrite-debug` build of the current tip. | Planned. |
 | 1. Run recovery as built | A board result for every row of the [recovery matrix](rewrite-validation-plan.md#4-fault-injection-recovery-matrix-net-new-highest-value); each of M1, M2, M7 and R8 marked reproduced, not reproduced or unreachable. | Phase 0. | Planned. |
 | 2. Bound every failure | The Phase 1 matrix rerun in a loop with the hung-task detector armed: every row ends in an error code, no wait is unbounded, and unbind then rebind returns after an injected quarantine. | Phase 1, D2, D3. | Planned. |
-| 3. RGA decodes once | Corpus replay equal before and after, except a listed set of intended verdict changes; no policy refusal remains in an emitter; conformance and both fuzz cores green on the board. | Phase 2. | Planned. |
+| 3. RGA decodes once | Corpus replay equal before and after, except a listed set of intended verdict changes; no policy refusal remains in an emitter; conformance and both fuzz cores green on the board. | Phase 2. | Code done 2026-12-23, checked in a KVM guest with random requests in place of the corpus; the board runs are open. |
 | 4. MPP subtracts | The Phase 2 loop and bit-exact decode green on the board; the metrics below at their targets. | Phase 2, D1. | Planned. |
-| 5. Tests, files, IOMMU surface | A release build with no test-only branch in production code; the public-interface statement in [`rewrite-drivers.md`](rewrite-drivers.md) names the exact provider surface. | Phases 3 and 4, D4. | Planned. |
+| 5. Tests, files, IOMMU surface | A release build with no test-only branch in production code (done 2026-12-23); the public-interface statement in [`rewrite-drivers.md`](rewrite-drivers.md) names the exact provider surface. | Phases 3 and 4, D4. | Planned. |
 
 ### Phase 0 — baseline (no driver change)
 
@@ -207,7 +212,7 @@ Then refactor:
 ### Phase 4 — MPP subtracts
 
 - **Remove hard CCU** (D1): retry successors, retry tokens, group closure
-  records, the cluster power lease and the coordinator descriptor chain. With
+  records and the coordinator descriptor chain. With
   one attempt per job, the activation's separate reference count goes too,
   along with M14. Early reclaim (M6) is already deleted and M10 is fixed.
 - **Delete write-only fields and unobservable states** (M8). Done on 2026-12-22
@@ -243,18 +248,18 @@ Then refactor:
 
 ## Metrics
 
-| Measure | 2026-12-20 | Target |
-|---|---|---|
-| Recovery-matrix rows with a board result | 0 of 8 | 8 of 8 after Phase 1 (7 if D1 removes hard CCU) |
-| Retry-forever loops (reported count) | 11 | 0 after Phase 2 |
-| Per-opener limits | none | jobs, requests, imports, pins after Phase 2 |
-| Rotate-field decoders in RGA | 4 | 1 after Phase 3 |
-| Policy refusals in RGA emitters | present (49 error returns reported) | 0 after Phase 3 |
-| `rk_mpp_hw_restore_or_quarantine()` call sites | 21 | inside one terminal function after Phase 4 |
-| Write-only fields in register row M8 | 9 | 0 after Phase 4 |
-| KUnit hooks in RGA production control flow | 6 sites | 0 after Phase 5 |
-| Non-public IOMMU entry points the rewrite calls | 11 | named in the doc; one fewer if the Phase 5 experiment works |
-| Production lines, MPP + RGA | 33,867 | lower after each of Phases 3, 4 and 5 |
+| Measure | 2026-12-20 | 2026-12-23 | Target |
+|---|---|---|---|
+| Recovery-matrix rows with a board result | 0 of 8 | 0 of 8 | 8 of 8 after Phase 1 (7 if D1 removes hard CCU) |
+| Retry-forever loops (reported count) | 11 | not recounted | 0 after Phase 2 |
+| Per-opener limits | none | none | jobs, requests, imports, pins after Phase 2 |
+| Rotate-field decoders in RGA | 4 | 1 | 1 after Phase 3 |
+| Policy refusals in RGA emitters | present (49 error returns reported) | 0 | 0 after Phase 3 |
+| `rk_mpp_hw_restore_or_quarantine()` call sites | 21 | 21 | inside one terminal function after Phase 4 |
+| Write-only fields in register row M8 | 9 | 0 | 0 after Phase 4 |
+| KUnit hooks in RGA production control flow | 6 sites | 0 | 0 after Phase 5 |
+| Non-public IOMMU entry points the rewrite calls | 11 | 11 | named in the doc; one fewer if the Phase 5 experiment works |
+| Production lines, MPP + RGA | 33,867 | 29,312 | lower after each of Phases 3, 4 and 5 |
 
 ## Relationship to the existing plans
 

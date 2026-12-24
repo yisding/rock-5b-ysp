@@ -21,7 +21,7 @@
 The common as-built strengths are more important than the differences:
 
 - copy user state into kernel-owned snapshots;
-- validate once into immutable plans or sealed images before publication;
+- validate once into immutable plans or const images before publication;
 - make asynchronous ownership explicit;
 - give each physical attempt a narrower owner than the logical job;
 - select a concrete DMA device before mapping;
@@ -49,7 +49,7 @@ every resource touched while that transaction runs.
 | One MPP run | `rk_mpp_activation` owns identity, generation/deadline, selected hardware, typed async references, terminal evidence/arbitration, attempt resources, retry handoff, drain, and reclaim | A retry is a new physical attempt even when userspace sees one logical job. | Source architecture is complete; current-tip runtime recovery, sanitizer, media, and hardware proof remain open. |
 | One RGA task | `rk_rga_task_exec` owns one selected core, mappings/MMU table, command allocation, immutable plan, power, USERPTR copyback, IRQ/fault/timeout observations, and retirement | A multi-task job and same-task fallback can create several non-overlapping hardware lifetimes. | The direct/staged ownership states exist, but the RGA2 large-segment staging algorithm remains a separate feature gate. |
 | RGA acquire callbacks | `rk_rga_acquire_set` owns callback/sentinel/work/cancel state while the job owns the aggregate dependency result | Callback lifetime ends before or independently of hardware execution lifetime. | Runtime callback/cancel/close race qualification remains open. |
-| Hardware recipe | `rk_mpp_reg_builder` seals a const image and clones result storage; `rk_rga_task_plan` is immutable emitter input | Validation becomes a one-way type transition rather than a convention every backend must remember. | Byte-exact pixels/bitstreams and immediate-IRQ behavior still require hardware differential tests. |
+| Hardware recipe | MPP backends get a const `rk_mpp_reg_image` and write results elsewhere; `rk_rga_task_plan` is immutable emitter input | The type says validation is over; backends need not remember it. | Byte-exact pixels/bitstreams and immediate-IRQ behavior still require hardware differential tests. |
 
 The structural change is easier to see as a before/after graph:
 
@@ -64,7 +64,7 @@ flowchart LR
     mj["MPP job"] --> ma["activation"] --> mc["cluster authorities"]
     rj["RGA job"] --> re["task execution"] --> rh["one core"]
     rj --> ra["acquire set"]
-    sb["open builder"] --> si["sealed image"]
+    sb["job assembly"] --> si["const image"]
     rr["raw RGA request"] --> rp["immutable task plan"]
   end
   bm -. narrowed .-> ma
@@ -238,14 +238,15 @@ Distinct errors make tests and field diagnosis much better than returning
 can invalidate:
 
 ```text
-untrusted/canonical input -> open builder -> immutable plan or sealed image
+untrusted/canonical input -> job assembly -> immutable plan or const image
                                              -> publish/start
 hardware observations     -> separate result storage
 ```
 
-Mutators must reject a sealed object, backend interfaces should accept const
-input, and runtime overlays must live with the activation rather than patch the
-recipe. Keeping result storage separate prevents IRQ/readback from turning a
+Backend interfaces should accept const input, and runtime overlays must live
+with the activation rather than patch the recipe. A run-time state that makes
+mutators refuse a finished object is only worth having if some caller could try;
+MPP had one that nothing could reach, and dropped it. Keeping result storage separate prevents IRQ/readback from turning a
 command snapshot back into a mutable scratch buffer.
 
 ### 6.10 Give independently replaceable work distinct storage

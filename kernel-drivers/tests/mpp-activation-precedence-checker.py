@@ -10,7 +10,7 @@ exhaustive checker so it becomes a verified artifact independent of the
 embedded suite. The table is the same one the KUnit case uses (ten
 non-sentinel RK_MPP_TRANSITION_* reasons and their forward/reverse
 order-independence property). RGA has no equivalent arbitration surface
-(no note_reason/arbitrate), so this checker intentionally covers MPP only.
+(no note_reason), so this checker intentionally covers MPP only.
 
 Run: python3 kernel-drivers/tests/mpp-activation-precedence-checker.py
 Exit 0 on exhaustive pass, 1 on any precedence violation.
@@ -34,7 +34,7 @@ REASONS = [
 ]
 
 # Precedence table: higher index = stronger reason (wins arbitration).
-# This must match the kernel's rk_mpp_activation_arbitrate() ordering.
+# This must match the ordering in the kernel's rk_mpp_activation_note_reason().
 # The KUnit case asserts forward == reverse for every ordered pair, which
 # holds iff arbitration is commutative (i.e., precedence is total and
 # deterministic). We encode the same property here by sorting on precedence.

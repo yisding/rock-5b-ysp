@@ -56,11 +56,10 @@ layout, feature, and command-emission code.
 | `rk_rga_hw` | platform probe | one RGA core, job queue, typed active/IRQ/timeout execution references, MMIO/IRQ/power/recovery |
 | `rk_rga_session` | `/dev/rga` `open()` | import IDR, request IDR, submitted-job list, close/dispatch state |
 | `rk_rga_import` | import ioctl or direct request preparation | DMA-BUF or pinned user pages, size, provenance, and logical identity; no hardware mapping |
-| `rk_rga_request` | request create/config | copied tasks, imports, acquire fences, Gaussian coefficients |
 | `rk_rga_job` | request submit or legacy blit | immutable raw task snapshot, imports, aggregate result/release fence, current task, retained execution list, and embedded first execution |
 | `rk_rga_acquire_set` | job submission | acquire-fence array, callbacks, pending zero-crossing, work item, cancellation, and one owning job pointer |
 | `rk_rga_task_exec` | first job initialization or successor allocation | one task/core attempt: selected hardware, typed generation, execution mappings, RGA2 MMU table, immutable plan, coherent command allocation, USERPTR ownership, timing, IRQ observations, power, and retirement state |
-| `rk_rga_task_plan` | selected-core validation | immutable normalized semantics and concrete RGA2/RGA3 backend profile consumed by emitters |
+| `rk_rga_task_plan` | selected-core validation | immutable copy of the request and concrete RGA2/RGA3 backend profile consumed by emitters |
 | `rk_rga_job_mapping` | task execution | role-specific DMA attachment or USERPTR mapping for one hardware core |
 
 The session owns numeric handles; accepted requests and jobs own references to
@@ -82,26 +81,23 @@ list, and links the session into the service registry.
 RGA supports two submission styles:
 
 - Legacy `RGA_BLIT_SYNC`/`RGA_BLIT_ASYNC` supplies one `rga_req` directly.
-- Request ioctls create an ID, configure an array of tasks, then submit a
-  snapshot of that configured request.
+- Request ioctls create an ID, optionally check an array of tasks with
+  `CONFIG`, then submit the tasks with `SUBMIT`.
 
-Configuration copies all variable data while holding the session's request
-serialization:
+A request is only an ID in the session's request IDR. `SUBMIT` carries the full
+task array, so nothing that `CONFIG` saw is needed later. `CONFIG` builds the
+same job a submit would, reports whether that worked, and releases it again.
+It accepts tasks no core can run; core selection happens at submission. The job
+owns its own copy of:
 
 - task array;
 - import references and per-plane identities;
 - acquire-fence references;
-- optional Gaussian coefficient data;
-- synchronization and request flags.
+- optional Gaussian coefficient data.
 
-Submission clones configured state into a job. Later reconfiguration or cancel
-of the numeric request ID cannot mutate the in-flight job.
-
-A terminal configure-and-submit removes the exact request object from the IDR
-while `session->lock` still protects its identity, then frees that captured
-pointer after unlocking. A non-terminal configuration consumes no object and
-must skip that free. Removing or freeing later by integer ID would let
-concurrent ID reuse redirect cleanup to a replacement request.
+The job never refers back to the ID, so a later `CONFIG` or `CANCEL` cannot
+change it. `SUBMIT` removes the ID from the IDR under `session->lock`, so two
+submissions of one ID cannot both succeed.
 
 ### 4.3 Import types and provenance
 
@@ -321,10 +317,10 @@ argument/range error. No generic "hardware probably supports it" table is
 allowed to route a job to a command emitter that does not implement it.
 
 After one hardware family is selected and execution mappings supply the actual
-IOVAs, `rk_rga_task_plan_build()` copies the normalized semantics and the
-concrete backend profile into an execution-owned `rk_rga_task_plan`. The plan
-is then immutable. Production emitters accept the plan rather than
-`struct rga_req`, and do not read `job->tasks`. Validation therefore produces
+IOVAs, `rk_rga_task_plan_build()` copies the request and the concrete backend
+profile into an execution-owned `rk_rga_task_plan`. The plan
+is then immutable. Emitters read the plan's request through a const pointer and
+never `job->tasks`. Validation therefore produces
 the only representation from which command emission can proceed; a later raw
 request mutation cannot reinterpret geometry, formats, or flags.
 
@@ -398,7 +394,6 @@ power core
   -> sync USERPTR for device
   -> allocate/reuse execution-owned coherent command buffer
   -> emit RGA2 or RGA3 command words from the plan
-  -> verify cmd_ready
   -> verify exact active ownership and arm timeout ownership
   -> dma_wmb() to publish the coherent command image
   -> write hardware command address/config
@@ -431,14 +426,13 @@ destination's offset, and rewrites that area of the destination from it.
 neither fits.
 
 All implemented semantic families consume `const struct rk_rga_task_plan`.
-The raw `rga_req` is parser/validator input only. An emitter clears the command
-buffer first and sets `cmd_ready` only after all required words are present.
-The RGA2/RGA3 execution-specific `publish_and_start()` helpers refuse an
-unready or unplanned execution, arm the exact timeout reference, order every
-command-image store before MMIO with `dma_wmb()`, and issue the doorbell last.
-
-This is another useful pattern: a partially emitted command is never
-distinguishable from a complete one merely because allocation succeeded.
+The plan holds its own copy of the request, with the destination described as it
+lies in memory; the job's raw tasks are parser and validator input only.
+Everything that can be refused is refused while the plan is built, so emitters
+return nothing: `rk_rga_job_emit_cmd()` clears the command buffer and writes
+every word. The RGA2/RGA3 execution-specific `publish_and_start()` helpers
+arm the exact timeout reference, order every command-image store before MMIO
+with `dma_wmb()`, and issue the doorbell last.
 
 ### 4.12 Multi-task requests
 
@@ -559,7 +553,7 @@ RGA close uses an explicit handoff protocol:
 4. cancel jobs waiting on acquire fences;
 5. remove/reset this session's queued and active hardware jobs;
 6. wait for the submitted-job list to become empty;
-7. release request and import IDRs;
+7. release the request IDs and the import IDR;
 8. free the session.
 
 The `dispatching_jobs` count closes the gap between "an ioctl checked

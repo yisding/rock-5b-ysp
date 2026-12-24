@@ -192,6 +192,9 @@ result merely because one CPU acquired the lock first. Each reason records its
 candidate result; one fixed priority chooses the outcome after the owner has
 the relevant evidence.
 
+> Since 2026-12-23 the driver compares by the same priority when a reason
+> arrives and keeps only the winner. The outcome is the same for every order.
+
 ### 15.5 Phase 4: one RGA job can contain several executions
 
 RGA has a different reason to split job from execution. A multi-task request
@@ -257,6 +260,11 @@ OPEN rk_mpp_reg_builder
 Every builder mutator rejects post-seal use. Runtime DCHS state is an
 activation resource overlay, not a write into the command image. IRQ/readback
 data goes into the separate result object.
+
+> The builder and its `OPEN`/`SEALED` states no longer exist. The MPP driver
+> dropped them on 2026-12-23: no caller could reach a refusal. The const image
+> for backends and the separate result object remain, and the ownership audit
+> lists the functions that can write the image.
 
 RGA now validates the selected-core operation into an immutable
 `rk_rga_task_plan`. All production emitters consume the plan; none accepts
@@ -358,7 +366,7 @@ the change affects.
 |----------------------|-------------|-------------------------|
 | MPP retry, timeout, IRQ, fault, abort, or remove | `rk_mpp_activation`, its typed refs, closure, and central completion | One attempt identity; one terminal policy; no `DONE` before drain/release. |
 | MPP CCU reset, member power, or translation recovery | cluster, reset-domain, DMA-group, and typed recovery-result methods | Reset effect, DMA refresh/isolation, quiescence, and reuse remain distinct. |
-| MPP message/register handling | open builder, seal point, const image, separate result | No command mutation after `SEALED`. |
+| MPP message/register handling | job assembly, address walk, const image, separate result | No command mutation after validation. |
 | RGA mapping, USERPTR, command memory, IRQ, timeout, or fault | `rk_rga_task_exec` and the retirement engine | Execution resources are released only with DMA-stop proof and while the IOMMU power domain is live. |
 | RGA next task or RGA2/RGA3 fallback | whole-job orchestrator | Allocate a distinct successor, retain its storage through job release, and let only the orchestrator change `current_task` or signal the fence. |
 | RGA format/geometry/feature support | validator and `rk_rga_task_plan`, then a plan-consuming emitter | Raw requests never leak into emission. |
@@ -393,7 +401,7 @@ Retaining resources until reboot is the safe result.
 Trace one normal and one failure path without reading the whole files:
 
 ```bash
-rg -n 'rk_mpp_reg_builder_seal|rk_mpp_activation_complete_claim|rk_mpp_activation_try_reclaim' \
+rg -n 'rk_mpp_job_walk_addresses|rk_mpp_activation_complete_claim|rk_mpp_activation_try_reclaim' \
   drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c
 
 rg -n 'rk_rga_task_plan_build|rk_rga_task_exec_retire_engine|rk_rga_hw_finish_job_locked' \

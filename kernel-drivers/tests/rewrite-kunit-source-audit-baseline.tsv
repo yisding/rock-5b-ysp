@@ -1,5 +1,4 @@
 # category	source	function	ordinal	normalized source signal
-fatal-before-cleanup-action	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_file_release_public_cleanup_kunit	1	acquire:import = kzalloc(sizeof(*import), GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, active);
 fatal-before-cleanup-action	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_file_release_public_cleanup_kunit	1	acquire:import = kzalloc(sizeof(*import), GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, import);
 fatal-before-cleanup-action	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_file_release_public_cleanup_kunit	1	acquire:import = kzalloc(sizeof(*import), GFP_KERNEL); -> fatal:KUNIT_ASSERT_TRUE(test,
 fatal-before-cleanup-action	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_file_release_public_cleanup_kunit	1	acquire:session = kzalloc(sizeof(*session), GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, session);
@@ -7,6 +6,7 @@ fatal-before-cleanup-action	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_
 fatal-before-cleanup-action	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_reset_session_public_cleanup_kunit	1	acquire:import = kzalloc(sizeof(*import), GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, import);
 fatal-before-cleanup-action	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_reset_session_public_cleanup_kunit	1	acquire:import = kzalloc(sizeof(*import), GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, queued);
 fatal-before-cleanup-action	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_rkvdec2_vp9_translate_validate_kunit	1	acquire:import = kzalloc(sizeof(*import), GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, import);
+fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga2_mmu_emit_kunit	1	acquire:plan = kzalloc_obj(*plan, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, plan);
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_acquire_abort_during_arming_kunit	1	acquire:job = kzalloc_obj(*job, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, job);
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_acquire_abort_during_arming_kunit	1	acquire:job->acquires.fences = kcalloc(2, sizeof(*job->acquires.fences), -> fatal:KUNIT_ASSERT_NOT_NULL(test, job->acquires.fences);
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_acquire_abort_during_arming_kunit	1	acquire:job->acquires.waiters = kcalloc(2, sizeof(*job->acquires.waiters), -> fatal:KUNIT_ASSERT_EQ(test, ret, 0);
@@ -36,7 +36,9 @@ fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	acquire:job->acquires.fences = kcalloc(1, sizeof(*job->acquires.fences), -> fatal:KUNIT_ASSERT_TRUE(test, job->acquires.waiting);
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	acquire:job->imports = kcalloc(1, sizeof(*job->imports), GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, acquire_fence);
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	acquire:job->imports = kcalloc(1, sizeof(*job->imports), GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, job->imports);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	acquire:job->tasks = kcalloc(1, sizeof(*job->tasks), GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, import);
+fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	acquire:job->task_imports = kcalloc(1, sizeof(*job->task_imports), GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, rk_rga_job_validate_tasks(job), 0);
+fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	acquire:job->task_imports = kcalloc(1, sizeof(*job->task_imports), GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, import);
+fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	acquire:job->task_imports = kcalloc(1, sizeof(*job->task_imports), GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, job->task_imports);
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	acquire:job->tasks = kcalloc(1, sizeof(*job->tasks), GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, job->tasks);
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	acquire:session = kzalloc_obj(*session, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test,
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	acquire:session = kzalloc_obj(*session, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, session);
@@ -56,15 +58,6 @@ fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_queue_on_suspended_hw_kunit	1	acquire:job = kzalloc_obj(*job, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, job);
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_recovery_failed_dispatch_kunit	1	acquire:job0 = kzalloc_obj(*job0, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, job0);
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_recovery_failed_dispatch_kunit	1	acquire:job1 = kzalloc_obj(*job1, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, job1);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_configured_request_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_configured_request_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_configured_request_kunit	3	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_configured_request_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, ret, 0L);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_configured_request_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, uncopied, 0UL);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_configured_request_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, uncopied, 0UL);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_configured_request_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, dst_import);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_configured_request_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, request);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_configured_request_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, src_import);
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_configured_request_kunit	1	acquire:session = kzalloc_obj(*session, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test,
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_configured_request_kunit	1	acquire:session = kzalloc_obj(*session, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, session);
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_fence_fd_state_kunit	1	acquire:fd = rk_rga_fence_create_fd(fence, &sync_file); -> fatal:KUNIT_ASSERT_GE(test, fd, 0);
@@ -79,84 +72,10 @@ fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_queued_job_kunit	1	acquire:job = kzalloc_obj(*job, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, release_fence);
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_queued_job_kunit	1	acquire:session = kzalloc_obj(*session, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test,
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_queued_job_kunit	1	acquire:session = kzalloc_obj(*session, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, session);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_cancel_configured_ioctl_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_cancel_configured_ioctl_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_cancel_configured_ioctl_kunit	3	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_cancel_configured_ioctl_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, ret, 0L);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_cancel_configured_ioctl_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, dst_import);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_cancel_configured_ioctl_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, request);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_cancel_configured_ioctl_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, src_import);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_direct_phys_reject_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_direct_phys_reject_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_direct_phys_reject_kunit	3	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_direct_phys_reject_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, dst_import);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_direct_phys_reject_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, request);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_direct_phys_reject_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, src_import);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	3	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, ret, 0);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, ret, 0);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, dst_import);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, job);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, request);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, src_import);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_ioctl_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_ioctl_acquire_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_ioctl_acquire_kunit	3	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_ioctl_acquire_kunit	4	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_ioctl_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, ret, 0L);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_ioctl_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, uncopied, 0UL);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_ioctl_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, dst_import);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_ioctl_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, request);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_ioctl_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, src_import);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_fences_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_fences_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_fences_kunit	3	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_fences_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, ret, 0);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_fences_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, ret, 0);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_fences_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, dst_import);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_fences_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, request);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_fences_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, src_import);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	3	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, ret, 0);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, ret, 0);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	3	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, ret, 0);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, uncopied, 0UL);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, dst_import);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, job);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, job->gauss_coeffs);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, request);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, request->gauss_coeffs);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, request->gauss_coeffs);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, src_import);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	3	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	4	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	5	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, ret, 0);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, ret, 0);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, uncopied, 0UL);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, uncopied, 0UL);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, new_dst);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, new_src);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, old_dst);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, old_src);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, request);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_submit_async_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_submit_async_acquire_kunit	2	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_submit_async_acquire_kunit	3	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_submit_async_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, ret, 0L);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_submit_async_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, rk_rga_kunit_track_fd(test, release_fd), 0);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_submit_async_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test, uncopied, 0UL);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_submit_async_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, dst_import);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_submit_async_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, fd_fence);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_submit_async_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, release_fence);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_submit_async_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, request);
-fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_submit_async_acquire_kunit	1	acquire:request = kzalloc_obj(*request, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, src_import);
+fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	1	acquire:kmemdup(&task, sizeof(task), GFP_KERNEL), -> fatal:KUNIT_ASSERT_NOT_ERR_OR_NULL(test, job);
+fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	2	acquire:kmemdup(&task, sizeof(task), GFP_KERNEL), -> fatal:KUNIT_ASSERT_NOT_ERR_OR_NULL(test, job);
+fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_gauss_kunit	1	acquire:kmemdup(&task, sizeof(task), GFP_KERNEL), -> fatal:KUNIT_ASSERT_NOT_ERR_OR_NULL(test, job);
+fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_gauss_kunit	1	acquire:kmemdup(&task, sizeof(task), GFP_KERNEL), -> fatal:KUNIT_ASSERT_NOT_NULL(test, job->gauss_coeffs);
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_session_dispatch_close_handoff_kunit	1	acquire:job = kzalloc_obj(*job, GFP_KERNEL); -> fatal:KUNIT_ASSERT_EQ(test,
 fatal-before-cleanup-action	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_session_dispatch_close_handoff_kunit	1	acquire:job = kzalloc_obj(*job, GFP_KERNEL); -> fatal:KUNIT_ASSERT_NOT_NULL(test, job);
 fd-acquisition	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_kunit_dmabuf_fd	1	fd = dma_buf_fd(dmabuf, O_CLOEXEC);
@@ -238,17 +157,17 @@ manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_core_sl
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_core_slot_reprobe_kunit	1	list_add_tail(&rga2_1->node, &hw_list);
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_core_slot_reprobe_kunit	1	list_add_tail(&rga3_0->node, &hw_list);
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_core_slot_reprobe_kunit	1	list_add_tail(&rga3_1->node, &hw_list);
-manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_for_job_kunit	1	list_add_tail(&busy->node, &hw_list);
-manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_for_job_kunit	1	list_add_tail(&idle->node, &hw_list);
-manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_for_job_kunit	1	list_add_tail(&rga2_idle->node, &hw_list);
-manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_for_job_kunit	1	list_add_tail(&rga2_other->node, &hw_list);
-manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_for_job_kunit	1	list_move(&rga2_idle->node, &hw_list);
-manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_for_job_kunit	1	list_move_tail(&rga2_idle->node, &hw_list);
+manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_kunit	1	list_add_tail(&busy->node, &hw_list);
+manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_kunit	1	list_add_tail(&idle->node, &hw_list);
+manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_kunit	1	list_add_tail(&rga2_idle->node, &hw_list);
+manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_kunit	1	list_add_tail(&rga2_other->node, &hw_list);
+manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_kunit	1	list_move(&rga2_idle->node, &hw_list);
+manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_find_best_hw_kunit	1	list_move_tail(&rga2_idle->node, &hw_list);
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_abort_queued_jobs_kunit	1	list_add_tail(&job0->node, &hw->job_queue);
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_abort_queued_jobs_kunit	1	list_add_tail(&job1->node, &hw->job_queue);
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	list_add_tail(&rga3.node, &session->rga->hw_list);
-manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_pending_acquire_oom_fallback_kunit	1	list_add_tail(&compatible->session_node, &session->jobs);
-manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_pending_acquire_oom_fallback_kunit	1	list_add_tail(&incompatible->session_node, &session->jobs);
+manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_pending_acquire_walk_kunit	1	list_add_tail(&compatible->session_node, &session->jobs);
+manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_pending_acquire_walk_kunit	1	list_add_tail(&incompatible->session_node, &session->jobs);
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_iommu_fault_match_kunit	1	list_add_tail(&hw0->fault_node, &fault_hws);
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_iommu_fault_match_kunit	1	list_add_tail(&hw1->fault_node, &fault_hws);
 manual-list-link	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_iommu_fault_match_kunit	1	list_add_tail(&hw2->fault_node, &fault_hws);
@@ -267,10 +186,10 @@ raw-allocation	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_file_rele
 raw-allocation	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_file_release_public_cleanup_kunit	1	session = kzalloc(sizeof(*session), GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_kunit_dmabuf_fd	1	priv = kzalloc(1, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_reset_session_hw_active_import_kunit	1	active = kzalloc(sizeof(*active), GFP_KERNEL);
-raw-allocation	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_reset_session_hw_active_import_kunit	1	active->imports = kcalloc(1, sizeof(*active->imports), GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_reset_session_hw_active_import_kunit	1	import = kzalloc(sizeof(*import), GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_reset_session_public_cleanup_kunit	1	import = kzalloc(sizeof(*import), GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_rkvdec2_vp9_translate_validate_kunit	1	import = kzalloc(sizeof(*import), GFP_KERNEL);
+raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga2_mmu_emit_kunit	1	plan = kzalloc_obj(*plan, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_acquire_abort_during_arming_kunit	1	job = kzalloc_obj(*job, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_acquire_abort_during_arming_kunit	1	job->acquires.fences = kcalloc(2, sizeof(*job->acquires.fences),
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_acquire_abort_during_arming_kunit	1	job->acquires.waiters = kcalloc(2, sizeof(*job->acquires.waiters),
@@ -285,13 +204,13 @@ raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_abort_
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	job = kzalloc_obj(*job, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	job->acquires.fences = kcalloc(1, sizeof(*job->acquires.fences),
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	job->imports = kcalloc(1, sizeof(*job->imports), GFP_KERNEL);
+raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	job->task_imports = kcalloc(1, sizeof(*job->task_imports), GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	job->tasks = kcalloc(1, sizeof(*job->tasks), GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_incompatible_hw_pending_acquire_kunit	1	session = kzalloc_obj(*session, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_job_free_release_fence_kunit	1	job = kzalloc_obj(*job, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_job_free_release_fence_kunit	2	job = kzalloc_obj(*job, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_kunit_alloc_fence	1	fence = kzalloc_obj(*fence, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_kunit_import	1	import = kzalloc_obj(*import, GFP_KERNEL);
-raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_kunit_import	1	import->pages = kcalloc(1, sizeof(*import->pages), GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_kunit_import	1	kcalloc(1, sizeof(*import->userptr_extents), GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_last_hw_remove_pending_acquire_kunit	1	session = kzalloc_obj(*session, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_queue_on_recovery_failed_hw_kunit	1	job = kzalloc_obj(*job, GFP_KERNEL);
@@ -299,17 +218,13 @@ raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_queue_on_
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_queue_on_suspended_hw_kunit	1	job = kzalloc_obj(*job, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_recovery_failed_dispatch_kunit	1	job0 = kzalloc_obj(*job0, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_recovery_failed_dispatch_kunit	1	job1 = kzalloc_obj(*job1, GFP_KERNEL);
-raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_configured_request_kunit	1	request = kzalloc_obj(*request, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_configured_request_kunit	1	session = kzalloc_obj(*session, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_pending_acquire_job_kunit	1	session = kzalloc_obj(*session, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_queued_job_kunit	1	job = kzalloc_obj(*job, GFP_KERNEL);
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_release_queued_job_kunit	1	session = kzalloc_obj(*session, GFP_KERNEL);
-raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_cancel_configured_ioctl_kunit	1	request = kzalloc_obj(*request, GFP_KERNEL);
-raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_direct_phys_reject_kunit	1	request = kzalloc_obj(*request, GFP_KERNEL);
-raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	1	request = kzalloc_obj(*request, GFP_KERNEL);
-raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_ioctl_acquire_kunit	1	request = kzalloc_obj(*request, GFP_KERNEL);
-raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_fences_kunit	1	request = kzalloc_obj(*request, GFP_KERNEL);
-raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_gauss_kunit	1	request = kzalloc_obj(*request, GFP_KERNEL);
-raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_reconfig_resources_kunit	1	request = kzalloc_obj(*request, GFP_KERNEL);
-raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_submit_async_acquire_kunit	1	request = kzalloc_obj(*request, GFP_KERNEL);
+raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_direct_phys_reject_kunit	1	kmemdup(tasks, sizeof(tasks), GFP_KERNEL),
+raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	1	kmemdup(&task, sizeof(task), GFP_KERNEL),
+raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	2	kmemdup(&task, sizeof(task), GFP_KERNEL),
+raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_config_handles_kunit	3	kmemdup(&task, sizeof(task), GFP_KERNEL),
+raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_request_gauss_kunit	1	kmemdup(&task, sizeof(task), GFP_KERNEL),
 raw-allocation	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_session_dispatch_close_handoff_kunit	1	job = kzalloc_obj(*job, GFP_KERNEL);

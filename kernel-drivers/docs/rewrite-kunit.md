@@ -2,7 +2,7 @@
 
 The rewrite drivers use KUnit as a built-in boot gate for logic and state
 transitions that can be exercised without RK3588 hardware. The YSP result is
-green only when the named **111 MPP + 152 RGA case manifest** matches without
+green only when the named **111 MPP + 155 RGA case manifest** matches without
 duplicates, omissions, failures, or skips **and** the same kernel-log interval
 is free of sanitizer reports, warnings, lockdep findings, refcount failures,
 and media/IOMMU faults. The report also binds the run to the kernel release,
@@ -40,7 +40,7 @@ Each suite is compiled in the same translation unit as its driver:
 | Suite | Source | Kconfig symbol | Registered cases |
 |-------|--------|----------------|-----------------:|
 | `rk_mpp_rewrite` | `drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c` | `CONFIG_ROCKCHIP_MPP_REWRITE_KUNIT_TEST` | 111 |
-| `rockchip-rga-rewrite` | `drivers/video/rockchip/rga-rewrite/rga_rewrite.c` | `CONFIG_ROCKCHIP_RGA_REWRITE_KUNIT_TEST` | 152 |
+| `rockchip-rga-rewrite` | `drivers/video/rockchip/rga-rewrite/rga_rewrite.c` | `CONFIG_ROCKCHIP_RGA_REWRITE_KUNIT_TEST` | 155 |
 
 The test blocks are guarded with `IS_ENABLED()` and registered with
 `kunit_test_suite()`. Keeping the cases beside the implementation lets them
@@ -115,7 +115,7 @@ The 2026-11-22 review fixes added `rk_mpp_job_write_regs_owned_words_kunit`
 `rk_rga2_envelope_backend_mask_kunit` (RGA 63),
 `rk_rga_queue_on_suspended_hw_kunit` (RGA 82), and
 `rk_rga_userptr_shadow_zeroed_kunit` (RGA 88); those ordinals are the ones in
-the current 111/152 manifest.
+the 111/152 manifest of 2026-11-24.
 
 The 2026-11-23 case-by-case audit removed five low-value cases: MPP
 `rk_mpp_support_cmds_kunit` (was MPP 4), and RGA `rk_rga_fill_hw_type_kunit`
@@ -371,7 +371,7 @@ For each suite it requires:
 
 | Field | Required value |
 |-------|----------------|
-| Inner KTAP plan | exactly 111 MPP or 152 RGA |
+| Inner KTAP plan | exactly 111 MPP or 155 RGA |
 | Observed case results | exactly the planned count |
 | Failed cases | 0 |
 | Skipped cases | 0 |
@@ -488,11 +488,17 @@ plus a real two-thread fence/abort race. Its named ordered 90/152 manifest and
 source/config/package-bound evidence gate owned result attribution. See the
 [successor attribution and audit](../../findings/2026-07-27-rewrite-reset-import-fixture-lockdep.md).
 
-As of 2026-12-16 the maintained tips are 6.18 `3ea94dbd2e7294bd20a0dbe5124610c8a3a10b6b` on `v6.18.68`
+As of 2026-12-23 the tests of each driver are one block at the end of its file,
+production code has no test hook, and sessions, jobs and cores in tests are set
+up by the functions the driver uses. The manifest is 111/155 (266 cases) at 6.18
+`f83a72ab6867` and mainline `72739c352be9`, and fixture debt is 229 signals/tree. See
+the [reduction finding](../../findings/2026-12-23-rewrite-drivers-reduced-vm-checked.md).
+
+On 2026-12-16 the maintained tips were 6.18 `3ea94dbd2e7294bd20a0dbe5124610c8a3a10b6b` on `v6.18.68`
 and mainline `a7a0bc318c437c7f145f22e41b3d06be40d97a8c` on `v7.4-rc3`. Both took
 `rk_rga_direct_rotate_preswapped_dst_kunit` with the direct-fd rotate preflight
-fix, so the manifest is 111/154 (265 cases), all passing in the KVM guest on both
-tips; fixture debt is unchanged at 310 signals/tree. See the
+fix, so the manifest was 111/154 (265 cases), all passing in the KVM guest on both
+tips; fixture debt was unchanged at 310 signals/tree. See the
 [direct-fd preflight finding](../../findings/2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md).
 
 On 2026-12-15 the maintained tips were 6.18 `78374112cfe35e7e8e99765a9c31a5addd84a00c` on `v6.18.68`
@@ -614,7 +620,9 @@ typed retry finisher refuses it. Phase 3 completion adds
 `rk_mpp_activation_selected_hw_release_kunit`; the retry fixture also proves
 full resource handoff and early predecessor reclaim. Phase 4 converts the RGA
 lifetime fixtures to typed task-execution/generation ownership. Phase 5 adds
-`rk_mpp_reg_builder_seal_kunit` and extends the measured RGA3 resize golden to
+`rk_mpp_reg_builder_seal_kunit` (replaced on 2026-12-23 by
+`rk_mpp_job_alloc_result_kunit`, when the seal was removed) and extends the
+measured RGA3 resize golden to
 prove raw-request mutation cannot change a published immutable plan. The
 Phase 4/5 ownership audit passes at 2,312 signals/tree and fixture debt
 passes at 306/tree. All eight warning-fatal final-head profiles pass across both

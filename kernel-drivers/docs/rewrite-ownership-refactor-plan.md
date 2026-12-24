@@ -586,6 +586,9 @@ calling that path production-ready.
 
 ### Preserve request and job, but make them narrow
 
+> **Superseded 2026-12-23:** `rk_rga_request` is gone. Every submit brings its
+> own tasks, so a request is only an ID and `CONFIG` keeps nothing.
+
 `rk_rga_request` remains the configured, reusable session object. After a
 successful configuration it should expose immutable accepted inputs; a
 reconfiguration builds a replacement and swaps it under the session lock.

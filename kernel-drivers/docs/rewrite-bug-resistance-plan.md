@@ -58,7 +58,7 @@ defect class this project has actually hit:
 
 | Layer | Catches | Evidence it is needed |
 |---|---|---|
-| Type-carried invariants | a generation compared against the wrong owner's cookie; a reason value OR'd across families; post-seal image writes | generations are bare `u64` (`mpp_rewrite.c` activation/quarantine/register-lease/IRQ/fault fields); terminal reasons merge via `BIT(reason)` into plain `u32` masks; the RCB fix patched an image after "final" validation |
+| Type-carried invariants | a generation compared against the wrong owner's cookie; a reason value OR'd across families; post-seal image writes | generations are bare `u64` (`mpp_rewrite.c` activation/quarantine/register-lease/IRQ/fault fields); terminal reasons merged via `BIT(reason)` into plain `u32` masks (gone for MPP since 2026-12-23, which keeps only the winner); the RCB fix patched an image after "final" validation |
 | Stronger mechanical guards | the next structural twin introduced by a future patch | round 3 found 11 defects of which 8 were missed twins; the ownership plan's source-audit rules remain text-shaped |
 | Simulated hardware edge | IRQ/timeout/fault interleavings that only manifest on a board | soft-CCU wedge, USERPTR map-before-power fault, dispatch race were all board-only discoveries |
 | Runtime self-verification | silent invariant violations during long runs | quarantine exists because stop proof can silently fail; no on-board check re-verifies retained resources |
@@ -107,10 +107,11 @@ of being claimed as neutral.
    `BIT(reason)` site, which is what makes cross-family OR a type error.
 3. **Builder/sealed split as distinct types.** Submission receives a sealed
    type it cannot obtain from a builder; RGA emitters receive
-   `rk_rga_task_plan`, not a request. The Phase 5 seal already exists
-   (`rk_mpp_reg_builder_seal` publishes via `smp_store_release`; consumers
-   take `const struct rk_mpp_reg_image *` and non-sealed acquisition fails
-   closed), so this deepens an existing boundary rather than creating one.
+   `rk_rga_task_plan`, not a request. MPP consumers already take
+   `const struct rk_mpp_reg_image *`, and the ownership audit lists every
+   function that can write the image, so this deepens an existing boundary
+   rather than creating one. (The Phase 5 run-time seal was removed on
+   2026-12-23; nothing could reach its refusal.)
 4. **Sparse lock annotations** (`__must_hold`, `__acquires/__releases`) on
    owner methods, encoding the lock table from the ownership plan beside the
    methods it constrains.
@@ -191,9 +192,8 @@ pattern as the deliberate ABI-mutation gate).
    ordered pair of all ten transition reasons at the policy level, so a
    hand-enumerated pairwise trigger checklist is NOT new coverage for MPP —
    it is subsumed. The genuine MPP gap is delivery-level interleaving through
-   trigger adapters, which the direct `note_reason()`/`arbitrate()` calls
-   never exercise. RGA has no arbitration policy surface at all (no
-   `note_reason`/`arbitrate`); mapping where its retirement precedence lives
+   trigger adapters, which the direct `note_reason()` calls never exercise.
+   RGA has no arbitration policy surface at all (no `note_reason`); mapping where its retirement precedence lives
    precedes any ported case, so nothing is double-booked into the manifest.
 2. **Deterministic scenario set** (to build): adapter-level delivery for
    immediate completion after doorbell, spurious/stormy DONE, stuck BUSY,

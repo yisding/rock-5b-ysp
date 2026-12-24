@@ -17,7 +17,7 @@ that these symbols still delimit the same responsibilities.
 
 1. Read the top-level structures:
    `rk_mpp_service`, `rk_mpp_session`, `rk_mpp_job`, `rk_mpp_hw`,
-   `rk_mpp_import`, `rk_mpp_reg_builder`, `rk_mpp_reg_image`,
+   `rk_mpp_import`, `rk_mpp_reg_image`, `rk_mpp_reg_binding`,
    `rk_mpp_reg_result`, `rk_mpp_activation`,
    `rk_mpp_activation_resources`, `rk_mpp_activation_ref`,
    `rk_mpp_activation_claim_token`,
@@ -29,7 +29,7 @@ that these symbols still delimit the same responsibilities.
    `rk_mpp_process_request()`.
 4. Follow job construction:
    `rk_mpp_job_add_request()` -> register storage/translation ->
-   `rk_mpp_reg_builder_seal()` -> const backend validation ->
+   `rk_mpp_job_translate_reg_image()` -> const backend validation ->
    `rk_mpp_job_submit()`.
 5. Follow execution:
    `rk_mpp_scheduler_work()` -> backend `submit(image)` -> the backend's
@@ -46,13 +46,14 @@ that these symbols still delimit the same responsibilities.
 
 ### 10.2 RGA
 
-1. Read `rk_rga_service`, `rk_rga_session`, `rk_rga_request`, `rk_rga_job`,
+1. Read `rk_rga_service`, `rk_rga_session`, `rk_rga_job`,
    `rk_rga_acquire_set`, `rk_rga_import`, `rk_rga_task_exec`,
    `rk_rga_task_exec_ref`, `rk_rga_task_plan`, `rk_rga_job_mapping`, and
    `rk_rga_hw`. Separate aggregate job fields from one execution's fields.
 2. Read `rk_rga_init()`, `rk_rga_hw_probe()`, `rk_rga_open()`.
 3. Follow legacy `rk_rga_ioctl_blit()` first because it creates one task.
-4. Then read request create/config/submit to see snapshot ownership.
+4. Then read request create/config/submit: a request is only an ID, and
+   `rk_rga_job_create()` builds the job for all three entry points.
 5. Read import preparation and image-layout/provenance validation, keeping
    import capability separate from execution mapping.
 6. Follow `rk_rga_job_submit()` through `rk_rga_acquire_set` and release-fence
@@ -84,8 +85,9 @@ Searching for these symbol families reveals the ownership seams:
   claims, distinct retry successors, closure/quarantine evidence, stable
   terminal arbitration, coherent resource handoff, central completion, and
   reclaim.
-- `rk_mpp_reg_builder*` and `rk_mpp_job_sealed_image()` show the one-way
-  command boundary; `rk_mpp_reg_result` shows why readback is separate.
+- `rk_mpp_backend_ops` takes the register image as a const pointer, which is
+  the one-way command boundary; `rk_mpp_reg_result` shows why readback is
+  separate.
 - `rk_rga_task_exec*` shows the typed active/IRQ/timeout/fault owners and sole
   execution retirement engine; `rk_rga_hw_finish_job_locked()` is the separate
   whole-job orchestrator.
@@ -101,7 +103,7 @@ gates, not exceptions to the completed source ownership model.
 Use `rg` to navigate by symbol:
 
 ```bash
-rg -n 'rk_mpp_reg_builder_seal|rk_mpp_activation_complete_claim|claim_quarantine|rk_mpp_hw_remove' \
+rg -n 'rk_mpp_job_walk_addresses|rk_mpp_activation_complete_claim|claim_quarantine|rk_mpp_hw_remove' \
   drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c
 
 rg -n 'rk_rga_acquire_set|rk_rga_task_plan_build|rk_rga_task_exec_retire_engine|rk_rga_hw_finish_job_locked' \
@@ -121,7 +123,7 @@ For every new ioctl or feature:
    task execution?
 5. Is the selected DMA device fixed before mapping?
 6. Can file-descriptor reuse defeat cache identity?
-7. Does validation publish a const sealed image or immutable plan, with
+7. Does validation publish a const image or immutable plan, with
    hardware results stored elsewhere?
 8. Are active ownership and the exact watchdog generation published before the
    start/doorbell write?
@@ -158,7 +160,7 @@ model needs more work.
 | **job** | One accepted userspace transaction and its aggregate result; it may contain several physical attempts |
 | **activation** | One admitted MPP hardware attempt, including retry-specific resources and terminal evidence |
 | **task execution** | One RGA task attempt on one selected core, including mappings, command image, async references, and copyback duty |
-| **sealed image / immutable plan** | Validated command representation that production backends may read but no longer mutate |
+| **const image / immutable plan** | Validated command representation that production backends may read but no longer mutate |
 | **CCU** | Codec coordination unit for multicore scheduling/execution |
 | **DCHS** | RKVENC2 dual-core handshake state patched per active encoder job |
 | **DMA** | Hardware reading or writing memory directly, independently of CPU loads/stores |
@@ -194,7 +196,7 @@ For both drivers, reduce the architecture to this invariant:
 
 ```text
 No untrusted request reaches hardware until it is copied, bounded, resolved,
-retained, and converted into a sealed image or immutable plan.
+retained, and converted into a const image or immutable plan.
 
 No asynchronous path dereferences an activation/task execution without a typed
 reference, exact generation, and a lock or published-state rule.

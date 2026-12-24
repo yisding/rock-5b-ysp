@@ -1,6 +1,6 @@
 # Rewrite protected-state writer inventory; new signals fail, resolved signals are allowed.
-# source-head	6346124be84ba22996fdb6b789d7d0ba7156b40d
-# source-head	955e3e80e2197fef170ed6938f12dee0092d6e79
+# source-head	72739c352be9cd128ae4784a13b9f2492d53c75e
+# source-head	f83a72ab68673de29b7bb156bf63bb6af511553d
 # category	source	function	ordinal	normalized source signal
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_drain_resources	1	activation->resource_state = RK_MPP_ACTIVATION_RESOURCES_DRAINED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_finish_observed_terminal_locked	1	activation->slot_state = RK_MPP_ACTIVATION_RETIRED;
@@ -12,7 +12,6 @@ mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_m
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_storage_init	1	activation->resource_state = RK_MPP_ACTIVATION_RESOURCES_PRISTINE;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_storage_init	1	activation->slot_state = RK_MPP_ACTIVATION_UNINSTALLED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_claim_active_locked	1	activation->slot_state = RK_MPP_ACTIVATION_CLAIMED;
-mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_claim_active_locked	1	if (WARN_ON_ONCE(!rk_mpp_activation_note_reason(activation, reason, false, 0))) { activation->slot_state = RK_MPP_ACTIVATION_SLOTTED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_commit_active_retry	1	old->resource_state = RK_MPP_ACTIVATION_RESOURCES_HANDED_OFF;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_commit_active_retry	1	old->slot_state = RK_MPP_ACTIVATION_SUPERSEDED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_commit_active_retry	1	rollback_install: successor->slot_state = RK_MPP_ACTIVATION_UNINSTALLED;
@@ -30,7 +29,6 @@ mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_active_generation_locked	1	if (WARN_ON_ONCE(hw->active_ref.generation != activation->generation)) return 0;
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_active_generation_locked	1	return hw->active_ref.generation;
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_active_retry_matches_locked	1	return old && old == READ_ONCE(job->current_activation) && rk_mpp_activation_ref_valid(&hw->active_ref) && old == hw->active_ref.activation && old->generation == hw->active_ref.generation && old->job == job && old->selected_hw == hw && old->generation && old->slot_state == RK_MPP_ACTIVATION_SLOTTED && old->transition_reason == RK_MPP_TRANSITION_NONE && session->rkvdec_dispatch_owner == old;
-mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_claim_active_locked	1	WARN_ON_ONCE(!rk_mpp_activation_ref_move(&hw->active_ref, &token->ref));
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_claim_active_locked	1	activation = hw->active_ref.activation;
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_claim_active_locked	1	if (!activation || !activation->job || activation->job->current_activation != activation || hw->active_ref.generation != activation->generation || (match && activation != match) || (generation && hw->active_ref.generation != generation) || (hw->iommu_fault_pending && rk_mpp_transition_yields_to_fault(reason))) return NULL;
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_claim_active_locked	1	if (!rk_mpp_activation_ref_move(&token->ref, &hw->active_ref)) return NULL;
@@ -39,7 +37,7 @@ mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_install_active_locked	1	if (!rk_mpp_activation_ref_empty(&hw->active_ref)) return 0;
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_install_active_locked	1	if (!rk_mpp_activation_ref_get(&hw->active_ref, activation)) { activation->slot_state = RK_MPP_ACTIVATION_UNINSTALLED;
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_recover_active	1	ccu = rk_mpp_hw_get_active_ccu_if(hw, iommu_fault ? NULL : timeout_ref->activation, iommu_fault ? 0 : timeout_ref->generation);
-mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_recover_active	1	else if (timeout_job && rk_mpp_hw_take_active_if_generation(hw, timeout_ref, NULL, &claim)) job = timeout_job;
+mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_recover_active	1	else if (timeout_job && rk_mpp_hw_take_active_if_generation(hw, timeout_ref, &claim)) job = timeout_job;
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_recover_active	1	struct rk_mpp_job *timeout_job = timeout_ref ? rk_mpp_activation_job(timeout_ref->activation) : NULL;
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_restore_active_locked	1	if (!rk_mpp_activation_ref_empty(&hw->active_ref)) return false;
 mpp-execution-ref-touch	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_hw_restore_active_locked	1	if (!rk_mpp_activation_ref_move(&hw->active_ref, &token->ref)) return false;
@@ -103,7 +101,7 @@ rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_
 rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_take_timeout_ref	1	taken = !delayed_work_pending(&hw->timeout_work) && rk_rga_task_exec_ref_valid(&hw->timeout_ref) && rk_rga_task_exec_ref_move(ref, &hw->timeout_ref);
 rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_irq_handler	1	if (ret == IRQ_WAKE_THREAD) { if (rk_rga_task_exec_ref_empty(&hw->irq_ref)) { if (WARN_ON_ONCE(!rk_rga_task_exec_ref_clone( &hw->irq_ref, &hw->active_ref))) ret = IRQ_HANDLED;
 rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_irq_handler	1	} else if (WARN_ON_ONCE( hw->irq_ref.exec != hw->active_ref.exec || hw->irq_ref.generation != hw->active_ref.generation)) { ret = IRQ_HANDLED;
-rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_irq_thread	1	if (hw->active_ref.generation == trigger.generation) exec = rk_rga_hw_take_active_if_locked(hw, trigger.exec, &claim);
+rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_irq_thread	1	if (hw->active_ref.generation == trigger.generation && trigger.exec->irq_seen) exec = rk_rga_hw_take_active_if_locked(hw, trigger.exec, &claim);
 rga-execution-ref-touch	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_task_exec_retire_engine	1	if (WARN_ON_ONCE(!rk_rga_task_exec_ref_empty(&hw->active_ref) || !rk_rga_task_exec_ref_move(&hw->active_ref, claim))) { spin_unlock_irqrestore(&hw->job_lock, flags);
 rga-generation-write	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_install_active_locked	1	exec->generation = hw->activation_generation_seq;
 rga-generation-write	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_install_active_locked	1	hw->activation_generation_seq++;
@@ -112,4 +110,4 @@ rga-generation-write	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_hw_
 rga-generation-write	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_task_exec_ref_get	1	ref->generation = exec->generation;
 rga-generation-write	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_task_exec_storage_init	1	exec->generation = 0;
 rga-publish-start-call	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_backend_start	1	else ret = rk_rga2_execution_publish_and_start(hw, exec);
-rga-publish-start-call	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_backend_start	1	} if (hw->type == RK_RGA_HW_RGA3) ret = rk_rga3_execution_publish_and_start(hw, exec);
+rga-publish-start-call	drivers/video/rockchip/rga-rewrite/rga_rewrite.c	rk_rga_backend_start	1	if (hw->type == RK_RGA_HW_RGA3) ret = rk_rga3_execution_publish_and_start(hw, exec);

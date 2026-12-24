@@ -2755,20 +2755,13 @@ static struct rk_mpp_activation *rk_mpp_hw_claim_active_locked(
 	     rk_mpp_transition_yields_to_fault(reason)))
 		return NULL;
 	if (WARN_ON_ONCE(activation->slot_state != RK_MPP_ACTIVATION_SLOTTED ||
+			 activation->outcome_finalized ||
 			 activation->transition_reason != RK_MPP_TRANSITION_NONE))
 		return NULL;
 	if (!rk_mpp_activation_ref_move(&token->ref, &hw->active_ref))
 		return NULL;
 	activation->slot_state = RK_MPP_ACTIVATION_CLAIMED;
 	activation->transition_reason = reason;
-	if (WARN_ON_ONCE(!rk_mpp_activation_note_reason(activation, reason,
-						false, 0))) {
-		activation->slot_state = RK_MPP_ACTIVATION_SLOTTED;
-		activation->transition_reason = RK_MPP_TRANSITION_NONE;
-		WARN_ON_ONCE(!rk_mpp_activation_ref_move(&hw->active_ref,
-							 &token->ref));
-		return NULL;
-	}
 	token->reason = reason;
 	return activation;
 }
@@ -2801,7 +2794,7 @@ static bool rk_mpp_hw_restore_active_locked(
 	token->reason = RK_MPP_TRANSITION_NONE;
 	return true;
 }
-static void rk_mpp_batch_get_job(struct rk_mpp_job *job)
+static void rk_mpp_job_init(struct rk_mpp_job *job)
 {
 	rk_mpp_activation_init(job);
 }
@@ -3197,9 +3190,7 @@ static int rk_mpp_rkvdec2_wait_bus_idle(struct rk_mpp_hw *hw, bool *checked)
 	int ret;
 	if (checked)
 		*checked = false;
-	if (atomic_read(&hw->power_count) <= 0 ||
-	    !rk_mpp_hw_reg_range_valid(hw, 0, RK_MPP_RKVDEC_DEBUG_INT_BASE,
-				       sizeof(u32)))
+	if (atomic_read(&hw->power_count) <= 0)
 		return -EOPNOTSUPP;
 	if (checked)
 		*checked = true;
@@ -4324,7 +4315,7 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
             "\treturn hw->active_ref.exec;\n"
             "}\n"
             "static void rk_rga2_emit_src(struct rk_rga_job *job,\n"
-            "\t\t\t     const struct rga_req *task)\n"
+            "\t\t\t     struct rga_req *task)\n"
             "{\n"
             "\trk_rga_cmd_write(job, RK_RGA2_SRC_INFO_OFFSET, task->render_mode);\n"
             "}\n"

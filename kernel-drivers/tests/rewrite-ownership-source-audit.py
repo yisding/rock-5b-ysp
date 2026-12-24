@@ -227,8 +227,8 @@ MPP_REGISTER_LEASE_WRITE_RE = field_write_re(MPP_REGISTER_LEASE_FIELDS)
 ACTIVATION_FIELD_PUBLISHERS = rf"(?:{FIELD_PUBLISHERS}|memset|memcpy|memmove)"
 MPP_ACTIVATION_OBJECT_TARGET = rf"{FIELD_TARGET}activation_storage"
 MPP_ACTIVATION_FIELDS = (
-    r"job|selected_hw|slot_state|resource_state|transition_reason|reason_mask|"
-    r"reason_result_mask|reason_result|outcome_finalized|generation|"
+    r"job|selected_hw|slot_state|resource_state|transition_reason|"
+    r"outcome_reason|outcome_result|outcome_finalized|generation|"
     r"watchdog_deadline|watchdog_deadline_valid|closure|quarantine_link|"
     r"resources"
 )
@@ -764,8 +764,8 @@ MPP_SELECTED_HW_ACCESS_OWNERS = {
     "rk_mpp_job_unqueue_locked",
     "rk_mpp_job_validate_write_regs",
     "rk_mpp_job_write_regs",
-    # Called only from rk_mpp_job_write_regs() via write_owned_regs/_table;
-    # same selected-core read as its caller (kernel commit 9628337ec52f).
+    # Called only from rk_mpp_job_write_regs() via write_owned_regs and the
+    # address walk; same selected-core read as its caller.
     "rk_mpp_job_write_owned_word",
     "rk_mpp_rkvdec2_acquire_soft_ccu",
     "rk_mpp_rkvdec2_prepare_ccu_descriptor",
@@ -1028,7 +1028,7 @@ MPP_ACTIVE_TRANSITION_ENTRY_OWNERS = {
         "rk_mpp_activation_init",
         "rk_mpp_activation_alloc_successor",
     },
-    "rk_mpp_activation_init": {"rk_mpp_batch_get_job"},
+    "rk_mpp_activation_init": {"rk_mpp_job_init"},
     "rk_mpp_activation_alloc_successor": {
         "rk_mpp_rkvdec2_restart_ccu_unfinished_jobs"
     },
@@ -1195,7 +1195,6 @@ RGA_TERMINAL_RE = re.compile(
     r"abort_(?:queued_jobs|jobs|session_jobs)|reset_for_recovery)|"
     r"rk_rga_job_abort_pending_acquire|"
     r"rk_rga_session_abort_pending_acquire_jobs|"
-    r"rk_rga_session_abort_incompatible_pending_acquire_jobs(?:_slow)?|"
     r"rk_rga_abort_incompatible_pending_acquire_jobs|"
     r"rk_rga_session_abort_hw_jobs)\s*\("
 )
@@ -1216,7 +1215,12 @@ MPP_IRQ_ACK_WRITE_RE = re.compile(
 RGA_START_WRITE_RE = re.compile(
     r"\brk_rga_write\s*\([^;]*(?:RK_RGA2_CMD_CTRL|RK_RGA3_CMD_CTRL)"
 )
-RAW_TASK_RE = re.compile(r"\bstruct\s+rga_req\s*\*|\bjob->tasks\b")
+# Emitters read the request the plan holds, never the job's raw tasks, and
+# cannot change it.
+RAW_TASK_RE = re.compile(
+    r"(?<!const )\bstruct\s+rga_req\s*\*|\bjob->tasks\b|"
+    r"\bstruct\s+rga_req\s*\*\s*\w+\s*=(?!\s*&plan->req;)"
+)
 MPP_MUTABLE_IMAGE_PARAMETER_RE = re.compile(
     r"(?<!const\s)struct\s+rk_mpp_reg_image\s*\*"
 )
@@ -1282,6 +1286,8 @@ DEBUG_INTERFACE_RE = re.compile(
     r"\bdebugfs_create_(?:atomic_t|u32|bool|file)\s*\(|"
     r"\brk_(?:mpp|rga)_debugfs_create_(?:atomic64|core_counts|core_times|route_b)\s*\("
 )
+# One entry of the MPP counter table; each names a debugfs file.
+MPP_DEBUG_COUNTER_RE = re.compile(r"^\s*(RK_MPP_COUNTER\(\w+\)),")
 DEBUG_EVENT_DECLARATIONS = {
     MPP_SOURCE: ("enum rk_mpp_debug_event_type", "struct rk_mpp_debug_event"),
     RGA_SOURCE: ("enum rk_rga_debug_event_type", "struct rk_rga_debug_event"),
@@ -2096,7 +2102,7 @@ def validate_mpp_activation_ref_contract(
         },
         "rk_mpp_activation_ref_clone": {"rk_mpp_hw_schedule_timeout": 1},
         "rk_mpp_activation_ref_move": {
-            "rk_mpp_hw_claim_active_locked": 2,
+            "rk_mpp_hw_claim_active_locked": 1,
             "rk_mpp_hw_restore_active_locked": 1,
             "rk_mpp_hw_take_timeout_ref": 1,
             "rk_mpp_hw_commit_active_retry": 3,
@@ -3564,18 +3570,12 @@ def validate_mpp_phase3_completion_contract(
             "rk_mpp_hw_commit_active_retry",
             "rk_mpp_hw_install_active_locked",
         },
-        "reason_mask": {
-            "rk_mpp_activation_arbitrate",
+        "outcome_reason": {
             "rk_mpp_activation_note_reason",
             "rk_mpp_activation_storage_init",
         },
-        "reason_result_mask": {
-            "rk_mpp_activation_arbitrate",
-            "rk_mpp_activation_note_reason",
-            "rk_mpp_activation_storage_init",
-        },
-        "reason_result": {
-            "rk_mpp_activation_arbitrate",
+        "outcome_result": {
+            "rk_mpp_activation_finalize_result",
             "rk_mpp_activation_note_reason",
             "rk_mpp_activation_storage_init",
         },
@@ -3587,6 +3587,8 @@ def validate_mpp_phase3_completion_contract(
             # rk_mpp_activation_finalize_result() sets the flag under
             # (kernel commit 615ff6503f9b, session abort path).
             "rk_mpp_job_outcome_finalized_locked",
+            # Assertion only: a slotted activation has no completer yet.
+            "rk_mpp_hw_claim_active_locked",
         },
     }
     for field, expected in expected_field_users.items():
@@ -3615,41 +3617,25 @@ def validate_mpp_phase3_completion_contract(
             "case RK_MPP_TRANSITION_START_FAILURE: return 400;",
             "default: return 0;",
         ),
+        # Only the winner is kept: the order in which reasons arrive must not
+        # matter, so the comparison is pinned statement by statement.
         "rk_mpp_activation_note_reason": (
-            "u32 bit;",
-            "if (!activation || activation->outcome_finalized || "
-            "!rk_mpp_transition_reason_valid(reason)) return false;",
-            "bit = BIT(reason);",
-            "activation->reason_mask |= bit;",
-            "if (result_valid) { if (activation->reason_result_mask & bit) "
-            "{ int previous = activation->reason_result[reason];",
-            "if (!previous || (result && result < previous)) "
-            "activation->reason_result[reason] = result;",
-            "} else { activation->reason_result[reason] = result;",
-            "} activation->reason_result_mask |= bit;",
-            "} return true;",
-        ),
-        "rk_mpp_activation_arbitrate": (
             "enum rk_mpp_activation_transition_reason winner = "
-            "RK_MPP_TRANSITION_NONE;",
-            "unsigned int winner_priority = 0;",
-            "unsigned int priority;",
-            "int reason;",
-            "if (!activation || !final_result) return false;",
-            "for (reason = RK_MPP_TRANSITION_START_FAILURE;",
-            "reason < RK_MPP_TRANSITION_COUNT;",
-            "reason++) { u32 bit = BIT(reason);",
-            "if (!(activation->reason_mask & bit) || "
-            "!(activation->reason_result_mask & bit) || reason == "
-            "RK_MPP_TRANSITION_RETRY_REPLACED) continue;",
-            "priority = rk_mpp_transition_priority(reason, "
-            "activation->reason_result[reason]);",
-            "if (priority > winner_priority || (priority == "
-            "winner_priority && reason > winner)) { winner = reason;",
-            "winner_priority = priority;",
-            "} } if (winner == RK_MPP_TRANSITION_NONE) return false;",
-            "*final_result = activation->reason_result[winner];",
+            "activation->outcome_reason;",
+            "int previous = activation->outcome_result;",
+            "unsigned int old_priority;",
+            "unsigned int new_priority;",
+            "if (activation->outcome_finalized || "
+            "!rk_mpp_transition_reason_valid(reason)) return false;",
+            "if (reason == winner) { if (!previous || (result && result < "
+            "previous)) activation->outcome_result = result;",
             "return true;",
+            "} old_priority = rk_mpp_transition_priority(winner, previous);",
+            "new_priority = rk_mpp_transition_priority(reason, result);",
+            "if (new_priority > old_priority || (new_priority == old_priority "
+            "&& reason > winner)) { activation->outcome_reason = reason;",
+            "activation->outcome_result = result;",
+            "} return true;",
         ),
         "rk_mpp_activation_drain_resources": (
             "struct rk_mpp_job *job = activation ? activation->job : NULL;",
@@ -3688,9 +3674,8 @@ def validate_mpp_phase3_completion_contract(
         (
             "if (activation->outcome_finalized) goto unlock",
             "rk_mpp_job_note_terminal_reason_locked(job, reason, result)",
-            "rk_mpp_activation_arbitrate(activation, &result)",
             "activation->outcome_finalized = true",
-            "*final_result = result",
+            "*final_result = activation->outcome_result",
         ),
     )
     require_ordered_fragments(
@@ -3727,7 +3712,6 @@ def validate_mpp_phase3_completion_contract(
         (
             "struct rk_mpp_hw *hw = rk_mpp_job_get_hw(job)",
             "const struct rk_mpp_backend_ops *ops = hw ? hw->match->ops : NULL",
-            "rk_mpp_job_sealed_image(job)",
             "flush_work(&hw->iommu_fault_work)",
             "ret = ops->submit(job, image)",
             "rk_mpp_job_complete(job, ret)",
@@ -3801,45 +3785,66 @@ def validate_mpp_phase3_completion_contract(
         raise ValueError(f"unexpected MPP DONE publishers: {done_writers}")
 
 
+# A pointer through which the job's register image can be written, or a direct
+# store into it.
+MPP_IMAGE_WRITE_RE = re.compile(
+    r"(?<!const )struct rk_mpp_reg_image \*\s*\w+ = &\s*\w+->reg_image\b|"
+    r"(?<!const )struct rk_mpp_reg_region \*(?=.*= &\s*\w+->reg_image\.regions\b)|"
+    r"->reg_image\.[\w.\[\]>-]+ (?:[|&+-]|<<|>>)?=(?!=)",
+    re.DOTALL,
+)
+MPP_IMAGE_WRITERS = {
+    "rk_mpp_batch_get_job",
+    "rk_mpp_job_init",
+    "rk_mpp_job_apply_rcb_info",
+    "rk_mpp_job_apply_reg_offsets",
+    "rk_mpp_job_bind_reg",
+    "rk_mpp_job_drop_reg_offsets",
+    "rk_mpp_job_ensure_region_bytes",
+    "rk_mpp_job_find_reg_binding",
+    "rk_mpp_job_reg_word",
+    "rk_mpp_job_reject_reg",
+    "rk_mpp_job_rkvenc_fixup_slice_flush",
+    "rk_mpp_job_store_rcb_info",
+    "rk_mpp_job_store_reg_offsets",
+    "rk_mpp_job_store_reg_read",
+    "rk_mpp_job_store_reg_write",
+    "rk_mpp_job_translate_reg_image",
+    "rk_mpp_rkvdec2_prepare_ccu_regs",
+}
+
+
 def validate_mpp_phase5_contract(functions: list[FunctionBody]) -> None:
-    """Hard-guard the one-way register-image and START publication boundary."""
+    """Hard-guard the one-way register-image and START publication boundary.
+
+    The image has no run-time state that refuses a late write.  What keeps it
+    unchanged after validation is that only the functions below can write it,
+    that all of them run while the job is assembled or translated, and that
+    backends are handed a const pointer (mpp-backend-const-image-schema).
+    """
 
     by_name = function_map(functions)
-    require_ordered_fragments(
-        by_name,
-        "rk_mpp_reg_builder_seal",
-        (
-            "if (job->reg_builder.state == RK_MPP_REG_BUILDER_SEALED) "
-            "return image",
-            "if (rk_mpp_reg_builder_require_open(job)) return ERR_PTR(-EPERM)",
-            "dst->regs = kmemdup(src->regs, src->reg_bytes, GFP_KERNEL)",
-            "smp_store_release(&job->reg_builder.state, "
-            "RK_MPP_REG_BUILDER_SEALED)",
-        ),
-    )
+    image_writers = {
+        function.name
+        for function in functions
+        if MPP_IMAGE_WRITE_RE.search(function.text)
+    }
+    if image_writers != MPP_IMAGE_WRITERS:
+        raise ValueError(
+            "unexpected register image writers: "
+            f"added {sorted(image_writers - MPP_IMAGE_WRITERS)}, "
+            f"missing {sorted(MPP_IMAGE_WRITERS - image_writers)}"
+        )
     require_ordered_fragments(
         by_name,
         "rk_mpp_job_submit",
         (
             "rk_mpp_job_rkvenc_fixup_slice_flush(job)",
             "rk_mpp_rkvdec2_prepare_ccu_regs(job)",
-            "image = rk_mpp_reg_builder_seal(job)",
+            "ret = rk_mpp_job_alloc_result(job)",
             "ret = ops->validate(job, image)",
         ),
     )
-    for name in (
-        "rk_mpp_job_ensure_region_bytes",
-        "rk_mpp_job_store_reg_read",
-        "rk_mpp_job_store_reg_offsets",
-        "rk_mpp_job_store_rcb_info",
-        "rk_mpp_job_rkvenc_fixup_slice_flush",
-        "rk_mpp_job_translate_reg_image",
-        "rk_mpp_rkvdec2_prepare_ccu_regs",
-        "rk_mpp_job_materialize_request",
-    ):
-        function = by_name.get(name)
-        if not function or "rk_mpp_reg_builder_require_open(job)" not in function.text:
-            raise ValueError(f"{name}: missing OPEN builder guard")
     for name, doorbell in (
         ("rk_mpp_cluster_publish_soft_ccu_job", "RK_MPP_RKVDEC_START_BASE"),
         ("rk_mpp_rkvdec2_publish_and_start_core", "RK_MPP_RKVDEC_START_BASE"),
@@ -3850,7 +3855,6 @@ def validate_mpp_phase5_contract(functions: list[FunctionBody]) -> None:
             by_name,
             name,
             (
-                "rk_mpp_job_sealed_image(job)",
                 "rk_mpp_hw_schedule_timeout(hw)",
                 doorbell,
             ),
@@ -3866,9 +3870,9 @@ def validate_rga_phase45_contract(functions: list[FunctionBody]) -> None:
         "rk_rga_task_plan_build",
         (
             "plan = kzalloc(sizeof(*plan), GFP_KERNEL)",
-            "rk_rga_task_plan_copy_semantics(plan, task)",
-            "ret = rk_rga3_validate_bitblt(validate_task, "
-            "&plan->profile.rga3_bitblt)",
+            "plan->req = *task",
+            "ret = rk_rga_task_select_profile(validate_task, hw_type, "
+            "&plan->profile)",
             "smp_store_release(&exec->plan, plan)",
         ),
     )
@@ -3880,7 +3884,7 @@ def validate_rga_phase45_contract(functions: list[FunctionBody]) -> None:
             "ret = rk_rga_task_plan_build(job, hw->type)",
             "rk_rga_task_exec_sync_userptr_for_device(exec, hw->dev)",
             "ret = rk_rga_task_exec_alloc_cmd(exec, hw)",
-            "ret = rk_rga_job_emit_cmd(hw, job)",
+            "rk_rga_job_emit_cmd(job)",
             "ret = rk_rga3_execution_publish_and_start(hw, exec)",
         ),
     )
@@ -4049,9 +4053,7 @@ def validate_mpp_observed_terminal_contract(
             "u32 value;",
             "int ret;",
             "if (checked) *checked = false;",
-            "if (atomic_read(&hw->power_count) <= 0 || "
-            "!rk_mpp_hw_reg_range_valid(hw, 0, RK_MPP_RKVDEC_DEBUG_INT_BASE, "
-            "sizeof(u32))) return -EOPNOTSUPP;",
+            "if (atomic_read(&hw->power_count) <= 0) return -EOPNOTSUPP;",
             "if (checked) *checked = true;",
             "ret = readl_poll_timeout(hw->regs[0] + "
             "RK_MPP_RKVDEC_DEBUG_INT_BASE, value, value & "
@@ -4364,15 +4366,21 @@ def raw_signals(
                 ("debug-event-schema", relative, "<file-scope>", text, line)
             )
         if relative == MPP_SOURCE:
+            found.extend(
+                (
+                    "debug-interface-registration",
+                    relative,
+                    "<file-scope>",
+                    match.group(1),
+                    index,
+                )
+                for index, text in enumerate(
+                    source.read_text(encoding="utf-8").splitlines(), start=1
+                )
+                if (match := MPP_DEBUG_COUNTER_RE.match(text))
+            )
             if validate_phase3_completion:
                 for category, declaration, expected in (
-                    (
-                        "mpp-reg-builder-state-schema",
-                        "enum rk_mpp_reg_builder_state {",
-                        "enum rk_mpp_reg_builder_state { "
-                        "RK_MPP_REG_BUILDER_OPEN, "
-                        "RK_MPP_REG_BUILDER_SEALED, };",
-                    ),
                     (
                         "mpp-backend-const-image-schema",
                         "struct rk_mpp_backend_ops {",
@@ -4401,26 +4409,12 @@ def raw_signals(
                     )
                 for structure, category, pattern, description in (
                     (
-                        "rk_mpp_reg_builder",
-                        "mpp-reg-builder-image-schema",
-                        re.compile(r"\bstruct\s+rk_mpp_reg_image\s+image\s*;"),
-                        "register image member",
-                    ),
-                    (
-                        "rk_mpp_reg_builder",
-                        "mpp-reg-builder-state-member-schema",
-                        re.compile(
-                            r"\benum\s+rk_mpp_reg_builder_state\s+state\s*;"
-                        ),
-                        "builder state member",
-                    ),
-                    (
                         "rk_mpp_job",
-                        "mpp-job-reg-builder-schema",
+                        "mpp-job-reg-image-schema",
                         re.compile(
-                            r"\bstruct\s+rk_mpp_reg_builder\s+reg_builder\s*;"
+                            r"\bstruct\s+rk_mpp_reg_image\s+reg_image\s*;"
                         ),
-                        "job register builder member",
+                        "job register image member",
                     ),
                     (
                         "rk_mpp_job",

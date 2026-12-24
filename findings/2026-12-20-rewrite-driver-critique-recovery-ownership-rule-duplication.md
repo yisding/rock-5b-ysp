@@ -20,6 +20,8 @@
 > withdrawn. The text below describes the drivers at `ab169b790c70`.
 > **Updated 2026-12-23 by** [the third review](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md):
 > M10 is fixed and R15 in part.
+> **Updated 2026-12-23 by** [the reduction](2026-12-23-rewrite-drivers-reduced-vm-checked.md):
+> R12 is fixed and R5 in part.
 
 ## Result
 
@@ -264,14 +266,14 @@ On this board both device nodes are `root:video 0660` with an ACL.
 | R2 | `rk_rga2_dither_flags_allowed()` | RGB565 dither exemption covers one path of five | Fixed in `1197604321b6` / `dd79c1db9003` on the kernel side; librga's use of the bit on those paths is still unverified | 3 |
 | R3 | `rk_rga2_validate_image()` | 10-bit source crop alignment disagrees with the emitter | Fixed in `ddf0d6815450` / `9d24fab1e724`: RGA2 refuses a start that is not a multiple of four | 3 |
 | R4 | `rk_rga2_rop_bitblt_allowed()` | In-place ROP with rotate checks the wrong rectangle | Fixed in `ddf0d6815450` / `9d24fab1e724`: tests the canvas rectangle | 3 |
-| R5 | `rk_rga2_decode_transform()` | Rotate decode differs between RGA2 and RGA3 | Reported | 3 |
+| R5 | `rk_rga2_decode_transform()` | Rotate decode differs between RGA2 and RGA3 | One decoder since `81015bc04741` / `fb63eeb3ad54`; the two engines still differ in what a mirror given in both nibbles means (D5) | 3 |
 | R6 | `rk_rga_import_userptr()` | Every user buffer is pinned for write | Rechecked | 2 |
 | R7 | `rk_rga_charge_userptr_pages()` | Service-wide pin budget; no per-opener limits | Reported | 2 |
 | R8 | `rk_rga_job_queue_and_wait()` | Uninterruptible wait on a job a failed reset never completes | Partly fixed in `ddf0d6815450` / `9d24fab1e724`: a fatal signal ends the wait; the job itself is still not completed | 1, 2 |
 | R9 | `rk_rga_job_queue_on_hw()` | Dispatch runs after the only hardware reference was handed to the job; also at the requeue and reroute sites | Fixed in `ddf0d6815450` / `9d24fab1e724`: the dispatcher holds its own reference | 2 |
 | R10 | `rk_rga_ioctl_blit()` | The kernel-owned acquire fd is closed before an interruptible wait, so a restarted syscall sees a closed or reused fd | Fixed in `ddf0d6815450` / `9d24fab1e724`: returns `-EINTR` once an fd was closed | 2 |
 | R11 | `rk_rga2_prepare_img_mmu()` | Sink guards skipped for contiguous buffers | Rechecked | 2 |
-| R12 | `rk_rga_job_current_exec()`, `rk_rga_emitter_require_plan()` | KUnit hooks alter production control flow | Rechecked | 5 |
+| R12 | `rk_rga_job_current_exec()`, `rk_rga_emitter_require_plan()` | KUnit hooks alter production control flow | Fixed in `60665303421b` / `c9ee983c60db` and `1b53cb5768b8` / `5c8d8f9882f7`: fixtures build jobs the way the driver does | 5 |
 | R13 | `rk_rga_hw_suspend()`, MPP suspend | Suspend returns `-EBUSY` instead of quiescing | Reported | 2 |
 | R14 | `rk_rga_alloc_iommu_iova()` | IOVA path depends on DMA-layer internals | Rechecked | 5 |
 | R15 | RGA3 and RGA2 CSC mode, packed 4:2:2 offsets | `yuv2rgb_mode` and packed 4:2:2 evenness are not validated | Evenness fixed in `b573acf08150` / `76154c22f404` for packed 4:2:2 on both core types; the CSC mode is still not validated | 3 |

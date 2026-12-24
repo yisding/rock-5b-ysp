@@ -63,9 +63,9 @@ The principal objects are:
 | `rk_mpp_hw` | platform probe | device, MMIO, IRQ, clocks, resets, activation-typed active/timeout slots, fault work, CCU state |
 | `rk_mpp_session` | `/dev/mpp_service` `open()` | client type, imports, active jobs, translation table, RCB and codec metadata |
 | `rk_mpp_import` | fd translation | DMA-BUF, attachment, mapped scatterlist, device-specific IOVA |
-| `rk_mpp_job` | ioctl message collection | copied requests, open register builder, separate readback result, imports, embedded first activation, current activation pointer, retained activation list, aggregate result, and the stable logical CCU list node |
-| `rk_mpp_reg_builder` / `rk_mpp_reg_image` | job construction | mutable private register recipe until one release-published `SEALED` transition; backends receive only the resulting const image |
-| `rk_mpp_reg_result` | image sealing | cloned readback destinations and later IRQ/result data, so hardware observations never mutate the sealed command image |
+| `rk_mpp_job` | ioctl message collection | copied requests, private register image with the imports it uses, separate readback result, embedded first activation, current activation pointer, retained activation list, aggregate result, and the stable logical CCU list node |
+| `rk_mpp_reg_image` | job construction | private register recipe, written only while the job is assembled and translated; backends receive a const pointer. One binding per address register stores the IOVA the kernel put there and owns the import behind it (none for RCB memory) |
+| `rk_mpp_reg_result` | submission | cloned readback destinations and later IRQ/result data, so hardware observations never change the command image |
 | `rk_mpp_activation` | initial job allocation or hard-CCU retry successor allocation | parent identity, retained selected hardware, immutable attempt address/generation, deadline, dispatch/slot/claim references, typed closure and quarantine evidence, order-independent terminal arbitration, attempt-bounded CCU/link/DCHS/power/timing resources, coherent retry handoff, terminal drain, and reclaimability |
 | `rk_mpp_reset_domain` | first matching hardware probe | immutable node identity, member lifetime, mutex, single-target reset state/epoch, responsible hardware, operation counters, one epoch for each cluster-validated hard-CCU pulse, and the epoch supplied to typed single-core recovery |
 | `rk_mpp_cluster` | first matching CCU-identity probe | stable member topology, borrowed coordinator, learned core type, reset authority, derived DMA relationship count, hard-reset participant validation, deduplicated pinned-participant DMA recovery, coordinator running-list/link ownership, and soft/hard arm/START publication |
@@ -78,7 +78,7 @@ The important reference direction is:
 ```text
 job -> session
 job -> retained activation list -> selected hardware + attempt resources
-job -> every import used by its sealed register image
+job -> register image -> one binding per address register -> import
 job -> separate readback result
 ```
 
@@ -195,8 +195,8 @@ Messages that describe one hardware operation are collected into an
   not cleared between jobs. The words the kernel validates are the exception:
   since the 2026-11-22 tips, `rk_mpp_job_write_owned_regs()` programs the
   format selector, every register of the selected and custom address tables,
-  the RKVENC2 DCHS word, and the AV1 AFBC decision words from the sealed image
-  whenever no span carried them, so validation cannot be sidestepped by
+  the RKVENC2 DCHS word, and the AV1 AFBC decision words from the validated
+  image whenever no span carried them, so validation cannot be sidestepped by
   omission.
 - `SET_REG_READ` records which bytes must be copied back.
 - `SET_REG_ADDR_OFFSET` records address adjustments.
@@ -211,21 +211,29 @@ Before submission, the driver:
 4. translates buffer references or validates explicit IOVAs;
 5. applies address offsets and all pre-dispatch RCB information;
 6. clones the future readback destinations into a separate result object;
-7. release-publishes the register builder as `SEALED`;
-8. passes the const sealed image to the hardware backend's validator;
-9. publishes the job to the queue.
+7. passes the image, as a const pointer, to the hardware backend's validator;
+8. publishes the job to the queue.
 
 The staged register image lives in kernel memory. Hardware and IRQ code never
-dereference the original userspace pointer. More subtly, no backend may mutate
-the image after sealing. Runtime-only DCHS state is an activation resource
-overlay, and readback goes to `rk_mpp_reg_result`; neither is a reason to reopen
-the command recipe. The release/acquire publication pair makes `SEALED` a real
-cross-context boundary rather than a comment saying validation happened.
+dereference the original userspace pointer. More subtly, nothing may change the
+image after validation. Runtime-only DCHS state is an activation resource
+overlay, and readback goes to `rk_mpp_reg_result`; neither is a reason to write
+the command recipe again.
+
+Until 2026-12-23 an `OPEN`/`SEALED` state refused late writes at run time. No
+caller could reach the refusal: one thread assembles, translates and validates a
+job before it queues it, and backends only ever got a const pointer. The rule is
+now kept by the const pointer and by the ownership audit, which lists every
+function that can write the image. The locks around the job queue publish the
+image to the scheduler.
 
 ### 3.5 DMA-BUF import and register translation
 
 MPP register images contain buffer references in selected register words.
 Translation tables identify those words for each codec profile.
+`rk_mpp_job_walk_addresses()` is the one place that picks the tables: fd
+translation, validation of the final addresses, and programming the words a job
+left out all use it, so none of them can miss a register the others know.
 
 Three kinds of address are easy to confuse:
 
@@ -416,7 +424,7 @@ descriptor lifetime, but remain reset-epoch bound.
 The RKVENC2 backend:
 
 1. validates required MMIO ranges, IRQ, core clock, writes, and readbacks from
-   the const sealed image;
+   the const image;
 2. claims the core's exact activation under `run_lock`;
 3. powers the core;
 4. clears old state/counters;

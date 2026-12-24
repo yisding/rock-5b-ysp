@@ -68,7 +68,8 @@ The ownership refactor also added a different kind of test: the maintained
 [`rewrite-ownership-source-audit.py`](../../tests/rewrite-ownership-source-audit.py)
 rejects structural bypasses that a runtime test may never schedule. It checks,
 among other invariants, that active-slot writes use the typed helpers, only the
-RGA orchestrator advances tasks, MPP backends receive const sealed images, RGA
+RGA orchestrator advances tasks, only listed functions write an MPP register
+image and backends receive it const, RGA
 emitters do not accept raw requests, execution resources have one teardown
 owner, and watchdog ownership is published before a doorbell. Its baseline is
 an explicit reviewed allowlist, not a claim that text search proves concurrency
@@ -89,8 +90,7 @@ on hardware:
 - CCU/link/DCHS coordination;
 - activation/task-execution transitions, terminal arbitration, and reclaim;
 - acquire-set callback/cancel zero crossing;
-- builder sealing, rejection of post-seal writes, and separation of result
-  storage;
+- separation of result storage from the register image;
 - immutable RGA plan replay and command emission;
 - close/remove handoffs.
 
