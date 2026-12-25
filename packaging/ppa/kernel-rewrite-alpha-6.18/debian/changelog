@@ -1,3 +1,25 @@
+linux-rockchip64-ysp-alpha-6.18 (6.18.68+rk3588rewritealpha20261224-0ubuntu1) resolute; urgency=medium
+
+  * Add 35 commits of rk3588-rewrite-6.18, now at f83a72ab6867, that make both
+    rewrite drivers smaller (13 percent less production code). Linux 6.18.68,
+    the Armbian patch layer and the package config are unchanged from the
+    20261223 package.
+  * RGA: an interrupt latched before a task starts no longer ends that task.
+  * RGA: copy back only the bytes a task changed at the edges of a CPU-memory
+    buffer, so two jobs that write different rows of one buffer no longer undo
+    each other. RGA2 output that the DMA API bounces as a whole, above 4 GiB,
+    still has the problem.
+  * RGA: accept more in-place blits, and refuse the RGA2-Pro compressed modes,
+    which no RK3588 core decodes, before mapping the buffer. REQUEST_CONFIG no
+    longer holds buffers or fences after it returns.
+  * MPP: return -ENOENT at once when a buffer of a custom address table cannot
+    be imported. The debugfs state file prints one counter per line.
+  * These commits, and those of the two packages before this one, have run only
+    under KVM KUnit. This release configuration has not been installed or
+    booted.
+
+ -- Yi Ding <yi.s.ding@gmail.com>  Thu, 24 Dec 2026 20:51:55 -0800
+
 linux-rockchip64-ysp-alpha-6.18 (6.18.68+rk3588rewritealpha20261223-0ubuntu1) resolute; urgency=medium
 
   * Add the nine third-review commits of rk3588-rewrite-6.18, now at
