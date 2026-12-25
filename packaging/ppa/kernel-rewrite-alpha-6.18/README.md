@@ -7,8 +7,9 @@ line first, then applies the clean-room rewrite series.
 > **Guest-tested, not runtime-verified (2026-12-24):** the current pin adds 35
 > commits that make both rewrite drivers smaller and fix two RGA defects. Its
 > driver objects build with the package config and both KUnit suites pass in a
-> KVM guest. It has not been installed or booted, and no driver source since the
-> 2026-12-20 pin has board evidence under any build
+> KVM guest. Launchpad built it and it is Published. It has not been installed or
+> booted, and no driver source since the 2026-12-20 pin has board evidence under
+> any build
 > ([finding](../../../findings/2026-12-23-rewrite-drivers-reduced-vm-checked.md)).
 > The two reviews before it change which RGA core runs ordinary work, where RGA3
 > places overlays, and when the Rockchip IOMMU TLB is invalidated
@@ -23,7 +24,7 @@ line first, then applies the clean-room rewrite series.
 | Binary packages | `linux-image-ysp-alpha-6.18-rockchip64`, `linux-dtb-ysp-alpha-6.18-rockchip64`, `linux-headers-ysp-alpha-6.18-rockchip64` |
 | Kernel release | `6.18.68-ysp-alpha-6.18-rockchip64` |
 | Debian version | `6.18.68+rk3588rewritealpha20261224-0ubuntu1` |
-| Publication state | Uploaded 2026-12-25 (05:02 UTC); accepted at 05:02 UTC as source publication [`19259528`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+sourcepub/19259528/+listing-archive-extra); arm64 build [`34763405`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+build/34763405) started at 05:02 UTC. The previous `6.18.68+rk3588rewritealpha20261223-0ubuntu1` stays the Published version until it finishes. Not installed. [W05](../../../status.md#watch-w05) owns the live archive record. |
+| Publication state | Uploaded 2026-12-25 (05:02 UTC); accepted at 05:02 UTC as source publication [`19259528`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+sourcepub/19259528/+listing-archive-extra); arm64 build [`34763405`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+build/34763405) `Successfully built` at 06:05 UTC. The source and all three arm64 binaries are Published, superseding `6.18.68+rk3588rewritealpha20261223-0ubuntu1`. Not installed. [W05](../../../status.md#watch-w05) owns the live archive record. |
 
 ## Source inputs
 
@@ -126,7 +127,12 @@ the repository's checked-out branch does not affect the export.
   `f83a72ab6867`, not on the composite, for the reason given below.
 - **Source package: pass.** Signatures and `Checksums-Sha256` verify, and the
   driver files in the archive match the branch tip.
-- No full kernel compile has finished for this pin; Launchpad's is the first.
+- **Launchpad arm64 build: pass.** Build `34763405` is the first and only
+  full-tree compile of this pin (gcc 15.2.0, 2,934 seconds) and produced the
+  three packages. Its log has no compiler warning under
+  `drivers/video/rockchip/` or `drivers/iommu/`. Its 60 compiler warnings are
+  the same as the 2026-12-23 pin's. The binaries' payloads have not been
+  inspected.
 
 ### 2026-12-23 pin (`848d79eb8afc`)
 
