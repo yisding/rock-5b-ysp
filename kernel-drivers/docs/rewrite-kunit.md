@@ -377,7 +377,7 @@ For each suite it requires:
 | Skipped cases | 0 |
 | Suite summary | `ok` |
 | Ordered names | exactly the case list `rewrite-kunit-manifest.tsv` names, in that order; a mismatch is reported as added/missing case names |
-| Source identity | 12–40 digit commit, also embedded as `-g<commit>` in `uname -r` or ` g<commit>` in `uname -v` |
+| Source identity | 12–40 digit commit, embedded as `-g<commit>` in `uname -r` or ` g<commit>` in `uname -v`; for a PPA kernel, the commit pinned for the installed package version (below) |
 | Configuration | SHA-256 of the booted kernel config |
 | Package | installed image package name and version |
 
@@ -385,11 +385,21 @@ The checker extracts the complete boot KUnit interval beginning at the outer
 KTAP header and plan, before either suite initializer can log, through the
 final RGA suite result. It scans that interval through
 `SUITE_DMESG_FATAL_RE` from
-[`suite-common.sh`](../tests/suite-common.sh), and requires
-`/proc/sys/kernel/debug_locks` to remain `1`. Missing/incomplete log access, a
-fatal match, or disabled lockdep fails the compound gate even when every KTAP
-assertion reports `ok`. The expression remains shared so new sanitizer and
-Rockchip IOMMU fault signatures cannot drift between suites.
+[`suite-common.sh`](../tests/suite-common.sh). When the booted config has
+lockdep, KASAN or KCSAN, it also requires `debug_locks` in `/proc/lockdep_stats`
+to remain `1`. Missing/incomplete log access, a fatal match, or disabled lockdep
+fails the compound gate even when every KTAP assertion reports `ok`. A release
+configuration has no lockdep; the report then says `lockdep_state unavailable`,
+and the result says nothing about locking. The expression remains shared so new
+sanitizer and Rockchip IOMMU fault signatures cannot drift between suites.
+
+A PPA kernel has no commit in `uname`, and every alpha has the same release and
+build timestamp. For those the checker reads the composite commit that
+[`build-source-packages.sh`](../../packaging/ppa/build-source-packages.sh) pins for
+the installed package version, and requires the running kernel's build notes
+(`/sys/kernel/notes`) to appear in `/boot/vmlinuz-$(uname -r)`. An upgraded package
+that has not been booted fails. If the pins have moved past the installed version,
+point `KUNIT_PACKAGE_PINS` at that script from the commit that pinned it.
 
 ## Capture a reproducible result
 
@@ -424,9 +434,11 @@ The checker derives `result-journal.txt`, `result-fatal.txt`, and
 `result-dmesg-scan.tsv` beside `result.tsv`. Retain those files with the exact
 KTAP, configuration, and boot identity. `KUNIT_DMESG_SOURCE` can point at a
 previously captured complete kernel journal for offline parsing; normal
-qualification reads the live boot ring. `KUNIT_REQUIRE_LOCKDEP=0` exists only
-for diagnostic kernels built without lockdep and is not a production
-qualification setting.
+qualification reads the live boot ring. `KUNIT_REQUIRE_LOCKDEP=0`
+exists only for sanitizer kernels built without lockdep and is not a
+qualification setting; a release configuration needs no override.
+[`rewrite-evidence-audit.sh`](../tests/rewrite-evidence-audit.sh) still requires live
+lockdep and a commit in `uname`, so it rejects PPA kernels.
 
 [`run-conformance.sh`](../tests/run-conformance.sh) enables the
 KUnit checker by default for rewrite profiles and writes a

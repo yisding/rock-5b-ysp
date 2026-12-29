@@ -20,7 +20,8 @@ KUNIT_DMESG_SOURCE=${KUNIT_DMESG_SOURCE:-}
 # Mainline has no debug_locks sysctl; the live value is the "debug_locks:"
 # row of /proc/lockdep_stats (root-readable, like the KUnit debugfs results).
 KUNIT_DEBUG_LOCKS_FILE=${KUNIT_DEBUG_LOCKS_FILE:-/proc/lockdep_stats}
-KUNIT_REQUIRE_LOCKDEP=${KUNIT_REQUIRE_LOCKDEP:-1}
+# Unset: required unless the booted config is a production one, see below.
+KUNIT_REQUIRE_LOCKDEP=${KUNIT_REQUIRE_LOCKDEP:-}
 KUNIT_DMESG_REPORT=${KUNIT_DMESG_REPORT:-}
 KUNIT_INTERVAL_REPORT=${KUNIT_INTERVAL_REPORT:-}
 KUNIT_FATAL_REPORT=${KUNIT_FATAL_REPORT:-}
@@ -30,6 +31,10 @@ KUNIT_SOURCE_COMMIT=${KUNIT_SOURCE_COMMIT:-}
 KUNIT_EXPECTED_SOURCE_COMMIT=${KUNIT_EXPECTED_SOURCE_COMMIT:-}
 KUNIT_CONFIG_FILE=${KUNIT_CONFIG_FILE:-"/boot/config-$KUNIT_KERNEL_RELEASE"}
 KUNIT_PACKAGE_ID=${KUNIT_PACKAGE_ID:-}
+# A PPA kernel has no commit in its uname. These tie it to one instead.
+KUNIT_RUNNING_NOTES=${KUNIT_RUNNING_NOTES:-/sys/kernel/notes}
+KUNIT_IMAGE_FILE=${KUNIT_IMAGE_FILE:-"/boot/vmlinuz-$KUNIT_KERNEL_RELEASE"}
+KUNIT_PACKAGE_PINS=${KUNIT_PACKAGE_PINS:-"$REPO_ROOT/packaging/ppa/build-source-packages.sh"}
 KUNIT_CONFIG_SHA256=
 
 if [ -n "$KUNIT_REPORT" ]; then
@@ -162,10 +167,61 @@ check_suite()
 	return "$status"
 }
 
+# The commit build-source-packages.sh pins for the installed kernel package.
+# Prints nothing when the pins have moved on from the installed version.
+package_source_commit()
+{
+	local version=${KUNIT_PACKAGE_ID#*=}
+
+	awk -F ':-|}' -v version="${version%-*}" '
+		/^KERNEL_[A-Z0-9_]+_COMMIT=/ {
+			sub(/_COMMIT=.*/, "", $1);
+			commit[$1] = $2;
+		}
+		/^KERNEL_[A-Z0-9_]+_UPSTREAM_VERSION=/ && $2 == version {
+			sub(/_UPSTREAM_VERSION=.*/, "", $1);
+			print commit[$1];
+			exit;
+		}
+	' "$KUNIT_PACKAGE_PINS"
+}
+
+# Successive PPA kernels share a release and a fixed build timestamp, so an
+# upgraded package that has not been booted yet looks like the running kernel.
+# The build notes (GNU build ID) do differ, and the image embeds them.
+running_kernel_is_installed_image()
+{
+	python3 -I - "$KUNIT_RUNNING_NOTES" "$KUNIT_IMAGE_FILE" <<-'EOF'
+		import pathlib, sys
+		notes, image = (pathlib.Path(p).read_bytes() for p in sys.argv[1:])
+		sys.exit(0 if notes and notes in image else 1)
+	EOF
+}
+
 check_identity()
 {
 	local package_name
 	local release_commit
+	local packaged_commit
+
+	if [ -z "$KUNIT_PACKAGE_ID" ] &&
+		command -v dpkg-query >/dev/null 2>&1; then
+		package_name=$(dpkg-query -S "/boot/vmlinuz-$KUNIT_KERNEL_RELEASE" \
+			2>/dev/null | awk -F ': ' 'NR == 1 { print $1 }')
+		if [ -n "$package_name" ]; then
+			KUNIT_PACKAGE_ID=$(dpkg-query -W -f='${Package}=${Version}' \
+				"$package_name" 2>/dev/null || :)
+		fi
+		if [ -z "$KUNIT_PACKAGE_ID" ]; then
+			KUNIT_PACKAGE_ID=$(dpkg-query -W -f='${Package}=${Version}' \
+				"linux-image-$KUNIT_KERNEL_RELEASE" 2>/dev/null || :)
+		fi
+	fi
+	if [ -z "$KUNIT_PACKAGE_ID" ]; then
+		echo "missing installed-kernel package identity for KUnit evidence" >&2
+		return 1
+	fi
+	packaged_commit=$(package_source_commit)
 
 	if [ -z "$KUNIT_SOURCE_COMMIT" ]; then
 		release_commit=$(printf "%s\n" "$KUNIT_KERNEL_RELEASE" |
@@ -183,9 +239,10 @@ check_identity()
 		fi
 		KUNIT_SOURCE_COMMIT=$(printf "%s" "$release_commit" |
 			tr 'A-F' 'a-f')
+		KUNIT_SOURCE_COMMIT=${KUNIT_SOURCE_COMMIT:-$packaged_commit}
 	fi
 	if ! grep -Eq '^[0-9a-f]{12,40}$' <<< "$KUNIT_SOURCE_COMMIT"; then
-		echo "missing or invalid KUnit source commit identity" >&2
+		echo "missing or invalid KUnit source commit identity: uname carries none and $KUNIT_PACKAGE_PINS does not pin $KUNIT_PACKAGE_ID" >&2
 		return 1
 	fi
 	if [ -n "$KUNIT_EXPECTED_SOURCE_COMMIT" ] &&
@@ -200,8 +257,14 @@ check_identity()
 	*"g${KUNIT_SOURCE_COMMIT}"*|*"g${KUNIT_SOURCE_COMMIT:0:12}"*)
 		;;
 	*)
-		echo "kernel identity is not bound to KUnit source commit: $KUNIT_KERNEL_RELEASE / $KUNIT_KERNEL_VERSION" >&2
-		return 1
+		if [[ "$packaged_commit" != "$KUNIT_SOURCE_COMMIT"* ]]; then
+			echo "kernel identity is not bound to KUnit source commit: $KUNIT_KERNEL_RELEASE / $KUNIT_KERNEL_VERSION / $KUNIT_PACKAGE_ID" >&2
+			return 1
+		fi
+		if ! running_kernel_is_installed_image; then
+			echo "running kernel is not the installed $KUNIT_PACKAGE_ID; reboot into it first" >&2
+			return 1
+		fi
 		;;
 	esac
 	if [ ! -r "$KUNIT_CONFIG_FILE" ]; then
@@ -209,22 +272,13 @@ check_identity()
 		return 1
 	fi
 	KUNIT_CONFIG_SHA256=$(sha256sum "$KUNIT_CONFIG_FILE" | awk '{ print $1 }')
-	if [ -z "$KUNIT_PACKAGE_ID" ] &&
-		command -v dpkg-query >/dev/null 2>&1; then
-		package_name=$(dpkg-query -S "/boot/vmlinuz-$KUNIT_KERNEL_RELEASE" \
-			2>/dev/null | awk -F ': ' 'NR == 1 { print $1 }')
-		if [ -n "$package_name" ]; then
-			KUNIT_PACKAGE_ID=$(dpkg-query -W -f='${Package}=${Version}' \
-				"$package_name" 2>/dev/null || :)
+	# A production build has no lockdep to lose. Every debug or sanitizer
+	# build must still have it alive.
+	if [ -z "$KUNIT_REQUIRE_LOCKDEP" ]; then
+		KUNIT_REQUIRE_LOCKDEP=0
+		if grep -Eq '^CONFIG_(LOCKDEP|KASAN|KCSAN)=y' "$KUNIT_CONFIG_FILE"; then
+			KUNIT_REQUIRE_LOCKDEP=1
 		fi
-		if [ -z "$KUNIT_PACKAGE_ID" ]; then
-			KUNIT_PACKAGE_ID=$(dpkg-query -W -f='${Package}=${Version}' \
-				"linux-image-$KUNIT_KERNEL_RELEASE" 2>/dev/null || :)
-		fi
-	fi
-	if [ -z "$KUNIT_PACKAGE_ID" ]; then
-		echo "missing installed-kernel package identity for KUnit evidence" >&2
-		return 1
 	fi
 }
 
@@ -350,6 +404,7 @@ selftest()
 	local count
 	local i
 	local mpp_count
+	local -a packaged
 
 	tmp_root=$(mktemp -d "${TMPDIR:-$REPO_ROOT}/.rewrite-kunit-check.XXXXXX")
 	trap 'rm -rf "$tmp_root"' RETURN
@@ -367,7 +422,7 @@ selftest()
 	export KUNIT_SOURCE_COMMIT KUNIT_EXPECTED_SOURCE_COMMIT KUNIT_CONFIG_FILE
 	export KUNIT_PACKAGE_ID KUNIT_MANIFEST
 	printf "1\n" > "$KUNIT_DEBUG_LOCKS_FILE"
-	printf "CONFIG_KUNIT=y\n" > "$KUNIT_CONFIG_FILE"
+	printf "CONFIG_KUNIT=y\nCONFIG_LOCKDEP=y\n" > "$KUNIT_CONFIG_FILE"
 	printf "# suite\tordinal\tcase_name\n" > "$KUNIT_MANIFEST"
 
 	for spec in $KUNIT_REQUIRED_SUITES; do
@@ -427,6 +482,39 @@ selftest()
 		echo "legacy uname -v source identity unexpectedly failed" >&2
 		return 1
 	fi
+
+	# A PPA kernel: no commit in uname, bound through its package instead.
+	printf 'KERNEL_X_COMMIT="${KERNEL_X_COMMIT:-0123456789abcdef0123456789abcdef01234567}"\n' \
+		> "$tmp_root/pins"
+	printf 'KERNEL_X_UPSTREAM_VERSION="${KERNEL_X_UPSTREAM_VERSION:-6.18.0+rk1}"\n' \
+		>> "$tmp_root/pins"
+	printf 'build\0id\n1' > "$tmp_root/notes"
+	printf 'Image\0build\0id\n1\0end' > "$tmp_root/image"
+	packaged=(env KUNIT_SOURCE_COMMIT='' KUNIT_KERNEL_RELEASE=6.18.0-ppa
+		KUNIT_PACKAGE_ID=linux-image-ppa=6.18.0+rk1-0ubuntu1
+		KUNIT_PACKAGE_PINS="$tmp_root/pins"
+		KUNIT_RUNNING_NOTES="$tmp_root/notes"
+		KUNIT_IMAGE_FILE="$tmp_root/image" KUNIT_DEBUGFS_ROOT="$tmp_root")
+	if ! "${packaged[@]}" "$0" >/dev/null 2>&1; then
+		echo "pinned PPA kernel identity unexpectedly failed" >&2
+		return 1
+	fi
+	if "${packaged[@]}" KUNIT_PACKAGE_ID=linux-image-ppa=6.18.0+rk2-0ubuntu1 \
+		"$0" >/dev/null 2>&1; then
+		echo "unpinned PPA kernel version unexpectedly passed" >&2
+		return 1
+	fi
+	if "${packaged[@]}" KUNIT_EXPECTED_SOURCE_COMMIT='' \
+		KUNIT_SOURCE_COMMIT=fedcba9876543210 "$0" >/dev/null 2>&1; then
+		echo "commit other than the PPA pin unexpectedly passed" >&2
+		return 1
+	fi
+	printf 'Image\0build\0id\n2\0end' > "$tmp_root/image"
+	if "${packaged[@]}" "$0" >/dev/null 2>&1; then
+		echo "PPA kernel upgraded but not booted unexpectedly passed" >&2
+		return 1
+	fi
+
 	for artifact in result.tsv result-journal.txt result-fatal.txt \
 		result-dmesg-scan.tsv; do
 		if [ ! -e "$tmp_root/$artifact" ]; then
@@ -525,6 +613,21 @@ selftest()
 		echo "disabled lockdep_stats debug_locks unexpectedly passed" >&2
 		return 1
 	fi
+
+	# No lockdep at all is fine for a production config, never for KASAN.
+	rm "$KUNIT_DEBUG_LOCKS_FILE"
+	printf "CONFIG_KUNIT=y\n# CONFIG_LOCKDEP is not set\n" \
+		> "$KUNIT_CONFIG_FILE"
+	if ! KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+		echo "production config without lockdep unexpectedly failed" >&2
+		return 1
+	fi
+	printf "CONFIG_KUNIT=y\nCONFIG_KASAN=y\n" > "$KUNIT_CONFIG_FILE"
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+		echo "KASAN config without lockdep unexpectedly passed" >&2
+		return 1
+	fi
+	printf "CONFIG_KUNIT=y\nCONFIG_LOCKDEP=y\n" > "$KUNIT_CONFIG_FILE"
 	printf "1\n" > "$KUNIT_DEBUG_LOCKS_FILE"
 
 	sed -i '0,/    ok 1 case_1/s//    not ok 1 case_1/' \
