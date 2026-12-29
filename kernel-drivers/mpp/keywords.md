@@ -18,10 +18,11 @@ MPP service + codec-core terms. Cross-cutting vocabulary is in
   linked table of task configs); distinct from RCB.
 - **soft / hard CCU** — the decoder CCU's two dispatch modes (`rockchip,ccu-mode`):
   soft = driver picks the core (shipped default); hard = CCU hardware dispatches.
+  Both use the hardware's cross-core reference handshake.
 - **taskqueue / core-mask** — a cluster's work queue and the DT bitmask naming its
   cores.
-- **DPB** — Decoded Picture Buffer; the per-stream reference dependency that
-  forbids splitting one decode stream across cores. See
+- **DPB** — Decoded Picture Buffer; the per-stream reference dependency that makes
+  overlapping one stream's frames on two cores depend on that handshake. See
   [`docs/multicore-scheduling.md`](docs/multicore-scheduling.md).
 - **collector / `mpp_collect_msgs`** — the kernel loop that walks one
   `MPP_IOC_CFG_V1` syscall's packed message array into per-session task containers.

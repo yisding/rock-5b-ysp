@@ -128,12 +128,15 @@ when comparing the encoder and decoder or reconstructing the Armbian port.
   motion-compensation references. In the mainline **stateless** model userspace
   owns the DPB and passes it per-frame as a control array; the driver resolves
   each reference to a CAPTURE buffer **by timestamp** (`vb2_find_buffer`). This
-  per-stream dependency is what forbids parallelizing one stream across cores —
-  see [multicore scheduling § 3](./kernel-drivers/mpp/docs/multicore-scheduling.md).
+  per-stream dependency is why two frames of one stream cannot simply be decoded
+  at once on two cores. The RK3588 decoder has a cross-core handshake that makes
+  it safe; mainline does not use it — see
+  [multicore scheduling §§ 3 and 7](./kernel-drivers/mpp/docs/multicore-scheduling.md).
 - **soft / hard CCU** — the decoder CCU's two task-distribution modes
   (`RKVDEC2_CCU_TASK_SOFT`/`_HARD`, DT `rockchip,ccu-mode`): **soft** = the
   driver picks the core (software dispatch, the shipped default); **hard** = the
-  CCU hardware autonomously dispatches from a task table. The V4L2-model
+  CCU hardware autonomously dispatches from a task table. Soft does not mean the
+  CCU is off: both modes use its cross-core reference handshake. The V4L2-model
   consequences of each are analysed in
   [multicore scheduling § 7](./kernel-drivers/mpp/docs/multicore-scheduling.md); the
   vendor-side mechanism is [kernel driver guide § 7a](./kernel-drivers/docs/how-the-drivers-work.md).

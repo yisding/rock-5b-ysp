@@ -15,6 +15,12 @@ in [how-the-drivers-work.md § 7](../../docs/how-the-drivers-work.md).
 > series, mailing-list direction) are cited in § 8; where something is **inferred**
 > rather than read, it says so.
 
+> **Corrected 2026-12-28.** Earlier versions said that neither CCU mode handles
+> dependencies between frames, and that one stream therefore stays on one core.
+> That was wrong. It came from tracing only the driver's dispatch code; the
+> dependency handling is in the decoder's own registers. The vendor stack does
+> overlap frames of one stream on both cores. §§ 3 and 7–10 now say so.
+
 ---
 
 ## 1. The problem, in one paragraph
@@ -23,8 +29,9 @@ The RK3588 has two identical VDPU381 cores. Running them in parallel is blocked 
 **three** layered things, not one: (a) the V4L2 **mem2mem framework** is a
 single-execution-unit scheduler, (b) the **ABI** constraint that you must not
 expose one `/dev/videoN` per core, and (c) the **decoder-specific** fact that
-frames within a stream depend on each other (the DPB), so you can't freely
-parallelize one stream. The uAPI is *not* the blocker — the stateless request API
+frames within a stream depend on each other (the DPB), so overlapping two frames
+of one stream needs a cross-core reference handshake. The hardware has one
+(§ 7); mainline does not use it. The uAPI is *not* the blocker — the stateless request API
 is agnostic to core count.
 
 ---
@@ -53,18 +60,23 @@ separate `v4l2_m2m_dev`s** — which is precisely the per-node ABI you don't wan
 
 ## 3. The load-bearing constraint: one job per stream, N streams in parallel
 
-You **cannot** run two jobs from the same context concurrently — frame N
-references frame N−1 via the DPB. But jobs from *different* contexts are
-independent.
+mem2mem will not run two jobs from the same context concurrently, and without
+extra synchronization it would be unsafe to: frame N references frame N−1 via
+the DPB. Jobs from *different* contexts are independent. This is a limit of the
+framework, not of the silicon: the VDPU381 can hold back a reference read until
+the other core has written the data (§ 7).
 
 The framework already enforces one-job-per-context (a ctx carries `TRANS_QUEUED`,
 `__v4l2_m2m_try_queue` refuses to re-queue it, `schedule_next_job` re-queues only
 after completion). So `job_queue` holds at most one entry per context, and pulling
 N distinct head entries yields N distinct contexts — **intra-stream ordering is
-preserved for free.** This fixes the scope: **parallelism is across sessions, not
-across frames of one session.** Cross-session is the 80 % win anyway (multiple
-decode instances, transcode, tabs). Intra-stream parallelism (tiles/WPP) needs
-codec-aware dependency tracking that doesn't belong in a generic scheduler.
+preserved for free.** Within the current framework this fixes the scope:
+**parallelism is across sessions, not across frames of one session.**
+Cross-session covers multiple decode instances, transcode and tabs. Overlapping
+frames of one session additionally needs the CCU handshake and a mem2mem change
+that lets a context's next job start early (§ 8). Parallelism *inside* a frame
+(tiles/WPP) needs codec-aware dependency tracking that doesn't belong in a
+generic scheduler.
 
 The data path is already ready for this: references resolve by timestamp against
 the shared CAPTURE queue, and CAPTURE buffers are device-global DMABUFs
@@ -152,8 +164,15 @@ dispatches across units, but they're **heterogeneous** LAT/CORE pipeline stages
 
 The RK3588 decoder has a real hardware coordinator, the **CCU** (Central Control
 Unit, TRM v1.0 § 5.6.5 "VDPU381 CCU configuration flow", p. 676) — sitting in
-front of the two cores. It has **two modes**, the vendor's own enum, selected by
-the `rockchip,ccu-mode` device-tree property (default = soft):
+front of the two cores. Two separate jobs are easy to conflate:
+
+- **Reference handshake.** One core waits for reference data the other core has
+  not written yet. Both modes use it.
+- **Dispatch.** Something chooses which core gets the next frame. This is the
+  only thing the mode changes.
+
+There are **two modes**, the vendor's own enum, selected by the
+`rockchip,ccu-mode` device-tree property (default = soft):
 
 | Mode | Vendor enum | Who runs the dispatch loop |
 |---|---|---|
@@ -165,7 +184,8 @@ Grounded in the vendor source (`mpp_rkvdec2.c:1748-1757`, `1959-1972`;
 
 - **SOFT** (`rkvdec2_soft_ccu_worker`/`_enqueue`/`_dequeue`): a kthread dequeues a
   task and *software* assigns it to an idle core and programs registers. The CCU
-  is a coordination substrate (shared IOMMU domain, core idle/status registers).
+  is still on: the driver sets `RKVDEC_CCU_BIT_WORK_EN` and puts it in what the
+  TRM calls "Cpu ctrl mode" (`SWREG16`, p. 535; hard is "Ccu auto ctrl mode").
 - **HARD** (`rkvdec2_hard_ccu_enqueue`, `mpp_rkvdec2_link.c:2540`): the driver
   builds a **task table in memory**, hands its address to the CCU
   (`writel(task->table->iova, ... RKVDEC_CCU_CFG_ADDR_BASE)`), sets a **core
@@ -189,11 +209,56 @@ silicon: SOFT = CPU owns dispatch (maps onto mem2mem); HARD = CCU owns dispatch
 > `rkvdec2_hard_ccu_enqueue` (`:2540`) hands the head IOVA to the CCU
 > (`RKVDEC_CCU_CFG_ADDR_BASE`), sets the core-participation mask, and the CCU
 > **autonomously** dispatches each linked task to an idle core (one IRQ per task,
-> `ADD_MODE` to append). **Neither mode splits a frame across cores, and neither
-> enforces inter-frame dependencies** — the FIFO linked list has no reference-
-> ordering logic (`rkvdec2_hard_ccu_dequeue` `:2290`; the "only 2 cores … break
-> early" comment at `:2366` shows at most two *whole* tasks run at once). So HARD
-> is **CPU-offload / autopilot dispatch, not a new capability** over SOFT.
+> `ADD_MODE` to append). **Neither mode splits a frame across cores.** At most two
+> *whole* tasks run at once (the "only 2 cores … break early" comment in
+> `rkvdec2_hard_ccu_dequeue`, `:2366`). The driver's queues have no
+> reference-ordering logic in either mode because the hardware does that part;
+> see the next section. So HARD is **CPU-offload / autopilot dispatch, not a new
+> capability** over SOFT.
+
+### The cross-core reference handshake
+
+Two frames of one stream can be decoded at the same time, one per core, even
+though the second references the first. The evidence:
+
+- **Registers** (TRM Part 1, pp. 470, 475–476). Each core reports how far its
+  reconstructed pixels and motion vectors have got, with a safety margin
+  (`SWREG27_CORE_SAFE_PIXELS`). `SWREG28_MULTIPLY_CORE_CTRL` says how a waiting
+  core matches a reference to the frame producing it: by address or by picture
+  order count, within a stream identified by `sw_film_idx`. `SWREG13` bit 1
+  controls the timeout for "multicore pu/colmv offset req". The TRM lists these
+  fields but never describes the mechanism in prose, so the reading is
+  `INFERRED` from them and from the next three points.
+- **Vendor kernel** (`SOURCE-INSPECTED`). In both modes the driver writes the
+  session index into `sw_film_idx` (`rkvdec2_set_core_info`) and disables that
+  request timeout. `rkvdec2_soft_ccu_worker` gives the oldest pending task to
+  any idle core without asking whether its session is already running.
+- **Vendor userspace** (`SOURCE-INSPECTED`). MPP `b0bfe6b0` gives each frame its
+  own row buffers because "we have multi-frame running on different cores in one
+  decoder session which enable fast mode". `fast_parse` is on by default and
+  queues three tasks. VP9 on RK3588 is the exception at our MPP pin `a8b19653`.
+- **Independent measurement** (`REPORTED`, not reproduced here). With SOFT-style
+  dispatch and the CCU handshake on mainline, one 4K stream went from 130 to
+  227 fps for HEVC and from 67 to 121 fps for H.264, bit-exact
+  ([Arun Iyengar, 2026-11-14](https://ratatoskr.run/linux-media/2026/08/17392375/t)).
+
+The handshake only pairs a consumer with a producer that has **already
+started**. Starting frame N+1 while frame N is still queued corrupts output, as
+our rewrite showed
+([dispatch-race finding](../../../findings/2026-08-07-rewrite-mpp-same-session-dual-core-dispatch-race.md)).
+
+What each stack does with one stream today:
+
+| Stack | Cores used by one stream | Frames overlap? |
+|---|---|---|
+| Vendor MPP driver and our forward port, `fast_parse` on | both | yes |
+| Our rewrite, since `8fdb00c973403` | both, taking turns | no: one dispatched decode job per session |
+| Mainline multicore series (§ 8) | one at a time | no: one job per context |
+
+The rewrite serializes because corruption persisted after start order was
+fixed, and the remaining cause is still open. That is a gap in the rewrite's
+use of the handshake, not evidence that the hardware lacks it. The throughput
+the rewrite gives up on a single stream has not been measured on our board.
 
 ### The two facts that decide the strategy
 
@@ -201,7 +266,8 @@ silicon: SOFT = CPU owns dispatch (maps onto mem2mem); HARD = CCU owns dispatch
    no longer just "doesn't work as expected" per secondary sources — the vendor
    6.1 BSP git history (`rockchip-kernel` `develop-6.1`) shows HARD was
    default-off from the commit that introduced it, received ~5.5× less
-   maintenance than SOFT, and hit a real HARD-only reset bug
+   maintenance than SOFT (partly because SOFT landed 14 months earlier), and hit
+   a real HARD-only reset bug
    (`900dde95ad88`, task re-added to `running_list` on decoder reset). Building
    on HARD depends on a path the vendor themselves avoid, on closed silicon. The
    clean-room rewrite now honors `rockchip,ccu-mode`, defaults to SOFT, and keeps
@@ -209,7 +275,8 @@ silicon: SOFT = CPU owns dispatch (maps onto mem2mem); HARD = CCU owns dispatch
    treated as a safe performance path. See
    [rewrite-hard-ccu-finding.md](../../iommu/docs/rewrite-hard-ccu-finding.md) for the vendor
    git evidence, the fixed divergence, remaining test-coverage gap, and validation/fuzz plan.
-2. **Mainline's multicore series is already doing SOFT — without the CCU.** The
+2. **Mainline's multicore series does SOFT's dispatch — without the CCU, and so
+   without overlapping one stream's frames.** The
    vendor's `rkvdec2_attach_ccu` shares the IOMMU domain by attaching non-main
    cores to the main core's domain (`if core_id != 0 → attach main domain`). The
    Collabora series does the same high-level thing more explicitly in the V4L2
@@ -219,17 +286,18 @@ silicon: SOFT = CPU owns dispatch (maps onto mem2mem); HARD = CCU owns dispatch
    optional — so mainline needs no CCU for the common case, which is why the
    Collabora series never mentions it.
 
-**Corollary (revised after tracing HARD mode — see § 7a blockquote):** the CCU does
-**not** unlock single-stream-across-cores. HARD mode load-balances *whole-frame
-tasks* across the two cores exactly like SOFT mode; it does not split a frame and
-does not resolve DPB dependencies. So the CCU's only real delta over mainline's
-software scheduling is **dispatch efficiency** (autonomous hardware list-walking,
-one IRQ per task, less CPU overhead) — a *performance* win, not a capability
-mainline lacks. The earlier hypothesis that HARD mode is needed for a single 8K
-stream on both cores was **refuted by the trace**; the "8K@30 in pair" figure is
-aggregate whole-frame throughput, not frame-splitting. This *weakens* the case for
-a CCU driver: mainline's software scheduling already reproduces the SOFT/HARD
-parallelism model.
+**Corollary (corrected 2026-12-28):** the two halves of the CCU have very
+different value.
+
+- **The handshake is a capability mainline lacks.** It lets one stream use both
+  cores at once, and SOFT mode is enough to get it. Neither mode splits a frame.
+- **HARD adds only dispatch efficiency** on top: the CCU walks the list itself,
+  so a core need not wait for an interrupt and a kernel thread between frames.
+- **The 8K ratings probably depend on the handshake.** At 7680x4320 the TRM rates
+  HEVC at 60 fps and H.264 at 30 fps, and lists "Dual core decoder" as a feature
+  of both (pp. 374–375). Dividing the reported 4K rates by four gives 32 fps on
+  one core and 57 on two for HEVC, and 17 and 30 for H.264. Only the two-core
+  figures come near the ratings (`INFERRED`; 8K was not tested).
 
 > **Corruption footnote.** The "running two cores concurrently corrupts memory"
 > claim (earlier Collabora framing) is best read as an **IOMMU/IOVA** problem —
@@ -253,8 +321,9 @@ not time-multiplexed. From the v1 `rkvdec` multicore cover letter:
 > 1 stream, that uses 1 context, will only be able to use 1 core as it usually
 > needs previous frames already decoded to use as reference frames."
 
-i.e. **different streams on different cores; one stream stays on one core** —
-exactly the § 3 model. The framework change is smaller than the slot-array sketch:
+i.e. **different streams on different cores, and never two frames of one stream
+at once** — exactly the § 3 model. That describes what the series does; the
+hardware can do more (§ 7). The framework change is smaller than the slot-array sketch:
 they **split `v4l2_m2m_buf_done_and_job_finish()` into a "done" and a "finish"
 part** (`v4l2_m2m_buf_done_manual()`), so the driver can free the scheduler slot
 and dispatch the next job while a previous one still executes, completing buffers
@@ -262,6 +331,13 @@ out-of-band from the per-core IRQ. `job_ready()` is the one-job-per-context guar
 Patch list: `buf_done_manual`, drop a `WARN_ON` in `job_finish`, RCB sizing,
 multicore support, wait-for-buffers-before-stop, and a separate **multicore IOMMU
 support** patch. **No CCU.**
+
+Later revisions keep that scope. v2 (2026-08-10) replaced the done/finish split
+with a shared mem2mem limit on parallel jobs and dropped the two-core limit; v3
+was posted on 2026-12-11. In the v2 thread Arun Iyengar reported single-stream
+decode on both cores through the CCU, on top of the series. It needs two further
+mem2mem additions "so that the next job of a context can be scheduled while the
+previous one is still decoding", and had not been posted as patches at the time.
 
 Two corrections this supersedes: the earlier "time-multiplex to *prevent*
 concurrency" framing (an older kernel-7.0-era stopgap) — the v1 series is
@@ -274,14 +350,15 @@ extending mem2mem, not adopting it.
 
 ## 9. What a CCU driver would mean for V4L2, and where it lands
 
-Post-trace (§ 7a), the picture is simpler than the earlier "capability" framing —
-both modes do whole-frame-task → idle-core, so there is no "one job → N cores"
-case at all:
+Both modes do whole-frame-task → idle-core, so there is no "one job → N cores"
+case. There is a "one stream → N cores" case, and it is the one that needs the
+CCU:
 
 | Goal | Mechanism | V4L2 impact |
 |---|---|---|
-| Many streams → both cores | SOFT / software sched (**no CCU**) | none — the Collabora series delivers it |
-| Same, but hardware-dispatched | HARD / CCU list-walker | **CPU-offload only**, no new capability; would still map onto mem2mem (each task = one `device_run` on one core), just with the CCU running the loop |
+| Many streams → both cores | software sched (**no CCU**) | none — the Collabora series delivers it |
+| One stream → both cores, frames overlapped | SOFT dispatch + the CCU handshake | mem2mem must let a context's next job start before the previous one finishes |
+| Either, but hardware-dispatched | HARD / CCU list-walker | **CPU-offload only**, no new capability; would still map onto mem2mem (each task = one `device_run` on one core), just with the CCU running the loop |
 
 Because HARD mode is whole-task dispatch (not one-job-fans-to-N-cores), it does
 **not** break `device_run` the way a true cooperative mode would. So a CCU driver,
@@ -295,21 +372,25 @@ cores for one job. (It would only matter for a *hypothetical* frame-splitting
 mode, which the RK3588 CCU does not implement.)
 
 **Recommended sequencing:** finish SOFT-equivalent independent-stream multi-core
-(≈90 % there via the Collabora series, no CCU). A CCU driver is now an **optional
-CPU-offload optimization** on top of that — worth it only if software-dispatch
-overhead proves to be a real bottleneck, and even then gated on HARD mode's
-unvalidated-silicon risk. It is **not** a prerequisite for any capability.
+(≈90 % there via the Collabora series, no CCU). The CCU handshake with software
+dispatch comes next: it is what a single stream needs to go faster than one core.
+HARD dispatch is an **optional CPU-offload optimization** on top of both — worth
+it only if software-dispatch overhead proves to be a real bottleneck, and even
+then gated on HARD mode's unvalidated-silicon risk. HARD is **not** a prerequisite
+for any capability.
 
 ---
 
 ## 10. Open questions / honest caveats
 
-- **RESOLVED (§ 7a blockquote):** HARD mode does **not** pipeline one stream's
-  frames across cores or split a frame — it hardware-dispatches *whole-frame
-  tasks* to idle cores, same model as SOFT, with no dependency gate (traced through
-  `rkvdec2_hard_ccu_prepare`/`_enqueue`/`_dequeue`/`_worker`,
-  `mpp_rkvdec2_link.c:2290–2743`). The "8K@30 in pair" figure is aggregate
-  whole-frame throughput. HARD vs SOFT = CPU-offload, not capability.
+- **RESOLVED (§ 7):** HARD vs SOFT = CPU-offload, not capability. Both hand out
+  *whole-frame tasks* and neither splits a frame (traced through
+  `rkvdec2_hard_ccu_prepare`/`_enqueue`/`_dequeue`/`_worker`). An earlier answer
+  here also said there was no dependency gate; there is one, in the decoder
+  registers rather than in the driver.
+- **OPEN:** why the rewrite still saw corruption with same-session frames started
+  in order, when the vendor scheduler allows the same overlap. Until that is
+  explained the rewrite cannot safely stop serializing sessions.
 - The corruption mechanism (§ 7 footnote) is inferred from the patch shape.
 - Vendor findings are from `develop-6.1`; other branches may differ.
 - Framework-slot design (§ 4) is a sketch, not the path taken — the shipped series
@@ -319,6 +400,8 @@ unvalidated-silicon risk. It is **not** a prerequisite for any capability.
 
 - rkvdec multicore v1 cover letter — <https://patchew.org/linux/20260409-rkvdec-multicore-v1-0-62b316abf0f7@collabora.com/>
 - Collabora, "From Panthor to RK3588 … kernel 7.0" — <https://www.collabora.com/news-and-blog/news-and-events/from-panthor-to-rk3588-advancing-graphics-video-soc-support-linux-kernel-7.html>
+- rkvdec multicore v2 thread, with the single-stream CCU result — <https://ratatoskr.run/linux-media/2026/08/17392375/t>
+- RK3588 TRM Part 1, v1.0 (2022) — §5.4.3 (pp. 374–376), `SWREG13`/`27`/`28` (pp. 470, 475–476), CCU registers (pp. 532–537), §5.6.5 (p. 676)
 - LWN, "media: rockchip: Add rkvdec2 driver" — <https://lwn.net/Articles/979108/>
 - PINE64 wiki, Mainline Hardware Decoding (CCU TRM §5.6.5, soft/hard, 8K@30) — <https://wiki.pine64.org/wiki/Mainline_Hardware_Decoding>
 - Vendor source — `rockchip-linux/kernel` `develop-6.1`, `drivers/video/rockchip/mpp/mpp_rkvdec2.c` + `mpp_rkvdec2_link.c`.

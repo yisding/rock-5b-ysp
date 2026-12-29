@@ -1,6 +1,6 @@
 # Finding: RK3588 CCU mode is now honored; HARD remains unvalidated
 
-**Date:** 2026-07-03 · **Updated:** 2026-07-24 · **Track:** clean-room rewrite (`mpp-rewrite`) · **Status:** code/topology mismatch fixed, needs hardware.
+**Date:** 2026-07-03 · **Updated:** 2026-12-28 · **Track:** clean-room rewrite (`mpp-rewrite`) · **Status:** code/topology mismatch fixed, needs hardware.
 
 The rewrite MPP driver originally drove the RK3588 dual-core decoder in **HARD
 CCU** mode on the actual rock-5b device tree, even though the BSP-validated
@@ -138,13 +138,100 @@ though it stops short of proving HARD is broken on *current* silicon.
   cores + CCU, re-run unfinished tasks" flow the add-commit described, and it
   maps directly onto the § 3 reset-recovery suspect below.
 
-**Caveats.** The search covered `develop-6.1` only (the cross-branch `--all`
-history search times out on this tree). No commit states outright "default SOFT
-because HARD is unreliable" — the intent is inferred from the default-from-birth
-choice, the maintenance asymmetry, and the reset bug, not stated. After the 2023
+**Caveats.** The history search covered `develop-6.1` only (the cross-branch
+`--all` search times out on this tree); the tips of `develop-5.10` and
+`develop-6.6` also set `<1>`. HARD was written in January 2022 but committed only
+on 2023-03-17, together with the device-tree node, so part of the maintenance gap
+is simply that SOFT had been in the tree 14 months longer. No commit states
+outright "default SOFT because HARD is unreliable" — the intent is inferred from
+the default-from-birth choice, the maintenance asymmetry, and the reset bug, not
+stated. After the 2023
 fix HARD may well work; this evidence shows it was experimental and never
 production-validated, which justifies keeping it opt-in and still gating it
 behind the § 4 differential-soak plan.
+
+---
+
+<a id="evidence-added-2026-12-28"></a>
+
+## Evidence added 2026-12-28 — what HARD would add, and why it stayed off
+
+**Bottom line:** HARD adds dispatch efficiency and nothing else. The valuable part
+of the CCU is the cross-core reference handshake, which SOFT already uses. Nobody
+has publicly said why Rockchip leaves HARD off; the reasons below are inferred.
+
+### The gain left for HARD is small
+
+SOFT and HARD both let one core wait for reference data from the other, so both
+can overlap frames of one stream
+([the handshake](../../mpp/docs/multicore-scheduling.md#the-cross-core-reference-handshake)).
+HARD only removes the interrupt and kernel-thread delay between frames.
+
+An independent mainline experiment with SOFT-style dispatch gives a ceiling
+(`REPORTED`, one 4K stream, bit-exact, not reproduced here;
+[Arun Iyengar, 2026-11-14](https://ratatoskr.run/linux-media/2026/08/17392375/t)):
+
+| Codec | One core | Both cores, SOFT dispatch | Speedup | Most HARD could add |
+|---|---:|---:|---:|---:|
+| HEVC | 130 fps | 227 fps | 1.75x | 15 % |
+| H.264 | 67 fps | 121 fps | 1.81x | 11 % |
+
+The last column assumes a perfect 2x and blames the whole shortfall on dispatch
+(`INFERRED`). Some of it is time spent waiting for references, which HARD would
+not remove. Small frames at high rates could gain more; nobody has measured that.
+
+### Someone tried it, and it did not work
+
+Detlev Casanova (Collabora) on the vendor kernel, 2024-06-17: "I tried to use the
+HW mode with that kernel, but without success", and "As rockchip doesn't use it, I
+don't think we should hope too much that it will work as expected"
+([message](https://lists.infradead.org/pipermail/linux-rockchip/2024-June/047929.html)).
+He gives no failure detail. A search on 2026-12-28 found no public report of HARD
+working.
+
+In the [same thread](https://lists.infradead.org/pipermail/linux-rockchip/2024-June/047935.html)
+Nicolas Dufresne doubted that the CCU can serve several streams, because it reports
+completion as a frame count. That is not a blocker: `rkvdec2_hard_ccu_dequeue`
+reads a status word back from each descriptor and does not rely on the count.
+
+### The vendor HARD path looks barely exercised
+
+`SOURCE-INSPECTED` in `mpp_rkvdec2_link.c`, `develop-6.1` at `b4ef083dc0c3`:
+
+- **Wrong variable.** `rkvdec2_hard_ccu_enqueue` loops over the cores but tests
+  `mpp->disable` instead of `core->disable`. Disabling one core therefore does not
+  keep HARD from using it. Our forward port already tests `core->disable`.
+- **No cache setup.** TRM §5.6.5 step 2 says to configure and enable the MMU and
+  cache first. SOFT configures and clears the decoder cache before every frame;
+  the HARD path never touches those registers. This might explain the failed
+  attempt above (`HYPOTHESIS`, untested). The rewrite's HARD path does configure
+  the cache, on every participating core.
+
+### HARD is also harder to live with
+
+`INFERRED` from the same source:
+
+- **Recovery replays a queue.** SOFT has at most one frame per core in flight. HARD
+  hands the CCU a chain, so after an error the driver must reset both cores and the
+  CCU, relink the unfinished descriptors and send them again. That is the path
+  `900dde95ad88` had to fix.
+- **The core is not known in advance.** SOFT patches each core's SRAM row-buffer
+  addresses into the task once it has picked the core. HARD cannot, so it needs a
+  fixed per-core layout (`rkvdec2_ccu_link_fix_rcb_regs`, TRM `sw_rcb_buffer_base_fixed`).
+
+### What it means for the rewrite
+
+- The rewrite allows one dispatched decode job per session in **either** mode
+  (`rk_mpp_job_serializes_session`, since `8fdb00c973403`). HARD therefore could
+  not speed up a single stream there even if it worked.
+- This supports removing HARD, decision D1 in the
+  [consolidation plan](../../docs/rewrite-consolidation-plan.md), which is still the
+  owner's to make. Removal gives up a possible small gain in dispatch efficiency and
+  no capability, provided the SOFT path keeps its CCU setup.
+- The larger single-stream gain is in SOFT: overlapping one session's frames
+  safely. That is blocked on the unexplained corruption in the
+  [dispatch-race finding](../../../findings/2026-08-07-rewrite-mpp-same-session-dual-core-dispatch-race.md),
+  not on HARD.
 
 ---
 
@@ -325,7 +412,9 @@ instability (that needs Layers 2–4). Pairs with the existing
 ### 4.4 Two gates worth setting explicitly
 
 - **"Should we even ship HARD?" — a perf go/no-go gate.** HARD's only reason to
-  exist is throughput. Before investing in the full soak, measure HARD vs SOFT on
+  exist is throughput, and the
+  [2026-12-28 evidence](#evidence-added-2026-12-28) caps the likely gain at
+  11–15 % for one 4K stream. Before investing in the full soak, measure HARD vs SOFT on
   the workloads that matter (4K, multi-stream). If HARD is not materially faster
   than SOFT per-core dispatch for real workloads, the tail-risk is not worth
   chasing: HARD stays a documented, tested-to-degrade-safely opt-in rather than a
