@@ -115,10 +115,9 @@ driver fault:
    `lockdep_state unavailable`.
 
 The self-test covers both paths and three refusals: an unpinned version, a commit
-other than the pin, and an image that is not the running one. On this boot the
-gate passes with source `4bbcd48c3a35`, 111 + 155 cases in manifest order and no
-fatal line in the 306-line KUnit interval. That run read KTAP rebuilt from the
-kernel journal; reading the debugfs results needs root and has not been done.
+other than the pin, and an image that is not the running one. Run as root on this
+boot, the gate passes with source `4bbcd48c3a35`, 111 + 155 cases in manifest order
+and no fatal line in the 306-line KUnit interval.
 
 `rewrite-evidence-audit.sh` still requires live lockdep and a commit in `uname`, so a
 paired audit of a PPA kernel does not pass yet.
