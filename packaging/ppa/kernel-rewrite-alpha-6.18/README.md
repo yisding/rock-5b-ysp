@@ -4,16 +4,14 @@ This directory defines the co-installable ROCK 5B 6.18 rewrite kernel package.
 The replacement package now uses the exact Armbian current/forward-port source
 line first, then applies the clean-room rewrite series.
 
-> **Guest-tested, not runtime-verified (2026-12-24):** the current pin adds 35
-> commits that make both rewrite drivers smaller and fix two RGA defects. Its
-> driver objects build with the package config and both KUnit suites pass in a
-> KVM guest. Launchpad built it and it is Published. It has not been installed or
-> booted, and no driver source since the 2026-12-20 pin has board evidence under
-> any build
-> ([finding](../../../findings/2026-12-23-rewrite-drivers-reduced-vm-checked.md)).
-> The two reviews before it change which RGA core runs ordinary work, where RGA3
-> places overlays, and when the Rockchip IOMMU TLB is invalidated
-> ([finding](../../../findings/2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md)).
+> **Board-verified, without sanitizers (2026-12-28):** the current pin was
+> installed from the PPA and booted. Boot KUnit passes 111 + 155, the conformance
+> run passes every required case with clean kernel logs, and all 29 librga
+> artifacts equal the forward port's
+> ([finding](../../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
+> No KASAN build of this source has run, unbind under load and suspend are
+> untested, and performance has not been compared. Keep a recovery kernel
+> installed.
 
 ## Package shape
 
@@ -24,7 +22,7 @@ line first, then applies the clean-room rewrite series.
 | Binary packages | `linux-image-ysp-alpha-6.18-rockchip64`, `linux-dtb-ysp-alpha-6.18-rockchip64`, `linux-headers-ysp-alpha-6.18-rockchip64` |
 | Kernel release | `6.18.68-ysp-alpha-6.18-rockchip64` |
 | Debian version | `6.18.68+rk3588rewritealpha20261224-0ubuntu1` |
-| Publication state | Uploaded 2026-12-25 (05:02 UTC); accepted at 05:02 UTC as source publication [`19259528`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+sourcepub/19259528/+listing-archive-extra); arm64 build [`34763405`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+build/34763405) `Successfully built` at 06:05 UTC. The source and all three arm64 binaries are Published, superseding `6.18.68+rk3588rewritealpha20261223-0ubuntu1`. Not installed. [W05](../../../status.md#watch-w05) owns the live archive record. |
+| Publication state | Uploaded 2026-12-25 (05:02 UTC); accepted at 05:02 UTC as source publication [`19259528`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+sourcepub/19259528/+listing-archive-extra); arm64 build [`34763405`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+build/34763405) `Successfully built` at 06:05 UTC. The source and all three arm64 binaries are Published, superseding `6.18.68+rk3588rewritealpha20261223-0ubuntu1`. Installed and booted on the board 2026-12-28. [W05](../../../status.md#watch-w05) owns the live archive record. |
 
 ## Source inputs
 
@@ -118,6 +116,9 @@ the repository's checked-out branch does not affect the export.
 
 ### 2026-12-24 pin (`4bbcd48c3a35`)
 
+- **Board, 2026-12-28: pass.** Installed from the archive and booted; KUnit
+  111 + 155 and conformance run `20261228-170122`, all 11 stages
+  ([finding](../../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
 - **Driver build with the package config: pass.** Both IOMMU providers, both
   rewrite objects and the ROCK 5B DTB, from a clean archive of the head, with no
   warning.
@@ -221,8 +222,8 @@ Installing the image package also makes it Armbian's last-installed
 have serial or physical recovery ready before the first boot.
 
 No full local kernel compile was run for this pin; Launchpad's build is the
-only full-tree compile. Nothing here is install, boot, rollback or hardware
-evidence.
+only full-tree compile. Only the 2026-12-24 pin has been installed and booted;
+rolling back to another kernel was not tested.
 
 ## Runtime behavior and post-reboot validation
 

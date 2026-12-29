@@ -14,6 +14,10 @@
 > after an unbind) and the late-IOMMU-fault half of an open item below. Its tips
 > replace the ones named here for the board run.
 
+> **Updated 2026-12-28 by** [the first board run](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md).
+> Items 1 to 3 of the gate below pass on the board in a build without sanitizers.
+> The KASAN build and unbind under load are still open.
+
 ## Result
 
 This pass read the open rows of the

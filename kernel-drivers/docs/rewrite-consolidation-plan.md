@@ -106,7 +106,8 @@ Phases 3 and 4 are independent of each other and may run in either order.
   CCU, and the RGA features no consumer issues.
 - Boot a release-configuration build (no KUnit, no KASAN) of the same tip. Run
   conformance and the paired comparators with `PERF_MAX_RATIO`. No such boot
-  exists, and the KUnit-enabled build runs different RGA control flow (R12).
+  exists: the PPA alpha that passed conformance on 2026-12-28 has KUnit built in
+  ([finding](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)), and the KUnit-enabled build runs different RGA control flow (R12).
 - Add high-water gauges for retained MPP jobs per session and RGA requests,
   imports and pinned pages per opener, so D3 is sized from data. This is the
   only driver change in the phase.

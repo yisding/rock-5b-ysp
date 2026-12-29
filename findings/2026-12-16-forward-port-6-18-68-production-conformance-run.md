@@ -73,8 +73,9 @@ loops; the conformance run's `librga` stage did read them.
 ### Comparator: only encoded bitstreams differ
 
 `*-suite-compare.sh` against the 6.18.65 run reports no case-result or
-performance regression. All librga artifacts (66) and every decoded-frame
-checksum are identical. It exits 1 on 16 artifact mismatches, all of them
+performance regression. All 29 librga artifacts and every decoded-frame
+checksum are identical (corrected 2026-12-28 from 66, which also counted the
+37 case rows). It exits 1 on 16 artifact mismatches, all of them
 encoded bitstreams: six MPP and GStreamer encodes with CBR, slices or
 multiple threads, and ten FFmpeg encode and transcode outputs. The
 6.18.64→6.18.65 comparison shows the same kind of mismatch on many of the

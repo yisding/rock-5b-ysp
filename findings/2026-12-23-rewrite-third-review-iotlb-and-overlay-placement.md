@@ -10,6 +10,11 @@
 > ffmpeg-rockchip; COMPILE-VERIFIED; MEASURED only as KUnit in a KVM guest.
 > Nothing here has run on the board.
 
+> **Updated 2026-12-28 by** [the first board run](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md).
+> Items 1 to 3 of the gate below pass on the board, with the limits listed there,
+> in a build without sanitizers. The KASAN build and unbind under load are still
+> open.
+
 ## Result
 
 The [second review](2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md)

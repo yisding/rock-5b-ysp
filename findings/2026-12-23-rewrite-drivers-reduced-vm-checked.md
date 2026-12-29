@@ -8,6 +8,10 @@
 > Trust: SOURCE-INSPECTED; COMPILE-VERIFIED; MEASURED in a KVM guest with KUnit
 > and with one million random RGA requests. Nothing here has run on the board.
 
+> **Updated 2026-12-28 by** [the first board run](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md).
+> The 6.18 tip boots and passes conformance on the board in a build without
+> sanitizers. The KASAN build and unbind under load are still open.
+
 ## Result
 
 Seven reviewers looked for code the drivers do not need. This change makes the
