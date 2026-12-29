@@ -9,7 +9,8 @@
 > `rk3588-rewrite-6.18`); mainline mirror through `1698424efc46e`
 > Date: 2026-08-07
 > Trust: MEASURED, SOURCE-INSPECTED, CONFIRMED (unsafe same-session overlap);
-> COMPILE-VERIFIED (successor serialization fix; boot + repro pending)
+> FIX-RUNTIME-VERIFIED (serialization, six clean board runs, 2026-12-14 to
+> 2026-12-28); PARTIAL (why ordered overlap still corrupts is unexplained)
 
 > **Update 2026-08-07 evening (kernel #8 `gf37186832202` booted):** the fix
 > reduces but does not eliminate the failure class. The promoted
@@ -46,6 +47,11 @@
 > trees pass warning-fatal clean-archive `normal` and `test-disabled` builds, the
 > exact 94 MPP + 152 RGA manifest, and the 308-signal source audit. This successor
 > has not been packaged, booted, or runtime-qualified.
+
+> **Runtime result 2026-12-28:** serialization has now run on the board and the
+> corruption has not come back. The repeat gate passed in all six FFmpeg suite
+> runs since 2026-12-14; see
+> [Board results with serialization](#board-results-with-serialization).
 
 ## Result
 
@@ -128,10 +134,35 @@ stamp `gf37186832202`. The wrapper verified the packaged rewrite options and
 reported `P3b3c-Cad24`; its final config is byte-identical to the prior
 `P7215-Cad24` KASAN config. Source stamp `gf37186832202` subsequently booted as
 kernel #8 and produced the residual observations above. The successor
-`8fdb00c973403` serialization fix is compile-verified only and has no package or
-runtime evidence yet.
+`8fdb00c973403` serialization fix was first booted in December, as part of later
+tips.
+
+## Board results with serialization
+
+Every kernel below contains the per-session limit
+(`rk_mpp_job_serializes_session()`), which became `c8c60834212e` when the branch
+was rebased onto 6.18.68. Each run did 20 decodes under load with frames queued
+ahead, and 20 with `-fast_parse 0`.
+
+| FFmpeg suite run | Kernel source | Mismatches, load | Mismatches, `-fast_parse 0` | Decode jobs, core 0 / core 1 |
+|---|---|---|---|---|
+| `20261214-203229` | `c7aab336874b`, KASAN | 0/20 | 0/20 | 1562 / 1564 |
+| `20261216-140403` | `78374112cfe3`, KASAN | 0/20 | 0/20 | 1564 / 1564 |
+| `20261217-101210` | `697cb614a8ef`, KASAN | 0/20 | 0/20 | 1596 / 1584 |
+| `20261220-150944` | `3e378a24c358`, KASAN | 0/20 | 0/20 | 1592 / 1588 |
+| `20261220-170450` | `ab169b790c70`, KASAN | 0/20 | 0/20 | 1587 / 1593 |
+| `20261228-170122` | `f83a72ab6867`, PPA release build | 0/20 | 0/20 | 1592 / 1588 |
+
+In all six runs the H.264, HEVC and VP9 exact-output cases also reported
+`average:inf min:inf`, and `rkvdec_bus_not_idle_count` and `failed_job_count`
+stayed 0. The logs are local and disposable, under
+`../rock-5b/build/rockchip-conformance/logs/`.
 
 ## Verification gate
+
+Met in December 2026 on later tips, whose KUnit manifests differ from the one
+named here. One part was not checked: that two independent sessions can hold
+both cores at the same moment. The gate as written in August:
 
 1. Build, install, and boot a new `rewrite-debug` package from exact source
    `c20fc8c1cbf76` (which includes `8fdb00c973403`);
@@ -156,13 +187,19 @@ runtime evidence yet.
 
 ## Boundary
 
-Kernel #8 booted and falsified the first three-commit fix as complete closure;
-the fourth, per-session serialization step is not yet booted or repro-verified.
-A clean exact-tip run would validate the revised unsafe-overlap explanation but
-still would not isolate the hard-CCU IOTLB and bus-idle changes, which remain
-vendor-conformance hardening rather than proven contributors. If corruption
-persists with the token held until hardware retirement, the next suspect is
-state outside the scheduler's session boundary rather than overtaking or
-same-session overlap. Whether the original skip-head behavior was always latent
-is open; no decoder-driver commit landed between the validated 6.18.42 and the
-first failing 6.18.43 build.
+Kernel #8 booted and falsified the first three-commit fix as complete closure.
+Six clean runs with the fourth step support unsafe same-session overlap as the
+cause, but the fault was intermittent, so they do not prove it is gone. They
+also do not isolate the hard-CCU IOTLB and bus-idle changes, which remain
+vendor-conformance hardening rather than proven contributors.
+
+**Still open:** why frames started in the right order corrupted output here when
+the vendor scheduler
+[allows the same overlap](../kernel-drivers/mpp/docs/multicore-scheduling.md#the-cross-core-reference-handshake).
+Until that is explained the limit has to stay, and one stream cannot use both
+decoder cores at once. If corruption returns with the limit in place, look
+outside the scheduler's session boundary.
+
+Whether the original skip-head behavior was always latent is open; no
+decoder-driver commit landed between the validated 6.18.42 and the first
+failing 6.18.43 build.

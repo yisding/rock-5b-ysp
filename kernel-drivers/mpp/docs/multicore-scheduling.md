@@ -256,8 +256,11 @@ What each stack does with one stream today:
 | Mainline multicore series (§ 8) | one at a time | no: one job per context |
 
 The rewrite serializes because corruption persisted after start order was
-fixed, and the remaining cause is still open. That is a gap in the rewrite's
-use of the handshake, not evidence that the hardware lacks it. The throughput
+fixed, and the remaining cause is still open. With the limit in place the
+repeat-decode gate
+[passed all six December board runs](../../../findings/2026-08-07-rewrite-mpp-same-session-dual-core-dispatch-race.md#board-results-with-serialization).
+The limit is a gap in the rewrite's use of the handshake, not evidence that the
+hardware lacks it. The throughput
 the rewrite gives up on a single stream has not been measured on our board.
 
 ### The two facts that decide the strategy
@@ -293,11 +296,8 @@ different value.
   cores at once, and SOFT mode is enough to get it. Neither mode splits a frame.
 - **HARD adds only dispatch efficiency** on top: the CCU walks the list itself,
   so a core need not wait for an interrupt and a kernel thread between frames.
-- **The 8K ratings probably depend on the handshake.** At 7680x4320 the TRM rates
-  HEVC at 60 fps and H.264 at 30 fps, and lists "Dual core decoder" as a feature
-  of both (pp. 374–375). Dividing the reported 4K rates by four gives 32 fps on
-  one core and 57 on two for HEVC, and 17 and 30 for H.264. Only the two-core
-  figures come near the ratings (`INFERRED`; 8K was not tested).
+- **One 8K60 stream probably needs the handshake.** No reported one-core HEVC
+  result reaches the equivalent rate; see [The 8K60 rating](#the-8k60-rating).
 
 > **Corruption footnote.** The "running two cores concurrently corrupts memory"
 > claim (earlier Collabora framing) is best read as an **IOMMU/IOVA** problem —
@@ -308,6 +308,48 @@ different value.
 > Rockchip IOMMUs so maps and TLB flushes reach every core. The RKMPP forward-port
 > needs the same model, but as explicit CCU-owned state; see
 > [mpp-ccu-iommu-plan.md](../../iommu/docs/mpp-ccu-iommu-plan.md).
+
+### The 8K60 rating
+
+Rockchip rates the decoders per codec (datasheet Rev 1.6 § 1.2.4; the TRM,
+pp. 374–376, agrees on all but AV1, which was not compared):
+
+| Codec | Rating |
+|---|---|
+| HEVC, VP9, AVS2 | 7680x4320 at 60 fps |
+| H.264 | 7680x4320 at 30 fps |
+| AV1 | 3840x2160 at 60 fps |
+
+The product page says "H.265/H.264/AV1/AVS2 etc. multi video decoder, up to
+8K@60fps", which drops the lower H.264 and AV1 limits.
+
+A search on 2026-12-28 found no 8K60 decode with a stated method and frame
+counts, and none has been run here. 8K60 has the pixel rate of 4K at 240 fps, so
+4K HEVC results give an estimate (`REPORTED`, not reproduced here):
+
+| Source | One core | Both cores | Both cores / 4 |
+|---|---:|---:|---:|
+| Arun Iyengar, parallel streams, mainline series | 105–129 fps | 202–206 fps | 51 fps |
+| Arun Iyengar, one stream, with the CCU | 130 fps | 227 fps | 57 fps |
+| Weihong Guan, parallel streams, mainline series | 196–206 fps | 360–362 fps | 90 fps |
+| Seeed, one stream, MPP through GStreamer | – | 456 fps, core use not stated | 114 fps |
+
+- **The pixel rate is reachable.** Seeed also ran four paced 4K60 streams for 60
+  seconds with no late frame, and Lukas Splavec saw the same load keep each core
+  about 65% busy on mainline.
+- **One core is not enough** (`INFERRED`). The best one-core figure is 206 fps,
+  or 51 at 8K. H.264 fits the same pattern: 67 fps on one core and 121 on two
+  scale to 17 and 30, against a rating of 30.
+- **It is a peak, not a guarantee.** Results differ by more than 2x with the clip
+  and the stack. Scaling from 4K also ignores memory bandwidth and display.
+- **On our kernels** (`INFERRED`), the rewrite should fall short of 8K60 on one
+  stream because it never overlaps that stream's frames. The forward port does
+  overlap them, so it has a chance. VP9 is the exception on both, because our
+  MPP pin turns `fast_parse` off for it. None of this was measured.
+
+Reviews with 8K files add little. CNX Software played 8K30 HEVC cleanly, but an
+8K24 VP9 file froze at times. A Ugoos SK3 review ticks off many 8K60 files as
+smooth without dropped-frame counts.
 
 ---
 
@@ -401,6 +443,11 @@ for any capability.
 - rkvdec multicore v1 cover letter — <https://patchew.org/linux/20260409-rkvdec-multicore-v1-0-62b316abf0f7@collabora.com/>
 - Collabora, "From Panthor to RK3588 … kernel 7.0" — <https://www.collabora.com/news-and-blog/news-and-events/from-panthor-to-rk3588-advancing-graphics-video-soc-support-linux-kernel-7.html>
 - rkvdec multicore v2 thread, with the single-stream CCU result — <https://ratatoskr.run/linux-media/2026/08/17392375/t>
+- rkvdec multicore v3 thread, with Weihong Guan's throughput table — <https://ratatoskr.run/linux-media/2026/12/18140179/t>
+- RK3588 datasheet Rev 1.6 (2023-10-16) — <https://wiki.friendlyelec.com/wiki/images/e/ee/Rockchip_RK3588_Datasheet_V1.6-20231016.pdf>
+- Rockchip RK3588 product page — <https://www.rock-chips.com/a/en/products/RK35_Series/2022/0926/1660.html>
+- Seeed, 4K60 HEVC decode benchmark — <https://sensecraft.seeed.cc/ai-lab/en/projects/raspberrypi-rockchip-hevc-decode>
+- 8K playback reviews — [CNX Software, Rikomagic DS08](https://www.cnx-software.com/2026/05/09/review-rikomagic-ds08-android-13-digital-signage-player/); [AndroidPIMP, Ugoos SK3](https://www.androidpimp.com/mini-pcs-media-players/ugoos-sk3-nvidia-shield-alternative/10/)
 - RK3588 TRM Part 1, v1.0 (2022) — §5.4.3 (pp. 374–376), `SWREG13`/`27`/`28` (pp. 470, 475–476), CCU registers (pp. 532–537), §5.6.5 (p. 676)
 - LWN, "media: rockchip: Add rkvdec2 driver" — <https://lwn.net/Articles/979108/>
 - PINE64 wiki, Mainline Hardware Decoding (CCU TRM §5.6.5, soft/hard, 8K@30) — <https://wiki.pine64.org/wiki/Mainline_Hardware_Decoding>
