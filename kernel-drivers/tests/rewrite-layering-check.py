@@ -10,8 +10,8 @@ tables say what C cannot: LAYERS, that calls go down, and RULES, that a kernel
 service or a field of a shared struct belongs to one part of the driver.
 
 The check reads text. It does not see an access through a macro or a copied
-pointer, nor whether the right file does things in the right order. The KUnit
-cases of the drivers cover the order.
+pointer, a call that a header makes, nor whether the right file does things in
+the right order. The KUnit cases of the drivers cover the order.
 
 An entry that matches nothing, or allows more than the drivers need, is an
 error. So the tables describe the drivers as they are, and shrink with them.
@@ -77,24 +77,21 @@ RULES = {
     "mpp": [
         ("word", r"reset_control_\w+", "mpp_reset.c",
          "a reset line moves only under reset_lock"),
-        ("word", r"clk_bulk_(prepare_enable|disable_unprepare) clk_set_rate"
-                 r" pm_runtime_(resume_and_get|put_\w+)", "mpp_power.c",
-         "clocks and power follow io.count"),
-        ("store", "window_open window_generation terminally_drained",
+        ("call", r"clk_(?!get_rate)\w+ pm_runtime_(get|put|resume)\w*",
+         "mpp_power.c", "clocks and power follow io.count"),
+        ("store", r"io\.count window_open window_generation terminally_drained",
          "mpp_power.c", "the register window follows the clocks"),
-        ("word", r"disable_irq\w* enable_irq", "mpp_irq.c",
+        ("word", r"(disable|enable|synchronize)_(hard)?irq\w*", "mpp_irq.c",
          "how often a line is masked is counted in one place"),
-        ("word", r"iommu_(attach_group|flush_iotlb_all|get_domain_for_dev"
-                 r"|paging_domain_alloc|domain_free|group_\w+)"
-                 r" rockchip_iommu_\w+", "mpp_iommu.c",
+        ("call", r"iommu_\w+", "mpp_iommu.c",
          "one file decides what a core can reach in memory"),
+        ("word", r"rockchip_iommu_\w+", "mpp_iommu.c",
+         "the other files do not care which IOMMU a core has"),
         ("word", r"vsi_iommu_\w+", "mpp_iommu.c mpp_av1.c mpp_hw.c",
          "only the AV1 core has this IOMMU"),
         ("store", "isolated terminally_stopped", "mpp_iommu.c",
          "a core that lost its memory access never gets it back"),
-        ("word", r"dma_buf_(get|put|attach|detach)"
-                 r" dma_buf_(un)?map_attachment_unlocked", "mpp_import.c",
-         "an import owns its attachment"),
+        ("call", r"dma_buf_\w+", "mpp_import.c", "an import owns its attachment"),
         ("word", r"readl\w* writel\w*",
          "mpp_rkvdec2* mpp_rkvenc2.c mpp_av1* mpp_regio.c mpp_run.c mpp_hw.c",
          "only who knows that the clocks are on may touch registers"),
@@ -103,6 +100,10 @@ RULES = {
         ("word", r"proc_create\w*", "mpp_procfs.c",
          "Rockchip's userspace reads these files, so one place lists them"),
         ("field", "slot", "mpp_run.c", "one file starts and ends jobs"),
+        ("field", r"start(?=\()", "mpp_run.c", "the slot has a job before it starts"),
+        # A codec does not write START, but gives the register to that function.
+        ("word", r"writel\w*\([^;]*_START_BASE", "",
+         "rk_mpp_hw_start() writes START, after the watchdog is armed"),
         ("store", "state", "mpp_job.c mpp_sched.c",
          "a job is done only after its core and buffers are free"),
         ("store", "failed", "mpp_topology.c",
@@ -130,8 +131,7 @@ RULES = {
     ],
     "rga": [
         ("word", r"reset_control_\w+", "rga_core.c", "there is one way to reset"),
-        ("word", r"clk_bulk_(prepare_enable|disable_unprepare)"
-                 r" pm_runtime_(resume_and_get|put_\w+)", "rga_core.c",
+        ("call", r"clk_\w+ pm_runtime_(get|put|resume)\w*", "rga_core.c",
          "clocks and power follow regs_live_count"),
         ("store", "regs_live_count", "rga_core.c",
          "the hard interrupt reads registers only while this is not zero"),
@@ -139,7 +139,7 @@ RULES = {
          "a core that failed stays out of use"),
         ("word", r"dma_buf_(get|put) (un)?pin_user_pages\w*", "rga_import.c",
          "an import owns its memory"),
-        ("word", r"dma_buf_(attach|detach) dma_buf_(un)?map_attachment_unlocked",
+        ("word", r"dma_buf_(attach|detach) dma_buf_(un)?map_attachment\w*",
          "rga_map.c", "a run owns its mappings"),
         ("store", "on_device", "rga_map.c",
          "it says whether the CPU or the engine has the pages"),
@@ -164,8 +164,12 @@ RULES = {
          "rga2* rga3* rga_drv.c rga_sched.c rga_resolve.c"
          " rga_drv.h rga_image.h rga_mem.h",
          "the rest of the driver reaches an engine through hw->engine"),
-        ("word", r"hw->active\s=\s\w+", "rga_sched.c rga_run.c",
+        # rga2_validate.c has a field of this name in a struct of its own.
+        ("store", "active", "rga_sched.c rga_run.c rga2_validate.c",
          "a job enters the slot by dispatch and leaves it by a claim"),
+        ("store", "irq_seen fault_seen", "rga_run.c",
+         "what a run has seen decides who may end it"),
+        ("field", r"start(?=\()", "rga_run.c", "no start without a deadline"),
         ("store", "current_task", "rga_sched.c",
          "the next task starts after the last one has ended"),
         ("field", "job_queue queued_jobs", "rga_sched.c rga_drv.c",
@@ -174,17 +178,19 @@ RULES = {
     ],
 }
 
-OBJECT = r"[A-Za-z_][\w.\->\[\]]*(?:->|\.)"
 KINDS = {
     # an identifier: a function, macro, type or global
     "word": r"(?<![\w.>])(?:%s)\b",
+    # a call; for names that types and fields have, too
+    "call": r"(?<![\w.>])(?:%s)\(",
     # any use of a struct field
     "field": r"(?:->|\.)\s*(?:%s)\b",
-    # an assignment to a struct field
+    # a change of a struct field
     "store": r"(?:->|\.)(?:%s)(?:\[[^]]*\])?\s*(?:[-+|&^]|<<|>>)?=(?!=)"
              r"|(?:->|\.)(?:%s)\s*(?:\+\+|--)"
-             r"|(?:\+\+|--)" + OBJECT + r"(?:%s)\b"
-             r"|WRITE_ONCE\(\s*" + OBJECT + r"(?:%s)\b",
+             r"|(?:\+\+|--)[A-Za-z_][\w.\->\[\]]*(?:->|\.)(?:%s)\b"
+             r"|\b(?:WRITE_ONCE|smp_store_\w+|\w*xchg\w*|swap)"
+             r"\([^,;]*(?:->|\.)(?:%s)(?:\[[^]]*\])?\s*,",
 }
 COMMENT_OR_STRING = re.compile(
     r'/\*.*?\*/|//[^\n]*|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', re.S)
@@ -221,7 +227,8 @@ def check_rules(sources, rules):
                 home = [entry for entry in allowed if fnmatchcase(file, entry)]
                 needed.update(home)
                 if not home:
-                    errors.append(f"{file}:{line}: {kind} {name}: {why}")
+                    errors.append(f"{file}:{line}: {kind} {name}: {why}"
+                                  f" (allowed: {files or 'nowhere'})")
         errors += [f"RULES: {kind} {names}: not needed for {entry}"
                    for entry in allowed if entry not in needed]
     return errors
@@ -230,10 +237,13 @@ def check_rules(sources, rules):
 def check_layers(sources, driver, order, upward):
     order, errors, used = order.split(), [], set()
     code = {file: text for file, text in sources.items() if file.endswith(".c")}
+    functions = [(file, *found) for file, text in code.items()
+                 for found in DEFINITION.findall(text)]
     errors += [f"LAYERS: {file} is not in the driver" for file in order if file not in code]
     errors += [f"LAYERS: {file} has no place" for file in code if file not in order]
-    home = {name: file for file, text in code.items()
-            for kind, name in DEFINITION.findall(text) if "static" not in kind}
+    home = {name: file for file, kind, name in functions if "static" not in kind}
+    # The gate does not always build without KUnit, and there these are static.
+    private = {name for _, kind, name in functions if "VISIBLE_IF_KUNIT" in kind}
     errors += [f"{file}: {name}() is not static and does not begin with rk_{driver}"
                for name, file in home.items() if not re.match(rf"rk_{driver}\d?_", name)]
     allowed = {(file, name) for file, names in upward.items() for name in names.split()}
@@ -241,6 +251,9 @@ def check_layers(sources, driver, order, upward):
     for file, text in code.items():
         for match in IDENTIFIER.finditer(text):
             target = home.get(match[0], file)
+            if target != file and match[0] in private:
+                errors.append(f"{file}:{line_of(text, match)}: {match[0]}()"
+                              f" is static in {target} without KUnit")
             if rank.get(target, 0) >= rank.get(file, 0):
                 continue
             used.add((file, match[0]))
@@ -262,8 +275,8 @@ def main(trees):
                 sys.exit(f"{directory}: no source files")
             errors = (check_layers(sources, driver, LAYERS[driver], UPWARD[driver])
                       + check_rules(sources, RULES[driver]))
-            print("\n".join(errors) if errors else
-                  f"PASS: layering of {directory}, {len(sources)} files")
+            print(f"{'FAIL' if errors else 'PASS'}: layering of {directory},"
+                  f" {len(sources)} files", *errors, sep="\n  ")
             failed |= bool(errors)
     return failed
 

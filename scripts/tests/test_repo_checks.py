@@ -2511,12 +2511,24 @@ class RewriteLayeringTests(unittest.TestCase):
         self.assertEqual(
             self.rule("word", r"reset_control_\w+", "reset.c",
                       reset=good, session="\n\nreset_control_assert (rst);"),
-            [r"session.c:3: word reset_control_\w+: why"],
+            [r"session.c:3: word reset_control_\w+: why (allowed: reset.c)"],
         )
         self.assertEqual(
             self.rule("word", r"writel\w*", "codec*", codec_a="writel(1, reg)",
                       session="fn = writel_relaxed;"),
-            [r"session.c:1: word writel\w*: why"],
+            [r"session.c:1: word writel\w*: why (allowed: codec*)"],
+        )
+
+    def test_a_call_is_not_a_type_or_a_field(self) -> None:
+        self.assertEqual(
+            self.rule("call", r"iommu_\w+", "iommu.c", iommu="iommu_map(domain);",
+                      session="struct iommu_domain *d = hw->iommu_domain;"),
+            [],
+        )
+        self.assertEqual(
+            self.rule("call", r"iommu_\w+", "iommu.c", iommu="iommu_map(domain);",
+                      session="iommu_unmap(domain);"),
+            [r"session.c:1: call iommu_\w+: why (allowed: iommu.c)"],
         )
 
     def test_a_store_is_every_way_to_change_a_field(self) -> None:
@@ -2528,14 +2540,20 @@ class RewriteLayeringTests(unittest.TestCase):
             "--hw->failed;",
             "hw->failed[i] = 1;",
             "WRITE_ONCE(hw->failed, true);",
+            "WRITE_ONCE(rk_mpp_job_hw(job)->failed, true);",
+            "smp_store_release(&hw->failed, true);",
+            "if (xchg(&hw->failed, true))",
+            "try_cmpxchg(&hw->failed, &old, true);",
+            "swap(hw->failed, other);",
         ):
             with self.subTest(store=store):
                 self.assertEqual(
                     self.rule("store", "failed", "a.c", a="x->failed = 1;", b=store),
-                    ["b.c:1: store failed: why"],
+                    ["b.c:1: store failed: why (allowed: a.c)"],
                 )
         for read in ("if (hw->failed == x)", "READ_ONCE(hw->failed)",
-                     "hw->failed_count = 1;", "failed = hw->failed;"):
+                     "hw->failed_count = 1;", "failed = hw->failed;",
+                     "WRITE_ONCE(x, hw->failed);"):
             with self.subTest(read=read):
                 self.assertEqual(
                     self.rule("store", "failed", "a.c", a="x->failed = 1;", b=read), []
@@ -2544,7 +2562,7 @@ class RewriteLayeringTests(unittest.TestCase):
     def test_a_field_is_every_use(self) -> None:
         self.assertEqual(
             self.rule("field", "hard", "ccu.c", ccu="hw->hard", session="if (hw->hard)"),
-            ["session.c:1: field hard: why"],
+            ["session.c:1: field hard: why (allowed: ccu.c)"],
         )
 
     def test_comments_and_strings_do_not_count(self) -> None:
@@ -2564,7 +2582,7 @@ class RewriteLayeringTests(unittest.TestCase):
         self.assertEqual(self.rule("word", r"KUNIT_\w+", "", a="x();"), [])
         self.assertEqual(
             self.rule("word", r"KUNIT_\w+", "", a="KUNIT_CASE(x)"),
-            [r"a.c:1: word KUNIT_\w+: why"],
+            [r"a.c:1: word KUNIT_\w+: why (allowed: nowhere)"],
         )
 
     def test_a_rule_says_no_more_than_it_needs(self) -> None:
@@ -2588,6 +2606,15 @@ class RewriteLayeringTests(unittest.TestCase):
         self.assertEqual(
             self.layers("run.c drv.c", {"drv.c": "rk_mpp_run"}, drv=drv, run=run), []
         )
+
+    def test_a_function_that_only_the_tests_see(self) -> None:
+        run = "VISIBLE_IF_KUNIT int rk_mpp_run(void)\n{\n}\n"
+        drv = "static int start(void)\n{\n\treturn rk_mpp_run();\n}\n"
+        self.assertEqual(
+            self.layers("drv.c run.c", {}, drv=drv, run=run),
+            ["drv.c:3: rk_mpp_run() is static in run.c without KUnit"],
+        )
+        self.assertEqual(self.layers("run.c", {}, run=run + drv), [])
 
     def test_the_order_names_what_there_is(self) -> None:
         run = "int rk_mpp_run(void)\n{\n}\n"
