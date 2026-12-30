@@ -1,8 +1,7 @@
 # librga handle-plane ABI compatibility regression
 
-> Scope: RGA rewrite driver
-> `drivers/video/rockchip/rga-rewrite/rga_rewrite.c`, specifically
-> `rk_rga_resolve_img_handles_locked()`, and official librga sample result
+> Scope: how the RGA rewrite finds the buffers of a request
+> (`rga_resolve.c` since 2026-12-29), and official librga sample result
 > classification.
 >
 > Status: **ROOT-CAUSED** / **SOURCE-CONFIRMED** / **SOURCE-FIXED** /
@@ -15,19 +14,12 @@
 >
 > Date: 2026-08-02
 
-> **Current-source update (2026-08-04):** the repair remains in maintained
-> tips `19634f4eebba` / `b296374b7520`, whose current normal focused build
-> passes. Boot `#29` is still the observed failing baseline and predates the
-> fix; no current-tip librga rerun exists.
-
-> **Runtime update (2026-08-05):** KASAN boot `#2 g19634f4eebba` passed the
-> exact 92+152 KUnit manifest, and `20260805-084559-librga-suite` passed the
-> initial imported-handle copy plus 11 following smoke operations. That closes
-> runtime proof for this handle-plane repair. The full smoke later failed on an
-> independent legacy fd-zero fence mismatch, and official userptr samples
-> exposed oversized SWIOTLB segments. Those defects are source-fixed and
-> compile-verified at 6.18 `df22eeef8757` / mainline `518f59c9f1f8`, but require
-> a new boot; see the [follow-up finding](../../../findings/2026-08-05-rewrite-rga-librga-swiotlb-fence-status.md).
+> **Closed.** The copy that failed here passed on the board on 2026-08-05, and the whole
+> required librga suite on 2026-12-28
+> ([finding](../../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
+> Two other defects that came up during the reruns are in the
+> [follow-up finding](../../../findings/2026-08-05-rewrite-rga-librga-swiotlb-fence-status.md).
+> Function names below are those of August 2026.
 
 ## Result
 
@@ -96,10 +88,8 @@ plane KUnit fixture now also covers a semiplanar single-buffer placeholder and
 an FBC RGBA single-buffer placeholder before exercising the genuine explicit
 plane case.
 
-Both affected `rga_rewrite.o` objects compile, and the source diffs pass the
-kernel `checkpatch.pl --strict` gate. Hardware closure still requires building,
-installing, and booting the patched kernel, then rerunning the KUnit manifest
-and librga suite.
+The driver compiled on both kernel lines, and the source diffs passed the
+kernel `checkpatch.pl --strict` gate.
 
 ## Suite result classification
 
@@ -129,17 +119,3 @@ portable. The 13 cases that require absent
 `/dev/dma_heap/system-uncached{,-dma32}` nodes are excluded from the default
 suite and remain available through `LIBRGA_ENABLE_VENDOR_HEAP_CASES=1` for a
 matching BSP environment; they must not be attributed to the handle-plane fix.
-
-## Runtime closure
-
-After booting a kernel containing the fix:
-
-1. run the rewrite KUnit manifest and confirm the RGA fixture remains green;
-2. run `kernel-drivers/tests/librga-smoke.sh` and require the full maintained
-   smoke, including the legacy RGB resize, to pass;
-3. run `kernel-drivers/tests/librga-suite.sh` and inspect `summary.tsv` for real
-   `log-fail` classifications rather than accepting shell-zero sample exits;
-4. require no SWIOTLB mapping failure and no successful RGA2 internal-MMU
-   fallback logged as a rejected dma-buf remap; and
-5. preserve the kernel identity, suite directory, debugfs deltas, and clean
-   dmesg scan before marking the follow-up fixes runtime-verified.

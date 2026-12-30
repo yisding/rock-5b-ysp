@@ -11,8 +11,7 @@ AV1-decode terms. Cross-cutting vocabulary is in [`../../glossary.md`](../../glo
   forward-port line.
 - **RKMPP AV1 port** — the forward-port work whose bring-up surfaced BSP bugs
   cataloged in [`docs/av1-bsp-audit.md`](docs/av1-bsp-audit.md).
-- **AV1 rewrite assessment** — the original bounded plan, implemented source
-  shape, and open hardware proof for the separate `MPP_DEVICE_AV1DEC` backend,
+- **AV1 rewrite assessment** — how it is built and what is left to prove for the separate `MPP_DEVICE_AV1DEC` backend,
   including sparse register classes, 103 built-in fd translations, VSI-IOMMU
   fault integration, checked AFBC programming, and differential validation; see
   [`docs/av1-rewrite-assessment.md`](docs/av1-rewrite-assessment.md).
