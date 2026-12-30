@@ -17,8 +17,8 @@ gate is scoped to match — do not reach for the full matrix by reflex.
 - Add `--all` **only** when the change is global: editing
   `scripts/check-repo.sh` itself or the checks it drives, a repository-wide
   rename or reformat, a release handoff, or when you have reason to believe the
-  scoping missed something. `--all` re-runs the rewrite source-audit tests,
-  which take minutes.
+  scoping missed something. `--all` checks every shell file and re-runs the
+  self-tests of the conformance harness, which takes minutes.
 - Do not invoke `shellcheck` across every shell file, or run
   `python3 -m unittest discover` directly, to "be thorough". Both bypass the
   scoping and cost minutes for changes that cannot affect them. Use the gate.

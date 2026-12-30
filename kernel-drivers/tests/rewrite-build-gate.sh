@@ -6,7 +6,7 @@
 # The gate intentionally builds from git-archive copies, not the live kernel
 # worktrees, so generated files and local object state cannot hide portability
 # problems. Each profile gets its own scratch tree, which is removed after that
-# profile passes unless KEEP_TMP=1. It builds the two rewrite objects with their
+# profile passes unless KEEP_TMP=1. It builds the two rewrite drivers with their
 # optional KUnit coverage, both IOMMU providers used by MPP/RGA, and the Rock
 # 5B DTB that wires the media topology.
 set -euo pipefail
@@ -26,23 +26,19 @@ FAIL_ON_WARNING="${FAIL_ON_WARNING:-1}"
 REWRITE_BUILD_PROFILES="${REWRITE_BUILD_PROFILES:-normal kunit-run}"
 REWRITE_BUILD_TMP_ROOT="${REWRITE_BUILD_TMP_ROOT:-$ROOT_DIR/../tmp}"
 VERIFY_ABI_STATIC_ASSERT="${VERIFY_ABI_STATIC_ASSERT:-0}"
+SPARSE="${SPARSE:-sparse}"
 
+# With a trailing slash make builds every object of the directory. It builds
+# nothing, and succeeds, if the driver is configured off: see require_config.
+DRIVER_DIRS=(
+  drivers/video/rockchip/mpp-rewrite/
+  drivers/video/rockchip/rga-rewrite/
+)
 TARGETS=(
   drivers/iommu/rockchip-iommu.o
   drivers/iommu/vsi-iommu.o
-  drivers/video/rockchip/mpp-rewrite/mpp_rewrite.o
-  drivers/video/rockchip/rga-rewrite/rga_rewrite.o
+  "${DRIVER_DIRS[@]}"
   rockchip/rk3588-rock-5b.dtb
-)
-
-REWRITE_IDENTITY_FILES=(
-  drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c
-  drivers/video/rockchip/mpp-rewrite/Kconfig
-  drivers/video/rockchip/mpp-rewrite/ABI.rst
-  drivers/video/rockchip/rga-rewrite/rga_rewrite.c
-  drivers/video/rockchip/rga-rewrite/Kconfig
-  drivers/video/rockchip/rga-rewrite/ABI.rst
-  include/uapi/linux/rk-mpp.h
 )
 
 tmp_root=
@@ -63,9 +59,10 @@ Environment:
   FAIL_ON_WARNING=0 do not fail on "warning:" lines in the build log
   REWRITE_BUILD_PROFILES
                     space-separated profiles: normal, kunit-run,
-                    test-disabled, memory, race (default: normal kunit-run)
+                    test-disabled, memory, race, sparse
+                    (default: normal kunit-run)
                     normal: KUnit-enabled provider/rewrite/DTB build
-                    kunit-run: execute both KUnit suites in a KVM guest with
+                    kunit-run: execute every KUnit suite in a KVM guest with
                             rewrite-kunit-qemu.sh and require every case to
                             pass with a quiet console and lockdep alive.  Not
                             an object build: it builds a whole minimal kernel
@@ -73,11 +70,15 @@ Environment:
                             \$ROCK5B_WORKSPACE/build/rewrite-kunit-qemu and
                             needs QEMU and /dev/kvm (see that script's --help;
                             KUNIT_QEMU_* variables pass through)
-                    test-disabled: same targets with both rewrite KUnit suites off
+                    test-disabled: same targets without the KUnit tests
                     memory: KASAN/fault-injection provider/rewrite/DTB build
                             with the package's 2048-byte frame-warning ceiling
                             and the debug-object lifecycle family
                     race: KCSAN/lockdep provider/rewrite/DTB build
+                    sparse: run sparse over both drivers, without the KUnit
+                            tests.  6.18 only: sparse 0.6.4 cannot read newer
+                            kernels.  Needs "sudo apt install sparse", or
+                            SPARSE=/path/to/sparse
   REWRITE_BUILD_TMP_ROOT
                     scratch-directory parent (default: ../tmp beside this repo)
   VERIFY_ABI_STATIC_ASSERT=1
@@ -112,32 +113,30 @@ check_clean_tree() {
   fi
 }
 
-audit_kunit_source() {
-  python3 "$TEST_DIR/rewrite-kunit-source-audit.py" "$@"
-}
+# What can be said about the sources without building them.
+check_sources() {
+  local tree
+  local path
+  local first
+  local second
 
-audit_ownership_source() {
-  python3 "$TEST_DIR/rewrite-ownership-source-audit.py" "$@"
-}
-
-audit_writer_inventory() {
-  python3 "$TEST_DIR/rewrite-writer-inventory.py" "$@"
-}
-
-check_cross_tree_identity() {
-  local relative
-
-  for relative in "${REWRITE_IDENTITY_FILES[@]}"; do
-    if ! cmp -s "$KERNEL_6_18/$relative" "$KERNEL_MAINLINE/$relative"; then
-      echo "rewrite cross-tree content differs: $relative" >&2
+  for tree in "$@"; do
+    check_clean_tree "$tree"
+  done
+  python3 "$TEST_DIR/rewrite-layering-check.py" "$@"
+  for tree in "$@"; do
+    python3 "$TEST_DIR/rewrite-kunit-manifest.py" "$tree"
+  done
+  [ "$#" = 2 ] || return 0
+  for path in "${DRIVER_DIRS[@]%/}" include/uapi/linux/rk-mpp.h; do
+    first="$(git -C "$1" rev-parse --verify "HEAD:$path")"
+    second="$(git -C "$2" rev-parse --verify "HEAD:$path")"
+    if [ "$first" != "$second" ]; then
+      echo "the two kernel lines differ in $path" >&2
       exit 1
     fi
   done
-  echo "PASS: rewrite driver, Kconfig, ABI, and UAPI files are byte-identical"
-}
-
-check_kunit_manifest() {
-  python3 "$TEST_DIR/rewrite-kunit-manifest.py" "$1"
+  echo "PASS: both kernel lines carry the same drivers and MPP UAPI header"
 }
 
 set_rewrite_config() {
@@ -169,7 +168,7 @@ set_profile_config() {
   case "$profile" in
   normal)
     ;;
-  test-disabled)
+  test-disabled | sparse)
     "$src/scripts/config" --file "$out/.config" \
       -d ROCKCHIP_MPP_REWRITE_KUNIT_TEST \
       -d ROCKCHIP_RGA_REWRITE_KUNIT_TEST
@@ -299,7 +298,7 @@ configure_tree() {
     require_config "$out" ROCKCHIP_MPP_REWRITE_KUNIT_TEST
     require_config "$out" ROCKCHIP_RGA_REWRITE_KUNIT_TEST
     ;;
-  test-disabled)
+  test-disabled | sparse)
     require_config_disabled "$out/.config" ROCKCHIP_MPP_REWRITE_KUNIT_TEST
     require_config_disabled "$out/.config" ROCKCHIP_RGA_REWRITE_KUNIT_TEST
     ;;
@@ -326,22 +325,87 @@ configure_tree() {
   esac
 }
 
+# The driver functions that some of the given objects use and none of them has.
+undefined_symbols() {
+  "${CROSS_COMPILE}nm" "$@" | awk '
+    $1 == "U" { used[$2] }
+    NF == 3 && $2 ~ /[A-Z]/ { defined[$3] }
+    END { for (s in used) if (s ~ /^rk_(mpp|rga)_/ && !(s in defined)) print s }'
+}
+
+# "make" also succeeds if it did not run sparse at all, and after an error sparse
+# says no more about that file.
+check_sparse_log() {
+  local src="$1"
+  local log="$2"
+  local dir
+  local file
+
+  if grep -E 'warning:|error:' "$log"; then
+    echo "sparse has complaints; see $log" >&2
+    exit 1
+  fi
+  for dir in "${DRIVER_DIRS[@]}"; do
+    for file in "$src/$dir"*.c; do
+      [[ $file = *_kunit.c ]] && continue
+      if ! grep -qE "^ +CHECK +.*/${file##*/}\$" "$log"; then
+        echo "sparse did not check ${file#"$src/"}; see $log" >&2
+        exit 1
+      fi
+    done
+  done
+}
+
+# Nothing here is linked, so a file that the Makefile forgets and a function that
+# no file has would not show. The driver files must do without the test files.
+check_objects() {
+  local src="$1"
+  local out="$2"
+  local profile="$3"
+  local dir
+  local file
+  local undefined
+  local -a objects
+  local -a driver
+
+  for dir in "${DRIVER_DIRS[@]}"; do
+    for file in "$src/$dir"*.c; do
+      [[ $profile = @(test-disabled|sparse) && $file = *_kunit.c ]] && continue
+      file="${file#"$src/"}"
+      if [ ! -f "$out/${file%.c}.o" ]; then
+        echo "not built: $file" >&2
+        exit 1
+      fi
+    done
+    objects=("$out/$dir"*.o)
+    driver=()
+    for file in "${objects[@]}"; do
+      [[ $file = *_kunit.o ]] || driver+=("$file")
+    done
+    undefined="$( { undefined_symbols "${driver[@]}"
+      undefined_symbols "${objects[@]}"; } | sort -u)"
+    if [ -n "$undefined" ]; then
+      printf 'no file of %s has:\n%s\n' "$dir" "$undefined" >&2
+      exit 1
+    fi
+  done
+}
+
 verify_abi_static_assert() {
   local src="$1"
   local out="$2"
   local log="$3"
-  local source="$src/drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c"
+  local dir="${DRIVER_DIRS[0]}"
+  local -a sources
 
-  sed -i \
-    's/^#define RK_MPP_MSG_V1_ABI_SIZE[[:space:]]*24$/#define RK_MPP_MSG_V1_ABI_SIZE			25/' \
-    "$source"
-  if ! grep -qx '#define RK_MPP_MSG_V1_ABI_SIZE[[:space:]]*25' "$source"; then
-    echo "failed to apply deliberate MPP ABI mutation" >&2
+  mapfile -t sources < <(grep -rlE '^#define RK_MPP_MSG_V1_ABI_SIZE[[:space:]]+24$' "$src/$dir")
+  if [ "${#sources[@]}" != 1 ]; then
+    echo "expected one definition of RK_MPP_MSG_V1_ABI_SIZE, not ${#sources[@]}" >&2
     exit 1
   fi
+  sed -i -E 's/^(#define RK_MPP_MSG_V1_ABI_SIZE[[:space:]]+)24$/\125/' "${sources[0]}"
   if make -C "$src" O="$out" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" \
-    -j "$JOBS" drivers/video/rockchip/mpp-rewrite/mpp_rewrite.o \
-    >"$log" 2>&1; then
+    -j "$JOBS" "$dir" >"$log" 2>&1; then
     echo "deliberate MPP ABI mutation unexpectedly compiled" >&2
     exit 1
   fi
@@ -363,7 +427,7 @@ run_kunit_profile() {
   # keeps one build directory per branch, shared with by-hand runs, so the
   # gate is incremental after the first build of a line.
   JOBS="$JOBS" bash "$TEST_DIR/rewrite-kunit-qemu.sh" "$tree"
-  echo "[$label/kunit-run] PASS: both KUnit suites ran clean at $commit"
+  echo "[$label/kunit-run] PASS: every KUnit suite ran clean at $commit"
 }
 
 build_one_profile() {
@@ -375,11 +439,20 @@ build_one_profile() {
   local src
   local out
   local log
+  local -a targets=("${TARGETS[@]}")
+  local -a check=()
 
   check_clean_tree "$tree"
   if [ "$profile" = kunit-run ]; then
     run_kunit_profile "$label" "$tree"
     return
+  fi
+  if [ "$profile" = sparse ]; then
+    [ "$label" = 6.18 ] || {
+      echo "the sparse profile is for 6.18 only" >&2
+      exit 2
+    }
+    need_tool "$SPARSE"
   fi
   commit="$(git -C "$tree" rev-parse --short=12 HEAD)"
   mkdir -p "$REWRITE_BUILD_TMP_ROOT"
@@ -395,14 +468,25 @@ build_one_profile() {
 
   configure_tree "$label/$profile" "$tree" "$src" "$out" "$profile"
 
-  echo "[$label/$profile] build: ${TARGETS[*]}"
+  if [ "$profile" = sparse ]; then
+    targets=("${DRIVER_DIRS[@]}")
+    make -C "$src" O="$out" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" \
+      -j "$JOBS" prepare
+    check=(C=2 CHECK="$SPARSE")
+  fi
+  echo "[$label/$profile] build: ${targets[*]}"
   make -C "$src" O="$out" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" \
-    -j "$JOBS" "${TARGETS[@]}" 2>&1 | tee "$log"
+    -j "$JOBS" "${check[@]}" "${targets[@]}" 2>&1 | tee "$log"
 
   if [ "$FAIL_ON_WARNING" = 1 ] && grep -i "warning:" "$log"; then
     echo "[$label/$profile] build completed but emitted warnings; see $log" >&2
     exit 1
   fi
+
+  if [ "$profile" = sparse ]; then
+    check_sparse_log "$src" "$log"
+  fi
+  check_objects "$src" "$out" "$profile"
 
   if [ "$VERIFY_ABI_STATIC_ASSERT" = 1 ]; then
     if [ "$profile" != test-disabled ]; then
@@ -445,44 +529,21 @@ main() {
   need_tool tar
   need_tool make
   need_tool grep
-  need_tool cmp
 
   case "$which" in
   audit)
-    check_clean_tree "$KERNEL_6_18"
-    check_clean_tree "$KERNEL_MAINLINE"
-    audit_ownership_source "$KERNEL_6_18" "$KERNEL_MAINLINE"
-    audit_kunit_source "$KERNEL_6_18" "$KERNEL_MAINLINE"
-    audit_writer_inventory "$KERNEL_6_18" "$KERNEL_MAINLINE"
-    check_cross_tree_identity
-    check_kunit_manifest "$KERNEL_6_18"
-    check_kunit_manifest "$KERNEL_MAINLINE"
+    check_sources "$KERNEL_6_18" "$KERNEL_MAINLINE"
     ;;
   6.18)
-    check_clean_tree "$KERNEL_6_18"
-    audit_ownership_source "$KERNEL_6_18"
-    audit_kunit_source "$KERNEL_6_18"
-    audit_writer_inventory "$KERNEL_6_18"
-    check_kunit_manifest "$KERNEL_6_18"
+    check_sources "$KERNEL_6_18"
     build_one "6.18" "$KERNEL_6_18"
     ;;
   mainline)
-    check_clean_tree "$KERNEL_MAINLINE"
-    audit_ownership_source "$KERNEL_MAINLINE"
-    audit_kunit_source "$KERNEL_MAINLINE"
-    audit_writer_inventory "$KERNEL_MAINLINE"
-    check_kunit_manifest "$KERNEL_MAINLINE"
+    check_sources "$KERNEL_MAINLINE"
     build_one "mainline" "$KERNEL_MAINLINE"
     ;;
   all)
-    check_clean_tree "$KERNEL_6_18"
-    check_clean_tree "$KERNEL_MAINLINE"
-    audit_ownership_source "$KERNEL_6_18" "$KERNEL_MAINLINE"
-    audit_kunit_source "$KERNEL_6_18" "$KERNEL_MAINLINE"
-    audit_writer_inventory "$KERNEL_6_18" "$KERNEL_MAINLINE"
-    check_cross_tree_identity
-    check_kunit_manifest "$KERNEL_6_18"
-    check_kunit_manifest "$KERNEL_MAINLINE"
+    check_sources "$KERNEL_6_18" "$KERNEL_MAINLINE"
     build_one "6.18" "$KERNEL_6_18"
     build_one "mainline" "$KERNEL_MAINLINE"
     ;;

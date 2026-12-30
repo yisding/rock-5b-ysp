@@ -15,8 +15,8 @@ whole repository -- they take seconds.  The two expensive stages are scoped by
 default to what this branch actually changed:
 
   ShellCheck            runs only on changed shell files
-  Source-audit tests    run only when the audit scripts, their baselines, the
-                        conformance harness, or the test module changed
+  Slow tests            run only when the conformance harness, whose self-tests
+                        they run, or the test module changed
 
 "Changed" means uncommitted work plus anything on this branch that origin/main
 does not have, so a documentation-only edit skips both.
@@ -69,11 +69,11 @@ if ((check_all == 0)); then
 	changed=$(changed_paths)
 fi
 
-# Paths whose change can alter a source-audit or conformance-harness verdict.
-SOURCE_AUDIT_TRIGGER='^(kernel-drivers/tests/(rewrite-(ownership|kunit|writer-inventory|coccinelle|sparse)|coccinelle/|mpp-activation-precedence|rewrite-invariant)|kernel-drivers/tests/conformance/|scripts/tests/test_repo_checks\.py)'
+# Paths whose change can alter the verdict of a slow test.
+SLOW_TEST_TRIGGER='^(kernel-drivers/tests/(conformance/|run-conformance\.sh)|scripts/tests/test_repo_checks\.py)'
 
-if ((check_all == 1)) || grep -Eq "$SOURCE_AUDIT_TRIGGER" <<<"$changed"; then
-	export REPO_CHECK_SOURCE_AUDIT=1
+if ((check_all == 1)) || grep -Eq "$SLOW_TEST_TRIGGER" <<<"$changed"; then
+	export REPO_CHECK_SLOW=1
 fi
 
 check_untracked_whitespace() {
@@ -150,10 +150,10 @@ run_stage() {
 run_stage 'Checking Markdown links and anchors...' \
 	python3 scripts/check-markdown-links.py "$ROOT"
 
-if [[ ${REPO_CHECK_SOURCE_AUDIT:-0} == 1 ]]; then
-	printf 'Source-audit tests: enabled\n'
+if [[ ${REPO_CHECK_SLOW:-0} == 1 ]]; then
+	printf 'Slow tests: enabled\n'
 else
-	printf 'Source-audit tests: skipped (nothing they guard changed; --all forces them)\n'
+	printf 'Slow tests: skipped (nothing they guard changed; --all forces them)\n'
 fi
 
 run_stage 'Running repository-check regression tests...' \

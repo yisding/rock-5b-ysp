@@ -38,7 +38,7 @@ next rung below. Passing a lower rung never licenses a claim from a higher one.
 
 | Rung | Entry point | What a clean result proves | What it still does not prove |
 |------|-------------|----------------------------|------------------------------|
-| 1. Clean-source build | [Rewrite clean build gate](#rewrite-clean-build-gate) | Both rewrite objects, the IOMMU provider, and the ROCK 5B DTB compile from committed source under the selected warning/sanitizer profile. | That the kernel boots, probes the devices, or survives real DMA/IRQ traffic. |
+| 1. Clean-source build | [Rewrite clean build gate](#rewrite-clean-build-gate) | Both rewrite drivers, the IOMMU providers, and the ROCK 5B DTB compile from committed source under the selected warning/sanitizer profile. | That the kernel boots, probes the devices, or survives real DMA/IRQ traffic. |
 | 2. Boot lifecycle and KUnit | [Post-reboot preflight](#post-reboot-identity-and-ownership-preflight) | Every case in `rewrite-kunit-manifest.tsv` ran, in order; their complete boot interval is fatal-free, lockdep is still live (debug builds; a release configuration has none), and production services/cores were restored after test isolation. | Media correctness, userspace compatibility, or hardware scheduling beyond the paths the fixtures model. |
 | 3. ABI boundary | [Raw ABI replay](#raw-abi-replay-comparisons) | On forward-port and rewrite profiles, safe query/import/release/parser behavior and explicit negative contracts match the selected profile after normalization. The stateful replay is excluded from the vendor BSP. | Correct registers, pixels, bitstreams, interrupts, or recovery under active work. |
 | 4. Real consumer workloads | [What each suite proves](#what-each-suite-proves) | Official MPP, librga, GStreamer, and FFmpeg paths reach the devices with clean dmesg windows, expected counter deltas, and persisted output artifacts where required. | Parity with the forward port, untested feature combinations, or production-duration stability. |
@@ -99,14 +99,31 @@ coverage, and builds the provider/topology integration with them:
 
 ```text
 drivers/iommu/rockchip-iommu.o
-drivers/video/rockchip/mpp-rewrite/mpp_rewrite.o
-drivers/video/rockchip/rga-rewrite/rga_rewrite.o
+drivers/iommu/vsi-iommu.o
+drivers/video/rockchip/mpp-rewrite/
+drivers/video/rockchip/rga-rewrite/
 rockchip/rk3588-rock-5b.dtb
 ```
 
 It fails on dirty kernel worktrees by default, proves an ordinary
-`KUNIT_ALL_TESTS=y` config leaves both lifecycle suites off, requires both
-suites in qualification profiles, and treats compiler warnings as failures.
+`KUNIT_ALL_TESTS=y` config leaves the tests of both drivers off, requires them
+in qualification profiles, and treats compiler warnings as failures.
+
+Before building it reads the sources (`rewrite-build-gate.sh audit` does only
+this):
+
+- [`rewrite-layering-check.py`](rewrite-layering-check.py): calls go down
+  through the files of a driver, and a kernel service or shared field is used
+  only where it belongs;
+- [`rewrite-kunit-manifest.py`](rewrite-kunit-manifest.py): the drivers register
+  exactly the cases of [`rewrite-kunit-manifest.tsv`](rewrite-kunit-manifest.tsv);
+- with both trees, that 6.18 and mainline carry the same two driver directories
+  and the same `rk-mpp.h`.
+
+After building it requires an object for every `.c` file, and that no driver
+file uses a driver function that no file, or only a test file, has. The gate
+links nothing, so neither would show otherwise.
+
 The 6.18 run reuses that tree's `.config` when present, so it also covers the
 BTF helper path used by the current dev config; mainline falls back to
 `defconfig` unless a `.config` exists. The default profile set is
@@ -125,11 +142,14 @@ sanitizer profiles:
   through. A default gate run therefore needs both; set
   `REWRITE_BUILD_PROFILES=normal` for the compile-only gate. See
   [the KUnit guide](../docs/rewrite-kunit.md#executing-the-suites-in-a-kvm-guest).
-- `test-disabled`: builds the same targets with both rewrite KUnit suites off.
+- `test-disabled`: builds the same targets without the KUnit tests.
 - `memory`: enables KASAN, fault-injection options used by the fail-nth
   ioctl unwind tests, and the debug-object lifecycle family mirrored from
   [debug-kernel.md](../docs/debug-kernel.md).
 - `race`: enables KCSAN plus lockdep for race-oriented compile coverage.
+- `sparse`: runs sparse over every file of both drivers, without the tests, and
+  fails on any warning. It is for 6.18 only, because sparse 0.6.4 cannot read
+  newer kernels. It needs `sudo apt install sparse`, or `SPARSE=` with a path.
 
 The sanitizer profiles intentionally set a higher `FRAME_WARN` threshold because
 KASAN/KCSAN instrumentation inflates KUnit stack frames; the normal profile keeps
@@ -139,16 +159,6 @@ lines, but they are not
 a substitute for booted KASAN/KCSAN runtime evidence. Likewise a `kunit-run`
 pass is a KVM-guest result on a `virt` machine, not the booted compound KUnit
 gate.
-
-For exact Phase 3I heads 6.18 `395644689db8f` and mainline
-`38768c5cff419`, focused KUnit-enabled MPP objects and all eight warning-fatal
-clean-archive profiles above (`normal`, `test-disabled`, `memory`, and `race`
-on both lines) compile. Every booted sanitizer, race, and runtime result remains
-pending. Strict full-series checkpatch is 0/0/0 over 1,076 lines, ownership is
-2,180 signals/tree, fixture debt is 306/tree, and the exact source manifest is
-104 MPP + 152 RGA = 256.
-The exact boundary is recorded in the
-[Phase 3I finding](../../findings/2026-08-09-rewrite-phase-3i-mpp-clean-terminal-observations.md).
 
 Useful overrides:
 
@@ -172,42 +182,18 @@ kernel-drivers/tests/rewrite-build-gate.sh all
 source edits. Use it only when checking the last pushed state while another
 worktree has unrelated local changes.
 
-Last recorded compile gates: on 2026-11-22 `normal` passed warning-free for
-maintained 6.18 `a6fa1f545507` (`v6.18.64`) and mainline `b153bd919515`
-(`v7.4-rc3`). Each built
-Rockchip and VSI IOMMU support, both KUnit-enabled rewrite objects, and the
-Rock 5B DTB from a clean archive. The KUnit source audit reported 313 known
-signals, the ownership audit 2,326, and the writer inventory 118, each with
-zero new and zero absent after the baselines were re-pinned to those heads. On
-2026-11-23 four KUnit-only commits per line moved the tips to 6.18
-`94b3d97d6a12` and mainline `1bcfb8514376`; the baselines are re-pinned to
-those heads at 310 KUnit signals, 2,326 ownership signals, and 118 writer
-signals. On those heads all four profiles (`normal`, `test-disabled`,
-`memory`, `race`) passed warning-free on both lines, eight builds in all. Both
-suites were also executed at those tips under QEMU emulation, which was not
-then a profile of this gate; see the
-[first-execution finding](../../findings/2026-11-23-rewrite-kunit-first-execution-fixture-repair-and-case-audit.md). On
-2026-11-24 two commits per line (one behaviour-neutral MPP constructor
-refactor, one KUnit fixture change) moved the tips to 6.18 `c7aab336874b` and
-mainline `8dd8071bbab6`; the baselines are re-pinned to those heads at the
-same 310 KUnit signals, 2,326 ownership signals, and 118 writer signals. On
-2026-12-15 the baselines were re-pinned to 6.18 `78374112cfe3` (rebased onto
-`v6.18.68`) and mainline `c51f2e7c0a91`, which add the librga clip-window fix,
-at the same signal counts. On 2026-12-16 they were re-pinned to 6.18
-`3ea94dbd2e72` and mainline `a7a0bc318c43`, which add the direct-fd rotate
-preflight fix and one KUnit case (265 cases), again at the same signal counts;
-see the [direct-fd preflight finding](../../findings/2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md). On
-those heads the gate's default profiles passed on both lines: `normal`
-warning-free, and `kunit-run` with 263/263 in a KVM guest with four CPUs, a
-quiet console, and lockdep alive at the end. The `test-disabled`, `memory` and
-`race` profiles are 2026-11-23 evidence. Run by hand through
-`rewrite-kunit-qemu.sh`, the 6.18 head also passes with generic KASAN; see the
-[KVM gate and shared-constructor finding](../../findings/2026-11-24-rewrite-kunit-kvm-gate-and-shared-hw-fixture-constructor.md). The
-deliberate ABI-size-mutation result remains older-tip evidence and must not be
-attributed to these tips. Detail of the 2026-11-22 run is in the
-[rebase and review finding](../../findings/2026-11-22-rewrite-6-18-64-7-4-rc3-rebase-and-driver-review.md#gates). Every profile runs the checked KUnit source-debt audit first and
-removes its scratch tree after success. Set `REWRITE_BUILD_TMP_ROOT` to a
-task-specific directory under `../rock-5b/build/`; use the sole shared ccache
+Results of this gate for the drivers from before they were split into files are
+in the dated findings:
+[rebase and review](../../findings/2026-11-22-rewrite-6-18-64-7-4-rc3-rebase-and-driver-review.md#gates),
+[first execution of the suites](../../findings/2026-11-23-rewrite-kunit-first-execution-fixture-repair-and-case-audit.md),
+[KVM gate](../../findings/2026-11-24-rewrite-kunit-kvm-gate-and-shared-hw-fixture-constructor.md) and
+[direct-fd preflight](../../findings/2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md).
+Those runs also mention a KUnit source audit, an ownership audit and a writer
+inventory. They pinned the text of the old files and are gone; the layering
+check and the KUnit cases of the drivers replace them.
+
+A profile removes its scratch tree after success. Set `REWRITE_BUILD_TMP_ROOT`
+to a task-specific directory under `../rock-5b/build/`; use the sole shared ccache
 at `~/Code/.ccache` and do not create another cache in the build workspace. The
 same maintenance path also runs
 `kernel-drivers/tests/run-conformance.sh --target rewrite --validate`, plus the
@@ -1065,11 +1051,9 @@ logs.
 | `build-gstreamer-rockchip.sh` | no device access; needs a Git source checkout plus installed MPP, librga, and GStreamer development `.pc` files by default. It archives the pinned source into a content-keyed disposable directory beside `BUILD_DIR`, applies [`patches/gstreamer-rockchip/`](./patches/gstreamer-rockchip/README.md), and leaves the checkout untouched; `GST_ROCKCHIP_PATCH_DIR=` selects an intentional unpatched comparison. Explicit `MPP_PREFIX`/`PKG_SHIM` values select staged dependencies. It also builds `gstreamer-event-harness` into the GStreamer prefix. `GST_EVENT_HARNESS_VALIDATE_BUILD=1` compiles only the event harness and returns `77` when the GStreamer development `.pc` files are absent. |
 | `run-conformance.sh` | same device and dependency access as the selected catalog rows. `--target` selects BSP, forward-port, or rewrite drivers; `--configuration` independently selects production, KASAN, or KCSAN. The standard set is system-info, ABI, MPP, librga, GStreamer, and FFmpeg on every target. Rewrite adds KUnit and counter gates automatically. `--include` adds compatible focused tests, `--only` narrows by ID, `--plan` is board-free, and `--validate` checks catalog, parser, builder, comparator, and audit wiring. |
 | `rewrite-kunit-log-check.sh` | runtime mode reads `/sys/kernel/debug/kunit/<suite>/results` for every suite in the manifest, requires exactly the manifest's cases in order with no fail/skip, and fails if the kernel has an `rk_mpp_rewrite*` or `rk_rga_rewrite*` suite that the manifest does not know. So a kernel from before the drivers were split into files does not pass; check it with this repository at the commit that recorded that kernel. It extracts the complete boot KUnit interval, from the outer plan `1..N` to the result of suite N, and scans it with the shared fatal regex, except for lines that begin with a test's fake device: the tests end jobs on made-up faults. It requires live lockdep when the booted config has it, accepts a PPA kernel by its installed package's source pin, and optionally writes the correlated `KUNIT_REPORT` artifact set; `--selftest` is device-free. |
-| `rewrite-kunit-source-audit.py` | device-free lexical audit of both embedded KUnit regions; the checked TSV baselines existing singleton, FD/raw-allocation, stack-async, manual-list, and fatal-before-cleanup signals, while any new signal or cross-tree mismatch fails. `rewrite-build-gate.sh` runs it before every profile. |
 | `rewrite-kunit-manifest.py` | no device access; needs kernel sources. `TREE` compares the cases that the drivers register with `rewrite-kunit-manifest.tsv`; `--update TREE` writes that file, which is never edited by hand; `--console LOG TREE` compares the sources with what a guest ran. It refuses a test file without a suite or with two, an unregistered suite, a name used twice, and a suite name that does not begin with `rk_mpp_rewrite_` or `rk_rga_rewrite_`. `rewrite-build-gate.sh`, `rewrite-kunit-qemu.sh` and the commit hook of the kernel repository ([`install-kernel-hooks.sh`](../scripts/install-kernel-hooks.sh)) run it. |
+| `rewrite-layering-check.py` | no device access; needs kernel sources. Two tables at its top say in which order the files of a driver may call each other, and which files may use a kernel service or change a shared field. An entry that matches nothing, or allows more than needed, is an error too. It reads text: it does not see an access through a macro or a copied pointer, nor whether calls come in the right order. The KUnit cases of the drivers cover the order. `rewrite-build-gate.sh` runs it before every profile. |
 | `rewrite-kunit-qemu.sh` | no device access and no root; needs read/write access to `/dev/kvm` (the `kvm` group) by default and `qemu-system-aarch64` on `PATH` or unpacked under `../rock-5b/build/qemu-userland` (`--install-qemu` does that without root). The argument is a git checkout of a rewrite line; the script exports its committed `HEAD` into a persistent scratch tree, so uncommitted changes are ignored and the checkout is not touched. It builds a minimal kernel with the tree's own `kunit.py` and runs every suite on an arm64 `virt` guest under KVM, pinned to the largest-capacity CPU cluster (the A76 cores 4–7, four guest CPUs), with lockdep, debug objects, atomic-sleep, and list debugging. By default it builds like the debug kernel (locknest prompt patch applied, `PROVE_RAW_LOCK_NESTING` off) so lockdep stays alive for the whole run; `KUNIT_QEMU_RAW_NESTING=1` leaves the checker on, `KUNIT_QEMU_KASAN=1` adds generic KASAN as a separate slower build, and `KUNIT_QEMU_ACCEL=tcg` selects software emulation (`kvm` fails rather than fall back). Output goes to `KUNIT_QEMU_BUILD_DIR` (default `../rock-5b/build/rewrite-kunit-qemu/<label>`). More arguments go to `kunit.py exec`, such as a glob for the suites to run; `--kconfig_add=CONFIG_X=Y` goes to `kunit.py build` too, because `exec` alone ignores it. Without a glob the cases that ran must be those in the sources. Exit status: `0` clean; `1` when a case fails, no suite reports or a case did not run, read from the TAP stream because `kunit.py --raw_output=all` exits 0 on failed cases (runs before 2026-12-17 printed the right totals but could end in `PASS` regardless); `kunit.py`'s status when the build or boot fails; `3` when every case passes but the console contains a kernel report; `4` when lockdep was turned off during the run. `rewrite-build-gate.sh` calls it as the default `kunit-run` profile. A `virt` guest only: no RK3588 device probes, and a pass does not replace the booted compound KUnit gate. See [the KUnit guide](../docs/rewrite-kunit.md#executing-the-suites-in-a-kvm-guest). |
-| `rewrite-ownership-source-audit.py` | device-free, source-pinned inventory of the production ownership seams targeted by the refactor: reset/cluster/DMA ownership; IRQ/register leases; typed activation and RGA task-execution references and slot/claim/retry/quarantine transfers; the list of functions that can write an MPP register image, and const-backend contracts; immutable RGA task-plan publication; activation storage, closure, reason, outcome, resource, reclaim, and dispatch schemas; power/IOMMU transitions; lifecycle/outcome publication; and the corresponding RGA active/IRQ/timeout, execution-map, command, watchdog, sole task-advance, outcome, terminal, and start owners. Hard contracts reject schema/type/enum/priority drift, mutable MPP backend images, raw-task RGA emitters, unauthorized field writers, duplicate terminal tails, non-central `DONE` publication, incomplete resource drain or retry handoff, unsafe reclaim order, unpinned backend dispatch, obsolete helpers, an unpinned source HEAD, and cross-tree drift even if the TSV is regenerated. `rewrite-build-gate.sh` runs it before every profile. The 2026-11-22 review-fix heads pass at exactly 2,326 signals/tree with zero drift; that pass added two reviewed accessors to the script's hard-coded owner allowlists, which `--update-baseline` cannot change. |
-| `rewrite-writer-inventory.py` | device-free, source-pinned writer inventory for protected state on top of the ownership audit: every production mention of the MPP/RGA active/timeout/IRQ slot references, activation slot/resource terminal-state writes (including RGA `WRITE_ONCE` forms via function scoping), generation-cookie writes including the `_seq` allocator, RKVDEC dispatch-lease writes, reset-control API calls, and `publish_and_start()` call sites. Generation coverage includes the `activation_generation_seq` allocator and AV1 AFBC armed/status cookies; RGA terminal-state coverage is scoped to execution-lifecycle function names; slot-ref categories inventory every production mention (reads included). New signals fail; resolved signals are allowed; an unpinned current HEAD fails like the sibling audit. Doorbell MMIO remains guarded by the ownership audit's `start-doorbell-write` allowlist instead of a duplicate rule here. `--self-test` generates its baseline from a pristine scratch mirror so the head-pin guard cannot mask detection, then requires the injected synthetic dispatch-lease writer to be named in the failing diff — no kernel build. `rewrite-build-gate.sh` audit modes run it against both trees. |
 | `suite-common-selftest.sh` | device-free good/fatal/ring-wrap/unavailable fixtures for the common before/after dmesg gate, plus strict multi-step case execution and nonempty artifact metadata checks used by the suite wrappers. |
 | `rewrite-evidence-audit.sh` | no device access; reads the latest paired suite logs and, for rewrite candidates, each suite run's matching persisted KUnit report. Normal mode requires required-case passes, representative official-MPP H.264/H.265/VP9/AVS2, multi-thread/multi-instance/encode/slice/RC cases plus a nonempty checksum artifact for every media case (`MPP_DUMP_OUTPUTS=1` for decode), counter deltas, clean per-suite dmesg reports on both profiles, exact green booted KUnit evidence, and comparator-clean results with `PERF_MAX_RATIO=1.25`. Every relaxation is explicit (`REQUIRE_MPP_CORE_CASES=0`, `REQUIRE_DMESG_EVIDENCE=0`, `REQUIRE_KUNIT_EVIDENCE=0`, or the older artifact/counter/comparator overrides). |
 | `ioctl-fuzz-smoke.sh` | device access for `/dev/mpp_service` and/or `/dev/rga`; no hardware-submit workload by design. Raw physical RGA imports are disabled unless `IOCTL_FUZZ_ENABLE_RGA_PHYSICAL=1`. `IOCTL_FUZZ_VALIDATE_BUILD=1` is device-free. `IOCTL_FUZZ_FAIL_NTH_MAX=N` additionally needs `/proc/self/fail-nth`; logging and dmesg bracketing use `IOCTL_FUZZ_OUT`, `IOCTL_FUZZ_DMESG_SCAN`, and `IOCTL_FUZZ_REQUIRE_DMESG`. |

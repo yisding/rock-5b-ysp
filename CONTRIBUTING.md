@@ -375,8 +375,8 @@ an additional syntax gate.
 
 The documentation checks always cover the whole repository. The two expensive
 stages are scoped to what the branch changed — ShellCheck to changed shell
-files, and the rewrite source-audit tests to changes in the audit scripts,
-their baselines, the conformance harness, or the test module — because this
+files, and the self-tests of the conformance harness to changes in that
+harness or the test module — because this
 repository is mostly documentation and those stages cost minutes. `--all`
 ignores the scoping and runs everything; use it for a release handoff, after a
 repository-wide change, or when editing the gate itself. The run prints which
