@@ -2405,6 +2405,12 @@ class ConformanceHarnessPlanTests(unittest.TestCase):
         self.assertIn("validate.counter-defaults\trequired\tfail", ledger)
         self.assertIn("overall\trun\tfail\t1", ledger)
         self.assertNotIn("overall\trun\tpass", ledger)
+        # The run fails anyway, so it does not show that a self-test failed. The
+        # other stages build against source trees that are not in this repository.
+        for stage in ("stage-reporting", "dmesg", "kunit", "comparators", "abi",
+                      "evidence-audit"):
+            with self.subTest(stage=stage):
+                self.assertIn(f"validate.{stage}\trequired\tpass", ledger)
 
     def test_vendor_bsp_series_are_autodetected(self) -> None:
         for release in ("5.10.221-vendor", "6.1.99-vendor", "6.6.80-vendor"):

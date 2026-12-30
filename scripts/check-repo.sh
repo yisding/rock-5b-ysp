@@ -70,7 +70,7 @@ if ((check_all == 0)); then
 fi
 
 # Paths whose change can alter the verdict of a slow test.
-SLOW_TEST_TRIGGER='^(kernel-drivers/tests/(conformance/|run-conformance\.sh)|scripts/tests/test_repo_checks\.py)'
+SLOW_TEST_TRIGGER='^(kernel-drivers/tests/(conformance/|run-conformance\.sh|suite-|abi-replay|rewrite-(kunit-|evidence-audit))|scripts/tests/test_repo_checks\.py)'
 
 if ((check_all == 1)) || grep -Eq "$SLOW_TEST_TRIGGER" <<<"$changed"; then
 	export REPO_CHECK_SLOW=1

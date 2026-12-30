@@ -911,6 +911,18 @@ EOF
 	sed -i '2s/\t1\t0\tnot-ok\tfail/\t0\t0\tok\tpass/' \
 		"$tmp_root/logs/$CANDIDATE/20260706-000000-kunit.tsv"
 
+	mv "$tmp_root/logs/$CANDIDATE/20260706-000000-kunit.tsv" "$tmp_root/kunit.tsv"
+	sed '$d' "$tmp_root/kunit.tsv" > \
+		"$tmp_root/logs/$CANDIDATE/20260706-000000-kunit.tsv"
+	if CONFORMANCE_ROOT="$tmp_root" SUITES="mpp" \
+		REQUIRE_KUNIT_EVIDENCE=1 REQUIRE_ARTIFACTS=1 \
+		REQUIRE_COUNTER_DELTAS=1 REQUIRE_DMESG_EVIDENCE=1 \
+		RUN_COMPARATORS=0 "$SELF" >/dev/null 2>&1; then
+		printf "selftest expected KUnit evidence without the last suite to fail\n" >&2
+		return 1
+	fi
+	mv "$tmp_root/kunit.tsv" "$tmp_root/logs/$CANDIDATE/20260706-000000-kunit.tsv"
+
 	# The build stamp may carry the source gsha in `uname -v` instead of
 	# the release string; the binding must accept either location and
 	# reject evidence bound by neither.
