@@ -330,7 +330,7 @@ undefined_symbols() {
   "${CROSS_COMPILE}nm" "$@" | awk '
     $1 == "U" { used[$2] }
     NF == 3 && $2 ~ /[A-Z]/ { defined[$3] }
-    END { for (s in used) if (s ~ /^rk_(mpp|rga)_/ && !(s in defined)) print s }'
+    END { for (s in used) if (s ~ /^rk_(mpp|rga[23]?)_/ && !(s in defined)) print s }'
 }
 
 # The warnings and errors in a sparse log. Sparse does not know that guard()

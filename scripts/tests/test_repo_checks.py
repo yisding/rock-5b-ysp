@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -2770,6 +2771,35 @@ class RewriteKunitManifestTests(unittest.TestCase):
         skipped = self.console(*run, "    ok 1 four_kunit # SKIP no hardware", job[-1])
         self.assertEqual(skipped.returncode, 1)
         self.assertEqual(self.console(*run).returncode, 1)
+
+
+class RewriteBuildGateTests(unittest.TestCase):
+    def test_a_function_that_no_object_has(self) -> None:
+        gate = (REPO_ROOT / "kernel-drivers/tests/rewrite-build-gate.sh").read_text()
+        function = re.search(r"^undefined_symbols\(\) \{\n.*?^\}\n", gate, re.M | re.S)
+        assert function is not None
+        symbols = """
+0000000000000000 T rk_mpp_there
+0000000000000000 t rk_mpp_static
+                 U rk_mpp_there
+                 U rk_mpp_static
+                 U rk_mpp_gone
+                 U rk_rga_gone
+                 U rk_rga2_gone
+                 U rk_rga3_gone
+                 U rk_iommu_of_the_kernel
+                 U kfree
+"""
+        result = subprocess.run(
+            ["bash", "-c", f'nm() {{ echo "$1"; }}\n{function[0]}undefined_symbols "$1"',
+             "bash", symbols],
+            env={**os.environ, "CROSS_COMPILE": ""},
+            capture_output=True, text=True, check=True,
+        )
+        self.assertEqual(
+            sorted(result.stdout.split()),
+            ["rk_mpp_gone", "rk_mpp_static", "rk_rga2_gone", "rk_rga3_gone", "rk_rga_gone"],
+        )
 
 
 class KernelHookTests(unittest.TestCase):
