@@ -15,5 +15,5 @@ Mesa/Panfrost transfer terms. Cross-cutting vocabulary is in
   selected on-device. See [`docs/blit-precision.md`](docs/blit-precision.md).
 - **gl_FragCoord / TXF** — the fragment-position fix for unscaled texel fetch blits
   (the on-device-selected correction).
-- **MR stack** — the 4-MR upstream series (!42563 → !42679 → !42613 → !42614);
+- **MR stack** — the 4-MR upstream series (!42563, merged → !42679 → !42613 → !42614);
   state is tracked in the [`../../status.md`](../../status.md) watchlist.

@@ -437,11 +437,11 @@ evidence, also use the plan's validation counters and descriptor trace to prove
 one internal draw and one workaround decision per API operation, with only the
 enable bit changing and factor, units, and clamp remaining zero.
 
-The local instrumented build is branch `benchmark/mr43161-all-blits`, commit
-`6000414f9ea`, in `/home/yi/Code/rock-5b/fdo/mesa-mr43161-bench`. It was configured
-from MR !43161 commit `647256dc2ae` as a surfaceless, Panfrost-only
-debug-optimized build. Rebuild it with the system toolchain and the shared
-ccache directory:
+The instrumented source is branch `benchmark/mr43161-all-blits`, commit
+`6000414f9ea`, in the clone `/home/yi/Code/rock-5b/fdo/mesa`. Its worktree and build
+directory are gone. Add a worktree (`git worktree prune` first), configure it from
+MR !43161 commit `647256dc2ae` as a surfaceless, Panfrost-only debug-optimized build,
+and build it with the system toolchain and the shared ccache directory:
 
 ```bash
 cd /home/yi/Code/rock-5b/fdo/mesa-mr43161-bench

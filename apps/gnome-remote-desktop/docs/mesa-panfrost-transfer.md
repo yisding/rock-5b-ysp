@@ -18,7 +18,7 @@ work onto the GPU — cuts the 1080p `GL_BGRA` sync readback from ~19.9 ms to
 The proper fix is for Panfrost to advertise a GPU texture-transfer mode in
 `pan_screen.c` so the debug variable becomes unnecessary. The current upstream
 shape is a Mesa stack: [!42563](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/42563)
-is the independent shader-image unbind fix; [!42679](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/42679)
+is the independent shader-image unbind fix, merged for Mesa 26.3.0; [!42679](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/42679)
 fixes shared `u_blitter` TXF coordinates with `gl_FragCoord`; [!42613](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/42613)
 opts Panfrost in and enables BLIT transfers; [!42614](https://gitlab.freedesktop.org/mesa/mesa/-/merge_requests/42614)
 adds the wide-blit Gallium test.

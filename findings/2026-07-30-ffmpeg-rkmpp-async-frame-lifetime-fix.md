@@ -46,7 +46,8 @@ Current `nyanmisaka/ffmpeg-rockchip` master
 selects nonblocking MPP input, retains raw `MppFrame` pointers in
 `MPPEncFrame`, and still performs `reset()` → `mpp_destroy()` →
 `clear_frame_list()`, where the clear path recovers the buffer through and
-deinitializes the stale frame.
+deinitializes the stale frame. (Checked again on 2026-12-30: the rewritten encoder in
+`9f4b3ed30399` of 2026-11-20 still does this.)
 
 Current mainline FFmpeg master
 `a441a2eb383960d76632eb5dc42639ec52d46bd8` does not have this exact defect.

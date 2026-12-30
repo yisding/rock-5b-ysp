@@ -170,13 +170,13 @@ lowering explain why an RKNN can be larger than the source model.
 ```mermaid
 flowchart TB
   rknn[".rknn package"]
-  graph["lowered graph<br/>operator order · tensor relationships"]
+  lowered["lowered graph<br/>operator order · tensor relationships"]
   weights["transformed weights<br/>quantized and hardware-packed"]
   attrs["tensor metadata<br/>shape · type · format · scale · zero point · stride"]
   commands["hardware program material<br/>register configurations / task metadata"]
   compat["compatibility metadata<br/>target family · format/runtime expectations"]
 
-  rknn --> graph
+  rknn --> lowered
   rknn --> weights
   rknn --> attrs
   rknn --> commands

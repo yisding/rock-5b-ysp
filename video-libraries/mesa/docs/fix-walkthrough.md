@@ -317,8 +317,8 @@ Independent of everything else. A Panfrost function that unbinds "shader images"
 slots but only cleared the *tracking bitmask* for part of it. Result: a slot could
 have a null resource but still be marked "bound," and later code would dereference
 that null and crash. The fix makes the bitmask-clearing cover the same range as the
-resource-freeing. It has a `Fixes:` tag and is already reviewed; it is its own MR
-because it stands alone.
+resource-freeing. It is its own MR because it stands alone. It was merged on 2026-08-19
+and is in Mesa 26.3.0 and later.
 
 ### (b) `u_blitter: use fragment position for unscaled TXF blits` — the shared fix (!42679)
 

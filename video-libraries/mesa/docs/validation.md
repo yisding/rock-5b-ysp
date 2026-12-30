@@ -20,7 +20,7 @@ was:
 
 The hardware signal belongs to !42613/!42614 because !42679's shared flag
 defaults off. This snapshot proves only those commits and selected jobs; a new
-head needs a new run. Use [W06](../../../status.md#watch-w06) before any
+head needs a new run. Since then !42563 was merged (2026-08-19). Use [W06](../../../status.md#watch-w06) before any
 upstream action.
 
 ### 2026-07-06 G610 Red-Job Classification

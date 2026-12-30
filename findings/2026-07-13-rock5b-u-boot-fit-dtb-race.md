@@ -8,6 +8,11 @@
 > Date: 2026-07-13; expanded 2026-07-14
 > Trust: MEASURED / SOURCE-INSPECTED / CONFIG-INSPECTED / INFERRED where noted
 
+> **Update 2026-12-30:** fixed in Armbian. [PR #10196](https://github.com/armbian/build/pull/10196)
+> added the missing dependency for the Radxa U-Boot and was merged on 2026-07-17. Issue
+> #8227 was closed on 2026-08-07. Radxa closed its own PR #189 on 2026-08-16 without
+> merging it.
+
 ## Result
 
 The Makefile dependency bug is sufficient to explain the 0-byte DTB. The
@@ -388,7 +393,8 @@ editing, so the family-level enablement is narrowly guarded. The ready-to-use
 [one-line patch](evidence/2026-07-13-u-boot-fit-dtb-race/armbian-rockchip-rk3588-enable-itb-deps-extension.patch)
 is based on that main commit.
 
-[Radxa PR #189](https://github.com/radxa/u-boot/pull/189) is still open and
+[Radxa PR #189](https://github.com/radxa/u-boot/pull/189) was still open on
+2026-07-14 (it was closed without a merge on 2026-08-16) and
 targets `next-dev-v2026.01`, while Armbian's RK3588 family still tracks
 `next-dev-v2024.10` at `39cd993e5d`. The Armbian extension therefore still
 changes the exact source used by the failing job.

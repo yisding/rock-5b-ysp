@@ -23,7 +23,7 @@ current full upstream CI result.
 Current selected MR CI status:
 
 - !42563 (`panfrost: clear shader image mask on trailing unbinds`): selected
-  x86/arm64 build + G610 GL/piglit jobs green.
+  x86/arm64 build + G610 GL/piglit jobs green. Merged on 2026-08-19.
 - !42679 (`u_blitter: use fragment position for unscaled TXF blits`): selected
   x86 build + clang + llvmpipe + softpipe jobs green. ARM hardware was not the
   useful signal there because the shared flag defaults off.

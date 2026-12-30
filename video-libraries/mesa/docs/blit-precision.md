@@ -784,7 +784,7 @@ local Panfrost compiler toggle that makes `LD_VAR_IMM` exact.
 Three escapes now have different scopes. COMPUTE is measured safe and fast but
 cannot write AFBC, so maintainers rejected it as the blanket transfer answer.
 The `gl_FragCoord` rewrite is exact across the tested blit shapes and is carried
-by the open four-MR transfer stack; it avoids the erratum for those generated
+by the transfer stack, of which three MRs are still open; it avoids the erratum for those generated
 coordinates rather than repairing arbitrary varyings. Zero-valued depth bias
 repairs the measured raw-varying and ordinary-TEX cases and is the basis of MR
 !43161's internal-blitter workaround.
