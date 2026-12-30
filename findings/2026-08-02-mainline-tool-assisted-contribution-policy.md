@@ -9,6 +9,16 @@
 > Date: 2026-08-02
 > Trust: SOURCE-INSPECTED
 
+> **Changed upstream on 2026-10-14.** Commit `1e035297ffda` ("docs: remove Assisted-by
+> references") removed the trailer: the documents no longer ask for it, and
+> `checkpatch.pl` in Linux 7.4 reports it as an unknown tag. Maintainers want the use of
+> AI tools described in the cover letter instead. With a single patch, that is the text
+> below its `---` line. Two things did not change: an AI agent must not add
+> `Signed-off-by:`, and the use must be disclosed. New since August is a
+> [procedure for bugs found with AI](https://docs.kernel.org/process/coding-assistants.html):
+> try to write a reproducer, build and test the fix, and say what could not be done.
+> The parts below about the trailer are the state of 2026-08-02.
+
 ## Result
 
 Mainline carries two process documents governing tool-assisted contributions.

@@ -119,10 +119,12 @@ tree, and the Rockchip BSP never had it at all. On a bump to v7.2 or later:
 - **keep** the rest of `0005` — the `rockchip-iommu.c` provider hooks and the
   `include/soc/rockchip/{rockchip_iommu,vsi_iommu}.h` headers, which mainline
   does not have; and
-- **re-apply or re-send the probe error-path corrections**, because our copy has
-  them and mainline's does not. They are prepared as a standalone series in
-  [`patches/iommu-vsi-probe-fixes/`](../patches/iommu-vsi-probe-fixes/README.md);
-  if that series has landed upstream by then, this step is already done.
+- **expect one small difference in the probe error paths.** Linux 7.4 unwinds the
+  clocks when there is no interrupt, as our copy does. It still reports every
+  failure to map the registers as `-ENOMEM`; the
+  [prepared patch](../patches/iommu-vsi-probe-fixes/README.md) corrects that. Our
+  check of the 32-bit DMA mask need not be carried over, because that call cannot
+  fail on this platform.
 
 Full comparison in
 [the convergence finding](../../findings/2026-08-02-vsi-iommu-mainline-convergence-and-resync-collision.md).

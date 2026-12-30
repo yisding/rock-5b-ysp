@@ -77,6 +77,12 @@ iommu@fdca0000` with no `status` property — see
 [the convergence finding](2026-08-02-vsi-iommu-mainline-convergence-and-resync-collision.md).
 Editing that existing node is enough.
 
+> **Run on 2026-12-30:** the case without `reg` behaves as predicted in QEMU's `virt`
+> machine: `failed with error -12` before the fix and `-22` after it. A second case was
+> added: a node with the register range of the serial port fails with `-16` after the fix
+> ([patch](../kernel-drivers/patches/iommu-vsi-probe-fixes/README.md)). The clock case
+> was not run; Linux 7.4 has that fix (`807bf13083be8`).
+
 ## Boundary
 
 **None of this has been run.** The tag is DESIGN: the mechanisms are read out of

@@ -57,6 +57,10 @@ copy came from. `collabora/rockchip-release` @ `566f27ab33057` carries
 to the merged mainline version — including the distinctive `if  (` double space
 before `(iommu->num_clocks < 0)`, which survives in both.
 
+> **Update 2026-12-30:** Linux 7.4 fixed the second of the three below itself
+> (`807bf13083be8`). The third is not a defect: setting a 32-bit DMA mask cannot fail
+> on this platform. Only the first is left in the prepared patch.
+
 That shared ancestor carries all three defects the
 [KRW-4 series](../kernel-drivers/patches/iommu-vsi-probe-fixes/README.md) fixes:
 

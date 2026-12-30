@@ -469,19 +469,21 @@ Reconstruct prepared mainline corrections by checking out
 `3708dd9488440e35a165aee2bb2a1a7b1d0d5777` and applying
 `kernel-drivers/patches/mainline-codec-fixes/0*.patch`.
 
-The VSI-IOMMU correction series uses subsystem base
-`iommu/next@b4f6d7b19f3ae` and result `1240a1c2c6894`:
+The VSI-IOMMU correction, one patch since 2026-12-30, uses subsystem base
+`iommu/next@3fa8ec2639bf2`. The commit is on the local branch
+`iommu-vsi-probe-fixes`; the August series (`1240a1c2c6894` on `b4f6d7b19f3ae`) is
+kept as `backup/iommu-vsi-probe-fixes-20260802`:
 
 ```bash
 git remote add iommu git://git.kernel.org/pub/scm/linux/kernel/git/iommu/linux.git
 git fetch iommu next
-git worktree add ../linux-iommu-vsi-fixes b4f6d7b19f3ae
+git worktree add ../linux-iommu-vsi-fixes 3fa8ec2639bf2
 git -C ../linux-iommu-vsi-fixes am \
-  /path/to/rock-5b-ysp/kernel-drivers/patches/iommu-vsi-probe-fixes/000[123]-*.patch
+  /path/to/rock-5b-ysp/kernel-drivers/patches/iommu-vsi-probe-fixes/0001-*.patch
 ```
 
-`drivers/iommu/vsi-iommu.c` was byte-identical between
-`3708dd9488440` and `b4f6d7b19f3ae` when prepared. Recheck before rebasing.
+`drivers/iommu/vsi-iommu.c` is byte-identical in that base, in `v7.4` and in
+mainline on 2026-12-30. Recheck before rebasing.
 The driver-quality document owns findings and line-level interpretation.
 
 ## 14. Maxline refresh trees
