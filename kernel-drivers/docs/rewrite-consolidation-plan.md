@@ -1,16 +1,13 @@
 # Rewrite-driver consolidation plan (measure, bound, subtract)
 
-> **Status:** Proposed 2026-12-20. On 2026-12-23 the owner asked for the
-> reductions that a virtual machine can check, ahead of the order below: most of
-> Phase 3 and the test moves of Phase 5 are done, and MPP lost what needs no
-> board result
-> ([finding](../../findings/2026-12-23-rewrite-drivers-reduced-vm-checked.md)).
-> Phases 0–2 have not started. The register rows that
-> needed neither a board result nor an owner decision were fixed on 2026-12-22
-> ([finding](../../findings/2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md))
-> and 2026-12-23
-> ([finding](../../findings/2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md)). Decisions D1–D5 below
-> are the owner's and gate Phases 2–5.
+> **Status (2026-12-29):** The parts that need no board are done **in the code**: Phase 3,
+> Phase 4 except for hard CCU, which stays for now by
+> [decision D1](#decisions-for-the-owner), and Phase 5 except for the IOMMU surface. They were
+> checked on simulated hardware and with KUnit in a KVM guest
+> ([2026-12-23](../../findings/2026-12-23-rewrite-drivers-reduced-vm-checked.md),
+> [2026-12-29](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md)).
+> **Nothing of the refactor has run on the board.** Phases 0 to 2, which need the board, have
+> not started. Decisions D2 to D5 are still open.
 >
 > **Canonical gap:** the
 > [2026-12-20 driver critique](../../findings/2026-12-20-rewrite-driver-critique-recovery-ownership-rule-duplication.md),
@@ -18,7 +15,7 @@
 > R1–R15) is the work list; this page owns the order and the exit evidence.
 > Current qualification state stays with [status track 4](../../status.md).
 >
-> **Trust:** DESIGN. What has been implemented has run only in a KVM guest.
+> **Trust:** DESIGN. What has been implemented in Phases 3 to 5 has run only in a KVM guest.
 
 ## Objective
 
@@ -62,9 +59,11 @@ flowchart LR
 ```
 
 1. **Run before refactoring.** The recovery code has never executed on
-   hardware. Rewriting it first would be rewriting blind, and two policy
-   questions (D2, and what AV1 needs after an error) can only be answered by
-   watching the hardware.
+   hardware, and two policy questions (D2, and what AV1 needs after an error)
+   can only be answered by watching it. The owner later chose to refactor
+   first. So the old drivers were made the reference in simulation instead:
+   every step had to behave like them there. What simulation cannot see is
+   still unknown, and Phase 1 now runs on the new code only.
 2. **Bound before subtracting.** Bounding failures is a small change with a
    user-visible effect, and it makes the injection matrix safe to loop without
    a reboot after each quarantine.
@@ -73,46 +72,44 @@ flowchart LR
 4. **File motion last.** There is no value in moving code that Phases 3 and 4
    delete.
 
-Phases 3 and 4 are independent of each other and may run in either order.
-
 ## Decisions for the owner
 
 | ID | Question | Recommendation | Why | If decided the other way |
 |---|---|---|---|---|
-| D1 | Keep hard CCU in the rewrite? | Remove it. | The device tree selects soft CCU, the vendor defaults to soft, and [hard CCU has no hardware result](../iommu/docs/rewrite-hard-ccu-finding.md). Retry successors, retry tokens and group closure records exist for it, and register rows M6, M10 and M14 are hard-CCU only. The cluster power lease stays: soft CCU also needs every sibling core powered. | Hard CCU needs its own board qualification before Phase 4, and M6 is fixed in Phase 2. |
-| D2 | What happens when DMA stop cannot be proved? | Retain what the engine may still touch, return an error, never block the caller, never widen beyond the device. | The current retry-forever loops turn an unproved stop into a hung unbind, a hung reboot or an unkillable process. Retaining memory is the safe part of the policy; waiting is not. | The loops stay, and Phase 2 only scopes quarantine to the device and makes waits killable. |
+| D1 | Keep hard CCU in the rewrite? | **Decided by the owner on 2026-12-28:** "Keep it, isolate it, and come up with a plan for us to test hard CCU so that we can make a decision as to whether to keep it (and maybe even turn it on by default) or remove it." | The recommendation had been to remove it: the device tree selects soft CCU, the vendor defaults to soft, and [hard CCU has no hardware result](../iommu/docs/rewrite-hard-ccu-finding.md). | It is isolated now: all of it is in `mpp_rkvdec2_hard_ccu.c`, and one line in `rk_mpp_rkvdec2_init()` chooses it. Removing it was tried and takes about 1,700 lines and a dozen small edits. The [test plan](../mpp/docs/hard-ccu-test-plan.md) leads to the second decision. |
+| D2 | What happens when DMA stop cannot be proved? | Retain what the engine may still touch, return an error, never block the caller, never widen beyond the device. | The loops that retry for ever turn an unproved stop into a hung unbind, a hung reboot or a process that cannot be killed. Retaining memory is the safe part of the policy; waiting is not. Three such loops are left. | The loops stay, and Phase 2 only makes waits killable. |
 | D3 | How are per-opener limits sized? | Fixed per-session caps, set from measured high-water marks with margin, and a per-opener pin budget. | No limit exists today. `RLIMIT_MEMLOCK` is the conventional charge for long-term pins, but its usual default is probably smaller than one 4K frame; measure before choosing it. | Charge `RLIMIT_MEMLOCK` and document the limit userspace must raise. |
-| D4 | Who owns the RGA3 IOVA space? | Decide after the Phase 5 experiment. Prefer the DMA API alone. | The hand-rolled IOVA path needs an export from `dma-iommu.c` that hands out the DMA layer's private allocator. | Own a paging domain outright and map every buffer through it. |
+| D4 | Who owns the RGA3 IOVA space? | Decide after the Phase 5 experiment. Prefer the DMA API alone. | The hand-rolled IOVA path needs an export from `dma-iommu.c` that hands out the DMA layer's private allocator. It is alone in `rga_userptr_iommu.c` now, so removing it is a small change. | Own a paging domain outright and map every buffer through it. |
 | D5 | Which rotate encodings are accepted where RGA2 and RGA3 decode them differently? | Accept the encodings the recorded librga, GStreamer and FFmpeg traffic contains; refuse the rest. | Today one encoding gives a mirror on one core and identity on the other, and the scheduler picks the core. | Keep per-core vendor semantics and refuse such requests unless the caller forces a core. |
 
 ## Phases
 
 | Phase | Exit evidence | Dependencies | State |
 |---|---|---|---|
-| 0. Baseline | A line-coverage map of both driver files per conformance and fuzz stage; one release-configuration boot with conformance and a paired performance figure against the forward port; D1–D5 recorded. | A booted `rewrite-debug` build of the current tip. | Planned. |
-| 1. Run recovery as built | A board result for every row of the [recovery matrix](rewrite-validation-plan.md#4-fault-injection-recovery-matrix-net-new-highest-value); each of M1, M2, M7 and R8 marked reproduced, not reproduced or unreachable. | Phase 0. | Planned. |
+| 0. Baseline | A line-coverage map of both drivers per conformance and fuzz stage; one release-configuration boot with conformance and a paired performance figure against the forward port; D2–D5 recorded. | A booted `rewrite-debug` build of the current tip. | Planned. |
+| 1. Run recovery | A board result for every row of the [recovery matrix](rewrite-validation-plan.md#4-fault-injection-recovery-matrix-net-new-highest-value); each of M1, M7 and R8 marked reproduced, not reproduced or unreachable. | Phase 0. | Planned. |
 | 2. Bound every failure | The Phase 1 matrix rerun in a loop with the hung-task detector armed: every row ends in an error code, no wait is unbounded, and unbind then rebind returns after an injected quarantine. | Phase 1, D2, D3. | Planned. |
-| 3. RGA decodes once | Corpus replay equal before and after, except a listed set of intended verdict changes; no policy refusal remains in an emitter; conformance and both fuzz cores green on the board. | Phase 2. | Code done 2026-12-23, checked in a KVM guest with random requests in place of the corpus; the board runs are open. |
-| 4. MPP subtracts | The Phase 2 loop and bit-exact decode green on the board; the metrics below at their targets. | Phase 2, D1. | Planned. |
-| 5. Tests, files, IOMMU surface | A release build with no test-only branch in production code (done 2026-12-23); the public-interface statement in [`rewrite-drivers.md`](rewrite-drivers.md) names the exact provider surface. | Phases 3 and 4, D4. | Planned. |
+| 3. RGA decodes once | Corpus replay equal before and after, except a listed set of intended verdict changes; no policy refusal remains in an emitter; conformance and both fuzz cores green on the board. | Phase 2. | Code done on 2026-12-23 and 2026-12-29, compared with the old code on random requests in place of the corpus; the board runs are open. |
+| 4. MPP subtracts | The Phase 2 loop and bit-exact decode green on the board; the metrics below at their targets. | Phase 2. | Code done on 2026-12-29, except that hard CCU stays (D1) and "one power count" was not tried; the board runs are open. |
+| 5. Tests, files, IOMMU surface | A release build with no test-only branch in production code; the public-interface statement in [`rewrite-drivers.md`](rewrite-drivers.md) names the exact provider surface. | Phases 3 and 4, D4. | Files and tests done on 2026-12-29; the IOMMU surface is open. |
 
 ### Phase 0 — baseline (no driver change)
 
 - Boot the current tip's `rewrite-debug` build and rerun the default
-  conformance set. This is already the [track 4](../../status.md) next gate.
-- Build with a gcov profile of the two driver objects and record which
+  conformance set.
+- Build with a gcov profile of the two driver directories and record which
   production lines conformance, `ioctl-fuzz-kasan` and `iommu-stress` reach.
   The unreached lines are the denominator for everything after: recovery, hard
   CCU, and the RGA features no consumer issues.
 - Boot a release-configuration build (no KUnit, no KASAN) of the same tip. Run
   conformance and the paired comparators with `PERF_MAX_RATIO`. No such boot
   exists: the PPA alpha that passed conformance on 2026-12-28 has KUnit built in
-  ([finding](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)), and the KUnit-enabled build runs different RGA control flow (R12).
+  ([finding](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)), and a kernel for production will not.
 - Add high-water gauges for retained MPP jobs per session and RGA requests,
   imports and pinned pages per opener, so D3 is sized from data. This is the
   only driver change in the phase.
 
-### Phase 1 — run recovery as built
+### Phase 1 — run recovery
 
 The only source additions are injection knobs, using the kernel
 fault-injection framework behind `CONFIG_FAULT_INJECTION`, exposed under each
@@ -121,12 +118,14 @@ driver's debugfs directory:
 | Knob | Path it forces |
 |---|---|
 | Swallow one completion interrupt | Watchdog timeout and reset |
-| Fail the reset pulse | Quarantine |
-| Fail the IOMMU restore after reset | Quarantine through the restore branch |
-| Fail the RGA soft-reset poll | RGA tombstone and retained power (R8) |
+| Fail the reset pulse | Dead core, isolation of its IOMMU group |
+| Fail the IOMMU restore after reset | Dead core whose job may end |
+| Fail the RGA soft-reset poll | A dead RGA core whose job keeps buffers and power (R8) |
 
-The same hook replaces the KUnit-only `kunit_recovery_reset_result` field, so
-the guest and the board use one mechanism.
+In MPP all reset lines are in `mpp_reset.c`, and in RGA all resets go through
+`rk_rga_hw_reset_for_recovery()`, so each knob has one place. The
+[hard-CCU test plan](../mpp/docs/hard-ccu-test-plan.md) needs the same knobs for its
+last stages.
 
 Then run, on the debug kernel:
 
@@ -146,19 +145,19 @@ The translation-extent experiment for M7 runs from the private
 `rock-5b-security` harness. Record only whether the IOMMU contained it.
 
 Predictions from the source, to confirm or falsify: an AV1 error interrupt
-removes AV1 until reboot (M1); one quarantine blocks every later MPP unbind
-(M2); a failed RGA soft reset leaves an unkillable synchronous caller (R8).
+removes AV1 until reboot (M1); a failed RGA soft reset leaves a synchronous
+caller that cannot be killed (R8).
 
 ### Phase 2 — bound every failure
 
-- **Scope quarantine to the device.** `rk_mpp_hw_remove()` waits only on its
-  own device's quarantined activations.
-- **Replace the eleven retry-forever loops** (D2). The proof ladder already
-  exists: reset succeeded, then IOMMU isolation, then power domain reported
-  off. The change is what happens when every rung fails: log once, count it,
-  keep the pins, mappings and command storage, and return. That requires the
-  hardware object to stop being devres memory, so a retained reference cannot
-  dangle; allocate it normally and free it from its reference-count release.
+- **Replace the loops that retry for ever** (D2). Three are left, each trying
+  once a second: two in `mpp_hw.c`, for DMA that may still be running and for an
+  IOMMU callback that could not be removed, and one in `rga_sched.c` for close,
+  unbind and shutdown. The proof ladder already exists: reset succeeded, then
+  IOMMU isolation, then power domain reported off. The change is what happens
+  when every rung fails: log once, count it, keep the pins, mappings and command
+  storage, and return. That requires the hardware object to stop being devres
+  memory, so a retained reference cannot dangle.
 - **Shutdown is bounded.** A reboot proceeds regardless.
 - **Synchronous waits are killable** (R8). A killed waiter hands its job to
   the session, which already owns asynchronous jobs until close.
@@ -169,77 +168,59 @@ removes AV1 until reboot (M1); one quarantine blocks every later MPP unbind
 - **Silent leaks get a counter.** Each `WARN_ON_ONCE` whose failure branch
   leaks a job increments a debugfs counter. The AV1 header-model `WARN_ONCE`
   (M5) becomes a rate-limited debug event, since an ioctl can reach it.
-- **The `state` file must work when the driver is stuck.** It currently
-  returns `-EBUSY` when its trylock fails.
+- **The `state` file must work when the driver is stuck.** It returns `-EBUSY`
+  while a job starts or ends on a core, and so also when one hangs there.
 - **Per-opener limits** (M4, R7, D3) and `GFP_KERNEL_ACCOUNT` for per-session
   allocations.
-- **Small confirmed fixes**: read-only pins for read-only sources (R6); a
-  hardware reference held across dispatch (R9); sink guards for contiguous
-  buffers by always enabling the RGA2 MMU (R11); the DONE event's core (M9);
-  the encoder thread's status drain after power-down (M11); syscall restart
-  (M12, R10); `rk_mpp_trans_fd_to_iova()` rollback (M13); suspend that waits
-  out the in-flight job (R13). M6 belongs here only if D1 keeps hard CCU.
+- **Small confirmed fixes that are left**: read-only pins for read-only sources
+  (R6); sink guards for contiguous buffers by always enabling the RGA2 MMU
+  (R11); suspend that waits out the job that is running (R13).
 
 ### Phase 3 — RGA decodes once
 
-Build the oracle first:
+Done in the code. A request goes through one line of steps: validate, plan, emit. Each
+engine has one validator; it decides everything, and what it found out is handed on, so the
+code that writes command words cannot refuse. Fields that both engines read alike, such as
+rotation and strides, are decoded once in `rga_task.c`. The
+[guide](rewrite-driver-architecture/03-rga-driver.md#46-from-a-request-to-command-words)
+describes it.
 
-1. A debug-only capture records, per task, the raw `rga_req` bytes and a
-   descriptor of each import (type, size, alignment class). Capture the
-   conformance suites, the librga samples and the fuzz seeds on the current
-   tip.
-2. A generated table replays that corpus through validate, plan and emit in
-   the KVM KUnit guest, with fixture imports built from the descriptors. The
-   recorded output is the verdict, the eligible-core mask and the emitted
-   command words.
-3. Replay on the commit before and the commit after each refactor step, and
-   diff.
+Old and new code gave the same verdicts and command words for random requests. What is still
+missing is the **corpus**: a recording of the requests that conformance runs, librga's samples
+and the fuzzers really send, replayed in the KVM guest before and after a change. It would have
+caught the December defects with clip windows and rotation, because its input is what librga
+sends, not what the author expects it to send.
 
-This replay would have caught the December clip and preflight defects, because
-its inputs are what librga sends, not what the author expected it to send.
-
-Then refactor:
-
-- Decode each task once into one normalised operation: one rotate decode,
-  rectangles in canvas orientation, one layout per plane, one feature enum,
-  scale factors computed and stored.
-- Validators consume the operation and apply a per-operation allow-list.
-  Emitters consume the operation and the chosen profile only. After plan
-  build, an emitter has no policy refusal left.
-- Validate each task once at submit and keep the per-backend verdict, instead
-  of revalidating every task on every core selection.
-- Fix R1–R5 and R15 as listed, intended verdict changes in the replay diff.
+**D5 is open**: some rotate values mean a mirror on one engine and nothing on the other.
 
 ### Phase 4 — MPP subtracts
 
-- **Remove hard CCU** (D1): retry successors, retry tokens, group closure
-  records and the coordinator descriptor chain. With
-  one attempt per job, the activation's separate reference count goes too,
-  along with M14. Early reclaim (M6) is already deleted and M10 is fixed.
-- **Delete write-only fields and unobservable states** (M8). Done on 2026-12-22
-  for the fields; `RESOURCES_QUARANTINED` and `CLOSURE_QUARANTINED` remain.
-- **One terminal function.** Error interrupt, timeout, IOMMU fault, abort,
-  remove and shutdown call it; the hand-written unlock ladders go.
-- **One power count** (optional, last). Move clock enable and reset deassert
-  into the runtime-PM callbacks and flip the hard-IRQ `regs_live` flag there.
-  That removes `power_count`, the unconditional deassert on every power-on,
-  and the lock and counters that guard it. This area produced the
-  gated-register wedges, so it runs only with the Phase 2 loop green.
-- Then apply the [minimal hard-IRQ plan](rewrite-minimal-hard-irq-plan.md):
-  with one terminal function the hard handler can be reduced to acknowledge
-  and stage, and `PROVE_RAW_LOCK_NESTING` re-enabled.
+Done in the code:
+
+- **One function ends a job.** Interrupt, timeout, IOMMU fault, abort, unbind and shutdown all
+  come to `rk_mpp_hw_retire()`. If the DMA may still run, it leaves the job in the slot of the
+  core. This also took M2 away: a core that will not stop holds up its own unbind only.
+- **One attempt per job, and no object for it.** Tokens, proof records, retry successors,
+  closure records and cluster objects are gone. A generation number tells an old event from a
+  new one.
+- **Hard CCU is alone in one file** (D1), chosen by one line.
+
+Not done:
+
+- **One power count** (optional). Move clock enable and reset deassert into the runtime-PM
+  callbacks. That removes a counter and the lock that guards it. This area once made the board
+  hang on registers without a clock, so it runs only with the Phase 2 loop green.
+- The rest of the [minimal hard-IRQ plan](rewrite-minimal-hard-irq-plan.md).
 
 ### Phase 5 — tests, files, IOMMU surface
 
-- Move each KUnit region out of the middle of its translation unit into a
-  test file included at the end under the Kconfig symbol.
-- Remove the KUnit hooks from production control flow (R12) by having
-  fixtures build executions and plans the way production does.
-- Retire KUnit cases whose only assertions are on fields Phases 3 and 4
-  deleted. Keep the parser, span, emit-golden and public-entry lifecycle
-  cases, and add ioctl-level MPP cases, of which there are none.
-- Freeze the regular-expression ownership auditor's rule set. As a construct
-  becomes singular, delete the rules that guarded its duplicates.
+Done in the code: both drivers are split into files with one responsibility each, every file
+has its tests beside it, and there is no test hook in the control flow. The regular-expression
+auditors are replaced by a [small table of rules](../tests/rewrite-layering-check.py) about who
+may touch what. MPP has cases that go through its ioctl.
+
+Open:
+
 - **IOMMU surface** (R14, D4). Test whether giving shadowed boundary pages
   whole-page scatterlist entries keeps `dma_map_sgtable()` contiguous. If it
   does, delete the hand-rolled IOVA path and the `dma-iommu.c` export. This is
@@ -249,28 +230,29 @@ Then refactor:
 
 ## Metrics
 
-| Measure | 2026-12-20 | 2026-12-23 | Target |
-|---|---|---|---|
-| Recovery-matrix rows with a board result | 0 of 8 | 0 of 8 | 8 of 8 after Phase 1 (7 if D1 removes hard CCU) |
-| Retry-forever loops (reported count) | 11 | not recounted | 0 after Phase 2 |
-| Per-opener limits | none | none | jobs, requests, imports, pins after Phase 2 |
-| Rotate-field decoders in RGA | 4 | 1 | 1 after Phase 3 |
-| Policy refusals in RGA emitters | present (49 error returns reported) | 0 | 0 after Phase 3 |
-| `rk_mpp_hw_restore_or_quarantine()` call sites | 21 | 21 | inside one terminal function after Phase 4 |
-| Write-only fields in register row M8 | 9 | 0 | 0 after Phase 4 |
-| KUnit hooks in RGA production control flow | 6 sites | 0 | 0 after Phase 5 |
-| Non-public IOMMU entry points the rewrite calls | 11 | 11 | named in the doc; one fewer if the Phase 5 experiment works |
-| Production lines, MPP + RGA | 33,867 | 29,312 | lower after each of Phases 3, 4 and 5 |
+| Measure | 2026-12-20 | 2026-12-23 | 2026-12-29 | Target |
+|---|---|---|---|---|
+| Recovery-matrix rows with a board result | none | none | none | all after Phase 1 |
+| Loops that retry for ever | 11 (reported) | not recounted | 3 | 0 after Phase 2 |
+| Per-opener limits | none | none | none | jobs, requests, imports, pins after Phase 2 |
+| Rotate-field decoders in RGA | 4 | 1 | 1 | 1 |
+| Policy refusals in RGA emitters | present | 0 | 0 | 0 |
+| Places that decide what happens to a job after a failed reset (MPP) | 21 | 21 | 1 | 1 |
+| Write-only fields in register row M8 | 9 | 0 | 0 | 0 |
+| KUnit hooks in RGA production control flow | 6 sites | 0 | 0 | 0 |
+| Functions longer than 80 lines, MPP + RGA | – | 45 | 0 | 0 |
+| Production lines, MPP + RGA | 33,867 | 29,312 | 24,297 | lower still if D1 or D4 removes something |
 
 ## Relationship to the existing plans
 
 | Plan | Effect |
 |---|---|
 | [Validation plan](rewrite-validation-plan.md) | Unchanged and still owns the production-readiness gate. Phase 1 here is its fault-injection phase pulled forward; Phase 0 supplies its coverage map. |
-| [Ownership refactor plan](rewrite-ownership-refactor-plan.md) | Its Phase 6 file split becomes Phase 5 here. "Complete MPP cluster authority" is moot if D1 removes hard CCU. "Uniform independently allocated attempts" is replaced by Phase 4. Its invariant that unproved DMA stop retains resources is kept; D2 changes only the waiting. |
-| [Bug-resistance plan](rewrite-bug-resistance-plan.md) | W1 (type-carried invariants) and W2 (guard upgrade) pause until Phase 4, since they would decorate state that Phase 4 deletes. W3 (simulated hardware edge) is needed only for paths the board cannot be made to take. W5 and W6 are unchanged. |
-| [Minimal hard-IRQ plan](rewrite-minimal-hard-irq-plan.md) | Sequenced after the single terminal function in Phase 4. |
-| [KUnit rationalization plan](rewrite-kunit-rationalization-plan.md) | Historical; Phase 5 continues its direction. |
+| [Ownership refactor plan](rewrite-ownership-refactor-plan.md) | Closed. Its rule that a job keeps its buffers until the DMA is known to have stopped is kept; D2 changes only the waiting. |
+| [Bug-resistance plan](rewrite-bug-resistance-plan.md) | Reduced to what is still open: invariant checks on the board, options of the long run, sequence fuzzing. |
+| [Minimal hard-IRQ plan](rewrite-minimal-hard-irq-plan.md) | Small now: two locks to change, then turn the checker on. |
+| [KUnit rationalization plan](rewrite-kunit-rationalization-plan.md) | Closed. |
+| [Hard-CCU test plan](../mpp/docs/hard-ccu-test-plan.md) | Leads to the second half of D1. It needs the fault-injection knobs of Phase 1 for its last stages. |
 
 ## Dependencies and risks
 
@@ -279,14 +261,14 @@ Then refactor:
   both kernel lines take each change with byte-identical driver files.
 - **Injection can wedge the board.** See the Phase 1 precaution. One board
   means these runs are serial.
-- **Subtraction can remove something the hardware needs.** That is why Phase 1
-  comes first and why the coverage map, not reading, decides what is dead.
-- **Hard CCU may turn out to matter for throughput.** D1 is reversible from
-  history, but only if a measurement asks for it; the Phase 0 performance
-  figure is the first data point.
+- **Subtraction can remove something the hardware needs.** The refactor was
+  checked against the old code, not against hardware. The first board run of the
+  new drivers is therefore the most important open test.
+- **Hard CCU may turn out to matter for throughput.** The
+  [test plan](../mpp/docs/hard-ccu-test-plan.md) measures it.
 - **The corpus is only as wide as the consumers run.** Requests no recorded
   consumer issues stay covered by the hand-written emit goldens.
-- **This is a sixth plan.** When Phase 5 closes, fold what remains into the
+- **When Phase 2 and the IOMMU surface close,** fold what remains into the
   validation plan and remove this page.
 
 ## Public/private boundary
@@ -304,6 +286,7 @@ defects exist and record outcomes only.
 - Conformance, both fuzz cores and bit-exact decode pass on a debug build and
   on a release-configuration build of the final tips, with a paired
   performance figure against the forward port.
+- D1 to D5 are decided and carried out.
 - Every row of the critique's defect register is fixed, withdrawn, or carried
   into the validation plan with a reason.
 - `rewrite-drivers.md`, the architecture guide and status track 4 describe the
