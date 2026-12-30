@@ -9,6 +9,13 @@
 > SOURCE-VERIFIED (KUNIT_CASE arrays at the booted pin) + FIXED
 > (selftests green; on-board rerun of the gate step still pending)
 
+> **Update 2026-12-30:** the corrected gate passed on the board on
+> [2026-08-05](2026-08-05-rewrite-rga-librga-swiotlb-fence-status.md). One more
+> false alarm of the same kind (the kernel's own release string matched `KASAN`)
+> was fixed on [2026-12-14](2026-12-14-rewrite-6-18-kasan-first-conformance-run.md).
+> The `mpi_dec_h265` hang named in the Boundary is closed as well
+> ([finding](2026-08-01-rewrite-soft-ccu-cross-core-reset-wedge.md)).
+
 ## Result
 
 The 07:01 conformance run on the soft-CCU-fixed kernel produced the first

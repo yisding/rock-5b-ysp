@@ -554,9 +554,9 @@ A DMA-BUF shared by VPU, RGA, and CPU needs explicit ownership transitions.
 `DMA_BUF_IOCTL_SYNC`. Missing the read transition produced intermittent stale
 VP9 frames even when buffer indices and route tokens were correct.
 
-This creates a kernel configuration precondition. The upstream
-`CONFIG_DMABUF_DEBUG` implementation mangles scatterlists while mapped and is
-incompatible with the system heap's CPU-sync path on this stack. The
+This creates a kernel configuration precondition. Before Linux 7.0,
+`CONFIG_DMABUF_DEBUG` mangles scatterlists while mapped and is incompatible with
+the system heap's CPU-sync path on this stack; 6.18 still does this. The
 production-shaped kernel used for the current gates disables that option; the
 [root-cause finding](../../../findings/2026-07-28-dmabuf-debug-mangle-sg-table-is-the-sg-writer.md)
 owns the exact boundary.

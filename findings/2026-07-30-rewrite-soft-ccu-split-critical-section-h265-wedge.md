@@ -12,6 +12,15 @@
 > FALSIFIED-AS-SOLE-CAUSE** — the whole-sequence lock did not cure the
 > `mpi_dec_h265` wedge (see Boot result below)
 
+> **Update 2026-12-30:** the second fix below, sibling core power held for the
+> job's lifetime (`600d6e2fb6a49`), booted. A kernel with it still hung on
+> 2026-08-01, in the error-reset path, and the reset-domain lock ended that
+> ([finding](2026-08-01-rewrite-soft-ccu-cross-core-reset-wedge.md)).
+> The MPP suite, which runs both `mpi_dec_mt_h264` and `mpi_dec_h265`, passed all
+> 12 cases on [2026-08-05](2026-08-05-rewrite-rga-librga-swiotlb-fence-status.md)
+> and again in the
+> [December runs](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md).
+
 ## Result
 
 The [2026-07-29 arm/start fix](2026-07-29-rewrite-soft-ccu-dual-core-wedge.md)
@@ -123,7 +132,7 @@ hypothesis moves to the power/registration lifecycle:
   just-gated sibling stalls the bus; the solo run has no such stale
   registration and survives.
 
-Confirming prediction — **held** (10:56 run `20260730-095634`,
+Confirming prediction — **held** (09:56 run `20260730-095634`,
 `RUN_KUNIT_CHECK=0`): the two-case pair `mpi_dec_mt_h264 mpi_dec_h265`
 wedged at h265's first submit with mt passing 0.327 s earlier, on the
 same boot image whose solo h265 runs pass. The minimal reproducer is

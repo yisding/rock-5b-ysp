@@ -180,8 +180,8 @@ The config needs four visible layers:
 
 Keep MPP and RGA built in for the first comparison build because that matches
 the strongest existing evidence. `CONFIG_DMABUF_DEBUG` must remain disabled in
-production unless the upstream scatterlist-mangling interaction recorded by
-status track 1 is resolved and requalified. The general rule is stronger: diff
+production on kernels before 7.0, whose version of it scrambles scatterlists that
+the system heap still uses ([finding](../findings/2026-07-28-dmabuf-debug-mangle-sg-table-is-the-sg-writer.md)). The general rule is stronger: diff
 the final `.config` against both the proven YSP production config and Ubuntu's
 arm64 expectations; neither one alone is a sufficient product config.
 

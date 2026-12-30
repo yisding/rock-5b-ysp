@@ -85,9 +85,9 @@ Editing that existing node is enough.
 
 ## Boundary
 
-**None of this has been run.** The tag is DESIGN: the mechanisms are read out of
-the source, the expected observables follow from it, and no QEMU boot, no board
-boot, and no `clk_summary` capture exists. Treat the errno values and the
+**Only the `reg` case has been run (note above).** For the rest the tag is DESIGN:
+the mechanisms are read out of the source, the expected observables follow from
+it, and no board boot and no `clk_summary` capture exists. Treat the errno values and the
 prepare-count behaviour as predictions until something records them.
 
 Specifically untested: whether a `fixed-clock` under QEMU produces a
@@ -110,5 +110,6 @@ touches, not just this one. It belongs in the trap index for that reason.
 The specific half sets the honest ceiling on what the KRW-4 series can claim.
 Two of three fixes are testable cheaply and without hardware; the third is not
 testable at all. That is worth knowing before promising a maintainer any runtime
-evidence, and it is why the series' cover letter states compile-only testing
-rather than implying more.
+evidence. (On 2026-12-30 the series became
+[one patch](../kernel-drivers/patches/iommu-vsi-probe-fixes/README.md), for the
+`reg` case; the DMA-mask patch had fixed nothing.)

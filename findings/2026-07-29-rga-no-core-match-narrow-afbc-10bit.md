@@ -147,6 +147,11 @@ remain source-tree evidence until their final package is installed.
 
 ## Remaining follow-up
 
+*Updated 2026-12-30:* items 2 and 3 were declined on 2026-08-04. `rockchip-vaapi`
+does not support visible 10-bit widths below 68, by decision
+([record](../video-libraries/vaapi/docs/narrow-10bit-closure-plan.md)). Item 1 has
+its own [plan](../vendor-libraries/rga/docs/imcheck-per-core-implementation.md).
+
 1. **Harden librga separately.** `imcheck()` currently merges the capabilities
    of all installed cores, so it cannot express “AFBC requires RGA3, whose
    minimum is 68.” A correct librga rejection requires per-core,
@@ -157,6 +162,6 @@ remain source-tree evidence until their final package is installed.
    rectangles at ≥68, and preserve the 64-pixel visible crop. Unverified that
    MPP exposes the necessary AFBC geometry control.
 3. **Fall back to linear NV15 and repack on the CPU.** AFBC is mandatory for
-   10-bit only because VDPU383's *linear* NV15 stride is frequently not
+   10-bit only because VDPU381's *linear* NV15 stride is frequently not
    RGA-representable; at 64 wide it may be. Linear NV15 is CPU-unpackable,
    unlike AFBC. Unverified.

@@ -216,6 +216,11 @@ Still open:
   reused import without a sync, and the rewrite runs used the same cached
   heaps and userspace. Something in that path keeps frames coherent, or those
   runs did not reuse buffers the same way. Not investigated.
+  *Answered 2026-12-22:* the rewrite had the same defect. Its later runs had
+  single bad frames, down to 27.73 dB, and it was fixed in `415d4bdfeb8e`
+  ([second review](2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md)).
+  On the [2026-12-28 kernel](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md#encoder-quality-no-longer-dips)
+  no frame dips.
 - **Where the bug originated.** On the vendor BSP kernel MPP would get an
   uncached heap and need no flush; that kernel has not been measured.
 - **The fix.** The narrowest one is in FFmpeg: sync around every CPU upload
@@ -295,13 +300,18 @@ encode-options cases at 47.0 and 46.7 dB; see the
 
 Still open after this:
 
-- The installed system FFmpeg is still the unfixed `c9428bedaa` package until
-  the `52244650d8` upload builds, Publishes and is installed.
-- The rewrite's ~47 dB and the BSP-origin question above are unchanged.
+- The BSP-origin question above is unchanged.
+- *Closed by 2026-12-30:* the fixed FFmpeg `52244650d8` is installed, and the
+  rewrite turned out to have the same defect; see the note above.
 - Artifacts: `../rock-5b/build/rkvenc-encode-loop/20261128-ffmpeg-*` (local,
   disposable).
 
 ## Verification gate
+
+*Obsolete since 2026-11-30:* the cause is known and `0108` fixes it. The same loop
+passes on 6.18.65 (above) and
+[6.18.68](2026-12-16-forward-port-6-18-68-production-conformance-run.md). The plan
+below is the one from 2026-08-16.
 
 Run the same twelve-iteration fixed-QP loop on a second forward-port kernel and
 compare the spread. Two boots answer different questions, and the *forward* one
@@ -327,9 +337,9 @@ real defect, and lowering `FFMPEG_PSNR_THRESHOLD` would only hide it.
 
 ## Why it matters
 
-Hardware encode is silently lossy on the forward-port target under ordinary
-settings, with no kernel diagnostic of any kind. Anything that encodes on this
-kernel — the desktop-app HW video work, transcode pipelines, screen capture —
+Before `0108`, hardware encode was silently lossy on the forward-port target under
+ordinary settings, with no kernel diagnostic of any kind. Anything that encodes on
+such a kernel — the desktop-app HW video work, transcode pipelines, screen capture —
 is exposed, and because flat content encodes perfectly, the failure will not
 show up in a smoke test or a static screenshot. It only appears on moving,
 detailed content, which is exactly the workload that matters.

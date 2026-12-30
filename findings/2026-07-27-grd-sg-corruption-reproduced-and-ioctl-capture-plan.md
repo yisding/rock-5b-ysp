@@ -25,6 +25,11 @@
 > timing-perturbation caveat below), and ran on CPU 3, dropping CPU 7 from the
 > invariant list. Determinism is now 3/3.
 
+> **Resolved 2026-07-28 by**
+> [the root cause](2026-07-28-dmabuf-debug-mangle-sg-table-is-the-sg-writer.md):
+> the writer is `mangle_sg_table()` under `CONFIG_DMABUF_DEBUG`. The KASAN kernels
+> had that option off, so "KASAN masking" below is wrong, and no capture is needed.
+
 ## Result
 
 ### It reproduces deterministically

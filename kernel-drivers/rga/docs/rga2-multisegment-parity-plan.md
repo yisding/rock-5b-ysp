@@ -93,8 +93,9 @@ remain eligible for another core when the request did not force RGA2.
 - Do not promise support for exporter-specific staging, moving attachments, or
   sub-page discontinuities that the public DMA-BUF mapping does not make safe
   to reinterpret.
-- Do not fold the still-unlocalized CMA `EINVAL` into this patch set unless a
-  new trace proves that it shares the RGA2 mapping path.
+- Do not fold the CMA `EINVAL` into this patch set. It was a
+  [plane-handle check](librga-smoke-cma-regression-plan.md) that refused the
+  request before any mapping, and it is fixed.
 - Do not broaden the rewrite's mixed DMA-BUF/USERPTR alias policy as part of
   this work.
 

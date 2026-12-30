@@ -117,8 +117,12 @@ samples differed in.
    `rk_mpp_hw_power_off()` after every job, so the power cycle restores it for
    free. Pipelined jobs holding the power reference across a self-reset are the
    case that would not be covered, and that case has not been constructed.
+   *Correction from the
+   [round-3 review](2026-08-01-rewrite-driver-review-round-3.md):* that case is
+   the default with two streams. Every job then holds a power reference on every
+   core of the group, so no core powers off between jobs.
 
-   **Update 2026-11-22:** the unbooted rewrite tips now follow every
+   **Update 2026-11-22:** the rewrite tips (on the board since 2026-12-14) now follow every
    *driver-issued* reset with a full MMU restore
    (`rockchip_iommu_restore()`), replacing a refresh that, where it ran at
    all, was only a TLB zap. That closes the driver-reset half of this gap in
@@ -132,8 +136,8 @@ samples differed in.
    context: **the BSP also uses `err_mask = 0xf0`** (`mpp_rkvdec2_link.c:82`
    and `:145`), and mainline's VDPU381 register header defines no bus-error bit
    either. So this is a gap shared with both references rather than a rewrite
-   regression, and no run has ever been observed setting it. Recorded because
-   the TRM documents it and nobody handles it, not because it has bitten.
+   regression. It does happen: the first sample above has the bit in 7 of 14
+   interrupts, the second in none. No bad output has been traced to it.
    **Update 2026-11-22:** still open by decision. The review fixes left
    `err_mask` alone, so a bus-error-only status completes with no driver reset
    and no MMU restore; the in-tree `ABI.rst` now says so.
@@ -162,7 +166,7 @@ hardware's own reset in it.
 
 ## Verification steps
 
-Ordered cheapest first; none has been run.
+Ordered cheapest first. Step 1 has been run (see Measured); 2 and 3 have not.
 
 1. **Read it off the existing instrumentation — no kernel change required.**
    `rk_mpp_rkvdec2_thread()` already records every interrupt into the debug
@@ -280,8 +284,8 @@ incidental assertion — a good place to record the reasoning in the commit.
 
 ## Boundary
 
-Nothing here is measured. No failure, corruption, or wedge has been attributed
-to any of the four gaps. Gap 3 is shared with the BSP and mainline. Gap 2 may
+Only the interrupt status bits are measured. No failure, corruption, or wedge has
+been attributed to any of the four gaps. Gap 3 is shared with the BSP and mainline. Gap 2 may
 be fully masked by runtime PM. The finding exists because verifying our
 hardware model against the vendor TRM and the upstream driver turned up
 behaviour we had not accounted for, and that is worth recording before it is

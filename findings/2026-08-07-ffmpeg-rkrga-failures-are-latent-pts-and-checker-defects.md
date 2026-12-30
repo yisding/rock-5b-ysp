@@ -5,6 +5,13 @@
 > Date: 2026-08-07
 > Trust: MEASURED, ROOT-CAUSED, CONFIRMED
 
+> **Update 2026-12-30:** the open items below are answered. The checkers were
+> fixed the same evening (`4c37a64`). The overlay case was wrong, not the filter:
+> it fed NV12 to an input that accepts only RGB
+> ([finding](2026-08-07-rewrite-rga-blend-chain-swiotlb-and-rga3-iommu-fault.md)).
+> The AV1 and AFBC diagnostics pass in the board runs of 2026-12-17 and
+> 2026-12-28.
+
 ## Result
 
 All eight 20260807-204828 ffmpeg-suite failures (five required `*_rkrga`

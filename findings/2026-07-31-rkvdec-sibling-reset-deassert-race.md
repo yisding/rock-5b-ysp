@@ -12,8 +12,8 @@
 > board: `reset_deassert_contended_count` moved by 2 in each of two 60 s runs on
 > the counter kernel (`7e4cbb95f897`, booted as `#26`), against a measured
 > expectation of ~3.0 per run. **The fix (`b37f6e9825b1`) is booted and
-> verified** — 26,438 resets across six post-lock runs against a cumulative
-> expectation of 19.19 produced zero contention, p ≈ 4.6e-9. Both steps of the
+> verified** — 97,681 resets across 20 post-lock runs against a cumulative
+> expectation of 50.97 produced zero contention, p ≈ 7.3e-23. Both steps of the
 > verification gate are closed.
 
 ## Result
@@ -264,7 +264,7 @@ its own:
    claim above is wrong.
 2. **Regression, after the lock** (`b37f6e9825b1`). **Done — 2026-08-01**, on
    `#27 … gb37f6e9825b1`, driven by
-   `kernel-drivers/tests/rewrite-reset-lock-gate.sh`. Six runs of the same
+   `kernel-drivers/tests/rewrite-reset-lock-gate.sh`. Twenty runs of the same
    workload that produced step 1's hits:
 
    | | Runs | Resets | Cumulative λ | Contended |

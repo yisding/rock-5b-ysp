@@ -176,7 +176,8 @@ Retired as working hypotheses (do not repeat):
 ## Verification gate — the kernel A/B (4 reboots, nothing to flash)
 
 `6.18.38-current-rockchip64` (kernel, initrd, DTB with the identical ramoops
-node) is still installed. Using
+node) was still installed when this was written. It is gone now (checked
+2026-12-30), so a 6.18.38 image has to be rebuilt or found first. Using
 [`ramoops-persistence-probe.sh`](../kernel-drivers/scripts/debug-kernel/ramoops-persistence-probe.sh)
 with `initcall_blacklist=ramoops_init` per its runbook:
 

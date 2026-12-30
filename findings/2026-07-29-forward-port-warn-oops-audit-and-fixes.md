@@ -10,6 +10,16 @@
 > Trust: **SOURCE-INSPECTED** / **COMPILE-VERIFIED** (fixes) /
 > **FIX-COMPILE-VERIFIED** — no runtime gate has been run against any fix.
 
+> **Update 2026-12-30:** the fixes booted and passed the production checks as part
+> of `0001`–`0092` on
+> [2026-08-04](2026-08-04-forward-port-6-18-42-0092-production-validation.md), and
+> every forward-port kernel since has them. Those were release builds without
+> KASAN. The first three rows of "Known-open defects" are fixed by `0090` and
+> `0091` ([finding](2026-08-04-forward-port-rga-uaf-recovery-safety-fixes.md)),
+> and the tree now has a `rockchip_iommu_sync_fault_handler()`. A
+> [second audit](2026-08-01-forward-port-uaf-oops-audit-round-2.md) found more
+> defects, one of them introduced by `0079`.
+
 ## Result
 
 A systematic audit for code that can produce a kernel **WARNING or oops** found

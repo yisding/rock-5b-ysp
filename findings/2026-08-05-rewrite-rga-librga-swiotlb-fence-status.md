@@ -14,8 +14,8 @@
 > **Follow-up 2026-08-05:** `Pc86b-Cad24` booted and confirmed the USERPTR
 > segment-size repair: the 17 oversized USERPTR SWIOTLB failures disappeared.
 > The corrected suite then isolated a plain-system-heap DMA-BUF failure and a
-> separate RGA2 USERPTR page-offset mechanism, fixed only in newer unbooted
-> tips. See the [RGA2 bounce follow-up](2026-08-05-rewrite-rga2-dmabuf-userptr-bounce-followup.md).
+> separate RGA2 USERPTR page-offset mechanism. Both fixes have since passed on
+> the board. See the [RGA2 bounce follow-up](2026-08-05-rewrite-rga2-dmabuf-userptr-bounce-followup.md).
 
 ## Result
 
@@ -68,7 +68,9 @@ and attempted to import stdin, producing `-EINVAL`. Rockchip's source of record
 copies the field but tests `request->acquire_fence_fd > 0` before importing a
 legacy acquire fence in `drivers/video/rockchip/rga3/rga_job.c`. For legacy
 BLIT ioctls, zero is therefore the established absent-fence sentinel. Modern
-REQUEST ioctls retain ordinary fd-zero semantics.
+REQUEST ioctls retain ordinary fd-zero semantics. (Changed later: zero means "no
+fence" at request level since `67d4229c3d9ad`, the same evening, and in every
+task since `77cb46fcd46bc` of 2026-12-22.)
 
 The misleading dma-buf diagnostic came from calling
 `rk_rga_check_dma_sgt(..., log_errors=true)` before attempting the RGA2

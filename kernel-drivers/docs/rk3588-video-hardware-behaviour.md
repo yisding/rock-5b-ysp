@@ -468,8 +468,9 @@ Honest gaps, so nobody re-derives them as if they were settled:
 - **Whether the corrected rewrite power/map ordering cures the RGA3 AFBC
   dropped write.** The production forward-port/vendor driver is clean under
   repeated dual-core evidence, so this is no longer an open silicon-versus-
-  driver question. The corrected rewrite has booted since
-  2026-12-14 but this repeated test has not been rerun on it, and the
+  driver question. Rewrite kernels with the corrected order have booted since
+  2026-08-05, and `fbe518fa7995` later corrected a skipped TLB flush in the IOMMU
+  driver. This repeated test has not been rerun on any of them, and the
   cross-track comparison is not a strict single-variable bisection.
 - **Whether AV1 has any idle proof at all**, or whether fail-closed recovery is
   permanent.

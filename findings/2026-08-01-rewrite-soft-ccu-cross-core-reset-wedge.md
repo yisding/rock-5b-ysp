@@ -10,10 +10,9 @@
 > Date: 2026-08-01
 > Trust: MEASURED (two wedges, two clean runs, per-core counters, armed
 > panic sysctls silent) + SOURCE-INSPECTED (what the CCU lock does and does
-> not cover) + **MECHANISM OPEN** — unlike
-> [2026-07-29](2026-07-29-rewrite-soft-ccu-dual-core-wedge.md) and
-> [2026-07-30](2026-07-30-rewrite-soft-ccu-split-critical-section-h265-wedge.md)
-> there is no root cause here yet, only a discriminator
+> not cover) + INFERRED cause: 17 clean runs with the reset-domain lock
+> `b37f6e9825b1` suggest that a sibling's power-on deassert overlapped a reset pulse.
+> See "Post-lock result" below; the sections before it were written first
 
 ## Result
 
@@ -192,7 +191,8 @@ outcome and proves nothing. The `EXPECT=contended` failure text now says so.
   sysctls all need a CPU that still runs — so a UART capture with the console
   loglevel raised is worth the setup before the next attempt.
 - Run the exposure-matched single-stream control (above).
-- Boot `b37f6e9825b1` and re-run the two-stream configuration (Prediction).
+- ~~Boot `b37f6e9825b1` and re-run the two-stream configuration (Prediction).~~
+  Done the same day; see "Post-lock result".
 - ~~The reachability measurement is blocked behind this.~~ **Closed the same
   day.** It never needed λ ≥ 15 or the 300 s run: two ordinary 60 s runs of the
   default config each landed 2 hits against ~3.0 expected, so the race is

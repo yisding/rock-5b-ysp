@@ -11,6 +11,12 @@
 > **FIX-COMPILE-VERIFIED** / **PACKAGE-VERIFIED** / **INFERRED** /
 > **PARTIAL**
 
+> **Update 2026-12-30:** the gate below is met. A kernel with this fix booted on
+> 2026-08-06. In the KASAN runs of 2026-12-14, 12-17 and 12-20 the allocator demo
+> passes with one map failure and one matching reroute, and both USERPTR failure
+> counters stay at zero. Since 12-17 all 31 required librga cases pass
+> ([that run](2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md)).
+
 ## Result
 
 The repaired `df22eeef8757` KASAN package boots and passes the exact 92 MPP +

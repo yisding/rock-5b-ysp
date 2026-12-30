@@ -31,6 +31,17 @@
 > DMA-BUF workload has run on those commits yet, so this finding does not claim
 > hardware closure; the CMA branch remains unlocalized.
 
+> **Update 2026-12-30:** the CMA `EINVAL` is explained, and it has nothing to do
+> with CMA. The driver refused the copy before it looked up any buffer. For a
+> buffer passed as a handle, librga leaves a leftover value in `v_addr` and zero
+> in `uv_addr`, and `rk_rga_resolve_img_handles_locked()` in the booted
+> `06ab78b696157` returned `-EINVAL` for that. The bug was found in a trace of a
+> 128x128 copy on 2026-08-02, and the fix ran on the board on 2026-08-05
+> ([record](../kernel-drivers/rga/docs/librga-smoke-cma-regression-plan.md)). The
+> 352x352 copy here was not traced itself, but `rga-core-match-test` sends the
+> same form. Steps 1, 2 and 4 of the next steps are therefore done for the
+> `EINVAL`; the scattered system-heap case still has no board test of its own.
+
 ## Result
 
 The RGA rewrite has one confirmed DMA-BUF mapping defect and one likely but

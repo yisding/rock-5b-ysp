@@ -5,6 +5,14 @@
 > Date: 2026-08-11
 > Trust: SOURCE-INSPECTED, COMPILE-VERIFIED, FIX-COMPILE-VERIFIED, PARTIAL
 
+> **Update 2026-12-30:** later tips with this design run on the board
+> ([2026-12-28](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
+> MPP's open and `SEALED` image states are gone; the source audit instead lists the
+> functions that may write a register image
+> ([2026-12-23](2026-12-23-rewrite-drivers-reduced-vm-checked.md)). RGA's
+> `RECLAIMABLE` state is gone too
+> ([third review](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md)).
+
 ## Result
 
 Ownership-refactor Phases 4 and 5 are source-complete on both maintained

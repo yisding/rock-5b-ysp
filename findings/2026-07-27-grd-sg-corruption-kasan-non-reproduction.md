@@ -34,6 +34,12 @@
 > settled in favour of deterministic on production and masked under KASAN. The
 > KASAN measurements and the blindness argument here are unaffected.
 
+> **Resolved 2026-07-28 by**
+> [the root cause](2026-07-28-dmabuf-debug-mangle-sg-table-is-the-sg-writer.md):
+> KASAN masked nothing and the compiler did not matter. The pointer is written on
+> purpose by `CONFIG_DMABUF_DEBUG`, which was on in the production kernel and off
+> in the KASAN kernels.
+
 ## Result
 
 The prior finding's verification gate — boot the existing KASAN/`DEBUG_SG` image

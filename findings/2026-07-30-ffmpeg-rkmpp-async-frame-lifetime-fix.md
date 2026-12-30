@@ -113,9 +113,12 @@ recheck; this dated upload record is not a publication ledger.
 
 This closes the buffer/frame double-release in FFmpeg source and proves close
 plus flush/reuse against the board's real MPP encoder. It does **not** explain
-why the original RDP frame missed the 500 ms encoding deadline, and it does not
-make the currently installed `33a651a55b` binary safe. The GRD hardware-path
-latency/backpressure investigation remains separate.
+why the original RDP frame missed the 500 ms encoding deadline. The GRD
+hardware-path latency/backpressure investigation remains separate.
+
+*Updated 2026-12-30:* the board no longer has the affected `33a651a55b`. The
+installed `7:8.0.3+rockchip+git20261130.52244650d8-0ubuntu1~rk1` contains this
+fix. The RDP check below has not been recorded.
 
 ## Verification gate
 

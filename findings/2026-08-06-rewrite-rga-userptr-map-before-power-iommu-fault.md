@@ -5,6 +5,13 @@
 > Date: 2026-08-06
 > Trust: MEASURED, SOURCE-INSPECTED, INFERRED, ROOT-CAUSED, FIX-COMPILE-VERIFIED
 
+> **Update 2026-12-30:** the gate below is met. `parallel_roundtrip_h264` passes on
+> the board with zero RGA IOMMU-fault and IRQ-error deltas in the KASAN runs of
+> 2026-12-14, 12-17 and 12-20 and in the
+> [2026-12-28 run](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md).
+> The [third review](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md)
+> also fixed the skipped TLB invalidation in the IOMMU driver itself.
+
 ## Result
 
 The GStreamer `parallel_roundtrip_h264` case reached a genuine RGA3 IOMMU

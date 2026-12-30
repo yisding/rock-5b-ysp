@@ -15,7 +15,8 @@
 > Exact `0001`–`0096` is now published, installed, and booted. The original
 > 2 MiB SWIOTLB rejection is absent, but a high physically contiguous USERPTR
 > is rejected by an earlier policy decision; patch `0097` repairs that
-> follow-on path and remains runtime-unverified.
+> follow-on path. Update 2026-12-30: it is runtime-verified, 150 of 150 sample
+> runs on 6.18.68 ([run](2026-12-16-forward-port-6-18-68-production-conformance-run.md)).
 
 ## Result
 

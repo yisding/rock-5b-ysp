@@ -15,6 +15,12 @@
 > Trust: **MEASURED** / **BINARY-INSPECTED** / **SOURCE-INSPECTED** /
 > **COMPILE-VERIFIED** (fix) / **INFERRED** (contention source)
 
+> **Update 2026-12-30:** no installed kernel has this bug any more. The package
+> `6.18.40+rk3588av1fwport20260729-0ubuntu1~rk1` replaced `~rk2`, and the board has
+> 6.18.68 kernels now. In the forward port `rockchip_iommu_set_fault_handler()`
+> only swaps the pointers under a spinlock; the wait is a separate function,
+> `rockchip_iommu_sync_fault_handler()`.
+
 ## Result
 
 The 2026-07-29 08:01:41 PDT reset (uptime 27441.855 s on the boot started

@@ -91,6 +91,10 @@ enforces it: `rga2@fdb80000` is the one RGA core in `rk3588-base.dtsi` with no
 for over-4G memory and says so, routing to an RGA3 core instead. The failure
 mode is a skipped core, not silent corruption.
 
+*Changed since:* with patches `0093`, `0095` and `0097` the forward port can also
+run such a buffer on RGA2, through a mapping or a copy below 4 GiB
+([status](../kernel-drivers/docs/forward-port-status.md)).
+
 ## Boundary
 
 The fallback changes two properties the caller may care about, which is why it

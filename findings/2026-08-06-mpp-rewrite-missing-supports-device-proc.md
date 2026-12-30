@@ -5,6 +5,11 @@
 > Date: 2026-08-06
 > Trust: USER-REPORTED, SOURCE-INSPECTED, ROOT-CAUSED, FIX-COMPILE-VERIFIED
 
+> **Update 2026-12-30:** runtime-verified. The kernel with this fix ran the FFmpeg
+> suite the same evening
+> ([run](2026-08-06-rewrite-kasan-media-suite-userspace-fixes-and-intermittent-h264.md)),
+> and later runs got past this check.
+
 ## Result
 
 The FFmpeg suite stopped in preflight with

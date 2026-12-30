@@ -155,7 +155,7 @@ cpufreq special case. That is reflected in the plan's Track B series 2.
   are temperature-compensated by design (`(T − 25) × 244/1000` little,
   `270/1000` big) and the compensation was not itself validated across a
   temperature range. A cold-boot measurement could bucket differently near a
-  boundary — 1782 and 1778 sit only 5 counts above the 1777 threshold for L7,
+  boundary — 1782 and 1778 sit only 5 counts and 1 count above the 1777 bound for L7,
   which is the thinnest margin in this data.
 - **`policy4`'s rail was sampled mid-transition** (675000/1000000 alternating at
   2400 MHz across three reads) and is not usable as a confirmation; the cluster0

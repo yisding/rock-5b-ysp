@@ -5,6 +5,15 @@
 > Date: 2026-07-30
 > Trust: SOURCE-INSPECTED + SOURCE-CONFIRMED + COMPILE-VERIFIED + FIX-COMPILE-VERIFIED + INFERRED + PARTIAL
 
+> **Update 2026-12-30:** kernels with this fix have booted, and encoding passes the
+> conformance suites
+> ([2026-12-28](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
+> The exact race below was never forced on the board. One completion path had
+> been missed and got the lock on 2026-08-01 (`9e52a56a04fef`,
+> [review, item 9](2026-08-01-rewrite-driver-review-round-3.md)). The "Remaining
+> audit finding" is fixed too: since 2026-08-02 (`5b0a72c1a5088`) the fault
+> callback reads the link register only while the clocks are known to be on.
+
 ## Result
 
 The rewrite had a cross-core DCHS lifetime race analogous to the decoder

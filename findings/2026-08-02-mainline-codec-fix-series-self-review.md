@@ -1,4 +1,4 @@
-# Three of the seven mainline codec-fix patches are defective
+# Four of the seven mainline codec-fix patches must not be sent: two are defective and two do nothing
 
 > Scope: this project's own `kernel-drivers/patches/mainline-codec-fixes/`
 > series, reviewed against the mainline it targets
@@ -32,7 +32,8 @@ targets, not inferred from the patch text.
 | `0007` rkvdec borrowed SRAM pool | Correct as written |
 
 The audit's *analysis* survives review in all seven cases. What failed is the
-step from a correct diagnosis to a correct patch, in three of seven attempts.
+step from a correct diagnosis to a correct patch, in four of seven attempts: two
+patches are defective and two do nothing.
 
 ### `0004` deadlocks against the watchdog it cancels
 
@@ -145,7 +146,7 @@ live defect on this device class.
 Each patch nonetheless carries a `Fixes:` tag (`cd33c830448b` and
 `775fec69008d`), which asserts a regression that does not exist.
 
-### The four remaining defects are real, and the patches address them correctly
+### The three remaining defects are real, and the patches address them correctly
 
 Re-confirmed against the same source:
 
@@ -163,8 +164,9 @@ Re-confirmed against the same source:
   which borrows the SRAM provider's pool rather than transferring it, so the
   probe error path's `gen_pool_destroy()` destroyed an object it did not own.
 
-All four `Fixes:` targets named in the series resolve in the tree:
-`e5aa698ea6591`, `6a846f7d72c7b`, `cd33c830448ba`, `e5640dbb991c4`.
+Four of the seven `Fixes:` targets named in the series were checked, and they
+resolve in the tree: `e5aa698ea6591`, `6a846f7d72c7b`, `cd33c830448ba`,
+`e5640dbb991c4`.
 
 ## Boundary
 

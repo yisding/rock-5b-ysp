@@ -11,6 +11,10 @@
 > The repair remains patch-equivalent at the rebased tips; this finding keeps
 > the original commit identities and build evidence.
 
+> **Update 2026-12-30:** the four types that "Architecture boundary" calls absent
+> were all added between 2026-08-08 and
+> [2026-08-11](2026-08-11-rewrite-phases-4-5-task-execution-and-sealed-emission.md).
+
 ## Result
 
 The maintained 6.18 and mainline rewrite branches now carry the same final

@@ -184,10 +184,9 @@ does not attribute it.
 
 ## Boundary and next gate
 
-- The fix remains uncommitted and unpublished in the dirty local driver
-  worktree, whose changelog still labels `1.0.11+ysp13-0ubuntu1~rk1`
-  **UNRELEASED**. The binary packages were nevertheless built and installed on
-  this host; the driver deb has SHA-256
+- *Updated 2026-12-30:* the fix is committed (`70f26d9`, the fork's `main`) and
+  `1.0.11+ysp13-0ubuntu1~rk1` is published in the PPA. This host still has the
+  local build of the same version, made before that; its driver deb has SHA-256
   `09f8677d7d310a7567523c61966f768fc72635bdd838313c3e8ffb0dbd6b59a8`.
 - The worker reproducer validates Chromium's exact pre-export/retain/reuse
   lifetime, and the installed Chrome H.264 replay now supplies visual evidence.

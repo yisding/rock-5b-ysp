@@ -28,6 +28,14 @@
 > RK3588 RGA3 generally. The mechanism and corrected rewrite ordering remain
 > unverified on a booted rewrite successor.
 
+> **Update 2026-12-30:** rewrite kernels with the corrected ordering have run on the
+> board since August, but nobody has repeated this small-geometry test on one, so
+> the question is still open. One gap in the argument below is closed: a stale
+> translation can survive between jobs. When the last user of an IOMMU goes away
+> it can stay powered, with its TLB, and a skipped zap then leaves old entries in
+> place. `fbe518fa7995` corrected that in `rockchip-iommu.c`
+> ([finding](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md)).
+
 ## Result
 
 On this kernel, an RGA3 AFBC-NV15 → linear-P010 blit **intermittently returns

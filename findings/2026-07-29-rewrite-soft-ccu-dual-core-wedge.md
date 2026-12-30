@@ -11,6 +11,18 @@
 > INFERRED (CCU clock-gating mechanism) + COMPILE-VERIFIED (fix; boot and
 > dual-core re-run still pending) + ROOT-CAUSED
 
+> **Update 2026-12-30:** this fix booted and was needed, but it did not end the
+> wedge. The board hung again
+> [on 2026-07-30](2026-07-30-rewrite-soft-ccu-split-critical-section-h265-wedge.md)
+> in `mpi_dec_h265`, and
+> [on 2026-08-01](2026-08-01-rewrite-soft-ccu-cross-core-reset-wedge.md) in the
+> error-reset path. The reset-domain lock `b37f6e9825b1` ended it: 17 runs of the
+> trigger without a hang. The best explanation is now a core's power-on that
+> releases the reset line while its sibling is still in its reset pulse. The MPP
+> suite passed all 12 cases on
+> [2026-08-05](2026-08-05-rewrite-rga-librga-swiotlb-fence-status.md) and again in
+> the [December runs](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md).
+
 ## Result
 
 `mpi_dec_mt_h264` (multi-threaded decode, one session) hard-wedged the board

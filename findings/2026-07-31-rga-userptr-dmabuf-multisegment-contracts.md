@@ -17,6 +17,16 @@
 > cross-version mapping contract; existing board evidence is linked rather
 > than reclassified here.
 
+> **Update 2026-12-30:** the statements about the rewrite were out of date the same
+> day. Since `995a0aa710fb` it maps a DMA-BUF only for the core that runs the job
+> (USERPTR since 2026-08-06), and it builds RGA2's internal page table from the
+> mapped entries, so scattered memory no longer fails on RGA2. Both drivers now
+> also accept several adjacent DMA entries as one span on RGA3 (forward port
+> `14c0456c4108`). This replaces "No internal page-table implementation" and
+> "Rejected conservatively" in the table below. A mapping with real gaps is still
+> refused on RGA3. The current rules are in the
+> [DMA mapping chapter](../kernel-drivers/iommu/docs/04-dma-mapping-porting-contracts.md).
+
 ## Result
 
 RGA3 never consumes a scatterlist. Its command stream contains one base address

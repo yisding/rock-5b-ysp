@@ -188,5 +188,5 @@ packaging line if it keys on the version string.
 Anyone booting the AV1 spur inherits a known panic class and a KUnit
 configuration that can poison a live service. After the backport lands, the
 AV1 branch should be treated as "rewrite-6.18 + AV1", not as a diverged
-lineage; keep future hardening on `rk3588-rewrite-6.18` and rebase or
-fast-forward the spur, rather than letting the two drift again.
+lineage. (Done the same day: the spur was retired, see above, and AV1 lives on
+`rk3588-rewrite-6.18` itself.)

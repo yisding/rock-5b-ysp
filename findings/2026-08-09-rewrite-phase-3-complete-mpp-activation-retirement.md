@@ -5,6 +5,13 @@
 > Date: 2026-08-09
 > Trust: SOURCE-INSPECTED, COMPILE-VERIFIED, PARTIAL
 
+> **Update 2026-12-30:** later tips with this design run on the board
+> ([2026-12-28](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
+> Two parts are gone: the reclaim step and its `RECLAIMABLE` state
+> ([2026-12-22](2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md)), and
+> the set of all terminal reasons; an activation now keeps only the one that won
+> ([2026-12-23](2026-12-23-rewrite-drivers-reduced-vm-checked.md)).
+
 ## Result
 
 Phase 3 is source-complete. `rk_mpp_activation` is now the structural owner of

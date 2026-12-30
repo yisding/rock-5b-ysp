@@ -9,6 +9,11 @@
 > Date: 2026-08-01
 > Trust: MEASURED, CONFIG-INSPECTED, SOURCE-INSPECTED, CONFIRMED
 
+> **Update 2026-12-30:** fixed in Armbian. The patch below was merged on 2026-08-05
+> as `7c132d35`, and no rockchip config there selects reno any more. The board
+> now runs cubic, on the 6.18 rewrite alpha. The configs of this repository's
+> forward-port and 7.4 rewrite packages still have `CONFIG_DEFAULT_RENO=y`.
+
 ## Result
 
 The board runs TCP **reno**, and it is not a sysctl — it is compiled in as the
@@ -128,8 +133,8 @@ sudo modprobe tcp_bbr && sudo sysctl -w net.ipv4.tcp_congestion_control=bbr
 
 Upstream, `fix/rockchip-default-tcp-cubic@3edb6541f` against `armbian/build`
 `origin/main@587b6f2c0` restores CUBIC across the four rockchip configs
-(+5/−6), pushed to `yisding/armbian-build`. **No pull request has been
-opened.** The patch and its verification procedure are in
+(+5/−6), pushed to `yisding/armbian-build`. Armbian merged it on 2026-08-05 as
+`7c132d35`. The patch and its verification procedure are in
 [`findings/evidence/2026-08-01-armbian-default-tcp-cubic/`](evidence/2026-08-01-armbian-default-tcp-cubic/README.md).
 
 Scope is deliberately rockchip-only. The four meson64 configs and
@@ -191,7 +196,7 @@ shows a user whose system defaulted to **cubic** and developers replying only
 about enabling BBR. Nobody discusses the reno default, in either direction.
 
 Today the fleet is incoherent. Counting config *lines* understates it, so every
-one of the 112 upstream configs was resolved through the kernel's own Kconfig
+one of the 114 upstream configs was resolved through the kernel's own Kconfig
 parser instead. Actual resolved defaults:
 
 | resolved default | count |
@@ -227,13 +232,12 @@ claim that CUBIC would improve the observed RDP stalls is therefore INFERRED;
 what is measured is only that the path is window- and queue-limited without
 loss, which is the regime where reno is known to do badly.
 
-The upstream patch is verified at the level of Kconfig resolution only: nine
-configs in, nine `CONFIG_DEFAULT_CUBIC=y` out. No kernel was built from them
+The upstream patch is verified at the level of Kconfig resolution only: four
+configs in, four `CONFIG_DEFAULT_CUBIC=y` out. No kernel was built from them
 and none was booted, so nothing here establishes that the resulting kernels are
 otherwise unchanged.
 
-`CONFIG_DEFAULT_CUBIC` was checked against a 6.18 arm64 Kconfig tree. Four of
-the nine configs target other families and two (`linux-virtual-current`,
-`linux-meson64-oldlts`) may resolve against a different kernel version upstream;
-the TCP choice is arch- and version-stable across the range in question, but
-that was assumed rather than tested per-family.
+`CONFIG_DEFAULT_CUBIC` was checked against a 6.18 arm64 Kconfig tree. The `edge`
+and `bleedingedge` configs build newer kernels (7.1 and 7.2 at that commit); the
+TCP choice is stable across that range, but that was assumed rather than
+tested.

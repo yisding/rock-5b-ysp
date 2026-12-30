@@ -13,6 +13,12 @@
 > **BOOT-VERIFIED** / **FIX-COMPILE-VERIFIED** / **PACKAGE-VERIFIED** /
 > **PARTIAL**
 
+> **Update 2026-12-30:** `0097` passed the gate below on 6.18.68 on 2026-12-16: 150
+> of 150 runs of the three USERPTR samples, and the full production conformance
+> set ([run](2026-12-16-forward-port-6-18-68-production-conformance-run.md)). The
+> alias-staging, ownership, fault-admission, hard-CCU fallback and KASAN gates
+> are still open.
+
 ## Result
 
 The published `0001`–`0096` forward-port package is installed and booted with

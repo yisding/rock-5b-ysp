@@ -182,8 +182,8 @@ environment.
 ## Recommended actions
 
 > **Decided and actioned 2026-07-28.** All three genuine deviations were
-> switched off in the tracked config and folded into the (still unpublished)
-> `~rk2` release, which now carries a four-line config diff against `~rk1`:
+> switched off in the tracked config and folded into the
+> `~rk2` release (installed by 2026-07-29), which now carries a four-line config diff against `~rk1`:
 > `DMABUF_DEBUG`, `DMA_API_DEBUG`, `IOMMU_DEBUGFS`, `KALLSYMS_ALL`. The RGA and
 > MPP debug facets were deliberately kept. Items 1–3 below are superseded and
 > retained as the reasoning of record.

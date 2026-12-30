@@ -7,6 +7,10 @@
 > Date: 2026-08-02
 > Trust: SOURCE-INSPECTED / MEASURED
 
+> **Update 2026-12-30:** superseded. Maxline is now on Linux 7.4, 391 public commits
+> and 24 more in the WIP profile
+> ([2026-12-21](2026-12-21-maxline-six-series-ported.md)).
+
 ## Result
 
 The maxline proposal set was re-audited and rebuilt as four clean source

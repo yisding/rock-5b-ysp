@@ -40,6 +40,15 @@
 > bounce sync. See the successor for the verified blockers and the design
 > argument that keeps this unfixed.
 
+> **Update 2026-12-30:** the fix shipped. The `~rk2` package of 2026-07-28 turned
+> `CONFIG_DMABUF_DEBUG` off, and on 2026-07-29 that kernel ran the `h264_rkmpp`
+> encoder for about 45 s in an RDP session without this oops
+> ([finding](2026-07-29-production-6-18-40-orig-is-rewrite-composite-snapshot.md)).
+> The five vendor-driver defects named in the Boundary were fixed on 2026-07-29
+> ([audit](2026-07-29-forward-port-warn-oops-audit-and-fixes.md)). Upstream
+> removed `mangle_sg_table()` in Linux 7.0
+> ([details](2026-07-28-dmabuf-debug-upstream-provenance-and-fix-options.md)).
+
 ## Result
 
 There was never any memory corruption. The "corrupt" `page_link` is written

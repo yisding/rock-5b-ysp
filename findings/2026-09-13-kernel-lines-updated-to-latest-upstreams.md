@@ -8,6 +8,11 @@
 > Trust: SOURCE-INSPECTED / COMPILE-VERIFIED (maxline public) / MEASURED
 > (package and Launchpad artifacts). No new boot or hardware result.
 
+> **Update 2026-12-30:** superseded by the
+> [move to 6.18.71 and 7.4](2026-12-30-kernel-lines-on-6-18-71-and-7-4.md). The reason
+> below for deferring `rocket-dvfs` is out of date too: Linux 7.4 has the parts it
+> waits for ([trial](2026-12-30-rk3588-npu-drivers-ports-and-rocket.md)).
+
 ## Result
 
 Every maintained kernel line moved to its current upstream, and each was

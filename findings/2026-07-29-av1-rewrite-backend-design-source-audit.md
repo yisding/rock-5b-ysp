@@ -15,6 +15,11 @@
 > isolation framework; see
 > [the port record](2026-07-29-av1-rewrite-branch-hardening-gap-and-backport.md).
 
+> **Update 2026-12-30:** the Boundary's "no board evidence" and "no AV1 backend on
+> mainline" are out of date. Both rewrite lines have the backend, and AV1 decode
+> through it is bit-exact on the board since
+> [2026-12-14](2026-12-14-rewrite-6-18-kasan-first-conformance-run.md).
+
 ## Result
 
 Branch `rk3588-rewrite-av1-6.18` carries an AV1 decoder backend for the

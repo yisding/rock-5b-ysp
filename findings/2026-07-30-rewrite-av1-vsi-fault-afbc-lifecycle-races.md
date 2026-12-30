@@ -11,6 +11,14 @@
 > Trust: SOURCE-INSPECTED, ROOT-CAUSED, SOURCE-CONFIRMED,
 > FIX-COMPILE-VERIFIED, PARTIAL — no booted kernel or AV1 hardware run
 
+> **Update 2026-12-30:** AV1 decode through this backend is bit-exact on the board,
+> and decoding with AFBC on and off passes, since the
+> [2026-12-14 run](2026-12-14-rewrite-6-18-kasan-first-conformance-run.md). The
+> suite's counter check, which refuses any new stale-AFBC timeout or
+> reset-without-idle-proof event, passed. That covers gates 2 and 3 below. No run
+> of the fault injection (gate 4) is recorded, and there is still no hardware
+> proof that AFBC writes have finished (gate 5).
+
 ## Result
 
 A full AV1-side review found that the original `CORE_WORK`/`CORE_IDLE`

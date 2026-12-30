@@ -7,8 +7,14 @@
 > [`KUnit gate false-red`](2026-07-30-rewrite-kunit-gate-false-red-harness-defects.md),
 > [`minimal-hard-IRQ plan`](../kernel-drivers/docs/rewrite-minimal-hard-irq-plan.md)
 > Date: 2026-07-30
-> Trust: MEASURED (failure inventory) + DESIGN (prevention levers; the
-> adoption list at the end is proposed, not implemented)
+> Trust: MEASURED (failure inventory) + DESIGN (prevention levers; four of the
+> five items in the adoption list were implemented the same day, see the end)
+
+> **Update 2026-12-30:** class 1 was not finished when this was written. The board
+> hung once more on 2026-08-01, in the error-reset path, and the
+> [reset-domain lock](2026-08-01-rewrite-soft-ccu-cross-core-reset-wedge.md) ended
+> it. That finding gives one likely cause for all the hangs: a core's power-on
+> released the reset line while its sibling was in its reset pulse.
 
 ## The four failure classes
 
@@ -103,7 +109,7 @@ discriminator method (solo/pair/single-core runs falsified two wrong
 hypotheses cheaply), and findings trust-tag discipline (MEASURED vs
 INFERRED kept the gating model honest through two revisions).
 
-## Adoption shortlist (proposed, none implemented yet)
+## Adoption shortlist
 
 | # | Item | Class | Effort |
 |---|------|-------|--------|

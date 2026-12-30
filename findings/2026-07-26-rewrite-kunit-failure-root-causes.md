@@ -11,6 +11,12 @@
 > service before ABI replay. The driver-contract fixes recorded below remain
 > valid; the claimed closing commit and pending clean-rerun boundary do not.
 
+> **Corrected again, 2026-08-05:** one driver rule below is wrong. An acquire-fence
+> fd of 0 means "no fence", not a valid descriptor: librga sends zeroed fields and
+> the vendor driver accepts only positive fds
+> ([finding](2026-08-05-rewrite-rga-librga-swiotlb-fence-status.md)). Since
+> 2026-12-22 (`77cb46fcd46bc`) the driver applies that to every request form.
+
 ## Result
 
 The first complete boot of the 232-case rewrite KUnit set disproved the earlier

@@ -1355,8 +1355,9 @@ implementation (cross-reference:
   matching destroy helpers. Error-return helpers initialize observable output
   parameters before validation. The 2026-07-26
   [KUnit root-cause record](../../findings/2026-07-26-rewrite-kunit-failure-root-causes.md)
-  separates those fixture rules from the driver fixes it exposed: fd 0 is a
-  valid acquire-fence descriptor, acquire-fd collectors carry an explicit
+  separates those fixture rules from the driver fixes it exposed. One of them
+  was later reversed: an acquire-fence fd of 0 now means "no fence", as in the
+  vendor driver. The others stand: acquire-fd collectors carry an explicit
   capacity, 4:2:2 semiplanar geometry does not inherit 4:2:0 vertical-evenness,
   special RGA2 features are not generic ROP, Y4/Y8 dither flags are legal in
   their documented subset, and rotated command dimensions do not replace the

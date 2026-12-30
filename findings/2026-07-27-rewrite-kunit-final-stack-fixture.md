@@ -5,6 +5,12 @@
 > Date: 2026-07-27
 > Trust: MEASURED / SOURCE-INSPECTED / ROOT-CAUSED / FIX-COMPILE-VERIFIED / PARTIAL
 
+> **Update 2026-12-30:** do not use the commit named under "Next gate".
+> `dbc36621b301` brought in the `late_initcall_sync()` change that
+> [hung the next boot](2026-07-27-rewrite-kunit-boot-lifecycle-wedge.md);
+> `db8251eec71a9` repaired it. The fixture fix itself is fine, and later kernels
+> pass both suites.
+
 ## Result
 
 The next rewrite boot passes the complete current KUnit plans:

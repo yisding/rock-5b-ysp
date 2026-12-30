@@ -447,9 +447,11 @@ Suggested expanded matrix:
   timestamps whose non-monotonic PTS would otherwise measure CFR vsync
   duplicate/drop churn instead of codec output; transcode legs run
   `-fps_mode passthrough` for the same reason. `overlay_rkrga` is opt-in via
-  `FFMPEG_RUN_OVERLAY_BLEND=1` until the rewrite RGA driver handles its
-  valid RGBA blend chain (RGA2 SWIOTLB segment limit; deterministic RGA3
-  IOMMU fault). AV1 decode, AV1 PSNR,
+  `FFMPEG_RUN_OVERLAY_BLEND=1` until the case has passed on a rewrite kernel.
+  In August its RGBA blend chain failed there (RGA2 SWIOTLB segment limit; RGA3
+  IOMMU fault). Since 2026-12-28 a small overlay works when run by hand
+  ([finding](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
+  AV1 decode, AV1 PSNR,
   AV1->RGA->H.264/H.265, and AV1 AFBC off/on/rga modes are diagnostic by
   default and become required with `FFMPEG_REQUIRE_AV1=1` for the av1-fwport
   build. Additional diagnostics cover H.265 Main10/P010 through RGA and H.264

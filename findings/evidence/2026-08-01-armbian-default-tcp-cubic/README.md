@@ -8,8 +8,8 @@ reno](../../2026-08-01-armbian-rockchip64-defaults-tcp-reno.md).
 | `0001-fix-rockchip-default-to-CUBIC-congestion-control-not.patch` | `git format-patch` export of `fix/rockchip-default-tcp-cubic@3edb6541f`, prepared against `armbian/build` `origin/main@587b6f2c0` |
 
 Pushed to the fork at
-`yisding/armbian-build` `fix/rockchip-default-tcp-cubic`. **No pull request has
-been opened.**
+`yisding/armbian-build` `fix/rockchip-default-tcp-cubic`. Armbian merged
+it on 2026-08-05 as `7c132d35`.
 
 ## Scope
 
@@ -67,7 +67,7 @@ looks like a result.
 configs reproduce `CONFIG_DEFAULT_RENO=y` through the same procedure, which is
 what makes the post-patch result meaningful.
 
-The same procedure was run across all 112 upstream configs to establish the
+The same procedure was run across all 114 upstream configs to establish the
 fleet baseline recorded in the finding: 97 cubic, 12 reno, 2 bbr, 3 unresolved.
 Of the unresolved three, `linux-rockchip-rk3588-current` is an artefact —
 `git show` on a symlink yields the target's path rather than config content —

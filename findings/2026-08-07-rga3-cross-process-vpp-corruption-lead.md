@@ -6,6 +6,17 @@
 > Trust: MEASURED, SOURCE-INSPECTED, PARTIAL; concurrency-necessity
 > **FALSIFIED** 2026-08-08; candidate fix COMPILE-VERIFIED only
 
+> **Update 2026-12-30:** only one of the two solo results below is corruption.
+> `20260807-204828` (8.56 dB) is the old checker comparing against the wrong
+> geometry ([finding](2026-08-07-ffmpeg-rkrga-failures-are-latent-pts-and-checker-defects.md));
+> the checker fix `4c37a64` was committed two hours after that run.
+> `20260808-081340` (12.48 dB) stands. With the `dma_wmb()` fix in the driver, the
+> case passed all four board runs from 2026-12-17 to 2026-12-28, at 38.93 dB
+> average and 38.20 dB minimum. The two runs before those failed for
+> [another reason](2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md).
+> Nobody compared kernels with and without the barrier, so it is not proven to be
+> the cure.
+
 > **Corrected 2026-08-08 — the concurrency-necessary premise is falsified.** The
 > vpp case reproduced this corruption in two consecutive **solo** full
 > `run-conformance.sh` runs, with no second suite and no concurrent ffmpeg case:

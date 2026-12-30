@@ -17,7 +17,9 @@
 > [`2026-08-04-forward-port-rga-uaf-recovery-safety-fixes.md`](2026-08-04-forward-port-rga-uaf-recovery-safety-fixes.md).
 > J1, A4, A7, provider callback quiescence, and the remaining unlocked
 > fault-handler task reads are fixed in source patches `0090`–`0092` and pass
-> an affected-object `W=1` build. They remain unbooted and runtime-unverified.
+> an affected-object `W=1` build. The kernel with `0092` was booted the same day
+> and passed [production validation](2026-08-04-forward-port-6-18-42-0092-production-validation.md);
+> the targeted hostile replays remain open.
 
 ## Result
 
@@ -299,5 +301,5 @@ at all. The same class as [W19](../status.md#watch-w19). Because the four worst
 are BSP-inherited, they are vendor-notification material under the private
 `rock-5b-security` repository's disclosure posture — Rockchip PSIRT for the
 MPP/RGA core, with no CVE requested — and the two forward-port regressions (M1, R7) are
-ours to fix outright. R7 in particular is a live unprivileged OOM path in the
-kernel currently published to the PPA.
+ours to fix outright. R7 was a live unprivileged OOM path in the kernel published
+on 2026-08-01; packages since 2026-08-04 have the fix.

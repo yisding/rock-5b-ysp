@@ -1,4 +1,4 @@
-# The DMABUF_DEBUG scatterlist defect is 100% upstream code, reported since 2022, and blocked on an unresolved dma-buf design argument
+# The DMABUF_DEBUG scatterlist defect is 100% upstream code, reported since 2022, and fixed in Linux 7.0
 
 > Scope: ROCK 5B kernel forward-port. Establishes provenance for the defect
 > root-caused in
@@ -23,6 +23,15 @@
 >
 > Trust: **SOURCE-INSPECTED** / **CONFIG-INSPECTED** / **CONFIRMED** (provenance)
 > / **DESIGN** (fix options) / **UNVERIFIED** (the König quotes, as transcribed).
+
+> **Update 2026-12-30:** mainline had already fixed this when the finding was
+> written; its title used to say "blocked on an unresolved dma-buf design
+> argument". Christian König's `51db5336e16de` ("dma-buf: improve sg_table
+> debugging hack v4") is in Linux 7.0. `mangle_sg_table()` is gone: the importer
+> now gets a copy of the table without pages, and the exporter's own table stays
+> intact, so the CPU-access sync no longer reads a mangled one. The option also
+> defaults to on only with `DEBUG`, no longer with `DMA_API_DEBUG`. Linux 6.18
+> does not have the change, so `CONFIG_DMABUF_DEBUG` must stay off there.
 
 ## Result
 
@@ -162,9 +171,10 @@ nobody ships.
 Real in direction, incomplete in execution.
 [Leon Romanovsky's migration of the DMA API to physical addresses](https://lwn.net/Articles/1036434/)
 reworks the internals to `phys_addr_t` and adds `DMA_ATTR_MMIO` so P2P MMIO can
-be mapped without ever creating a `struct page`. As of the v5 review it is **not
-merged**, explicitly does **not** touch scatterlist ("this series does the core
-code and modern flows"), and does not mention dma-buf. König himself hedges on
+be mapped without ever creating a `struct page`. That part is merged: Linux 6.18
+has `DMA_ATTR_MMIO` and `dma_map_phys()`. The series explicitly does **not**
+touch scatterlist ("this series does the core code and modern flows"), and does
+not mention dma-buf. König himself hedges on
 his own precedent — "I'm not sure if that work is already upstream or not."
 
 Note the implication if it does land: `iommu_dma_sync_sg_for_*()` needs

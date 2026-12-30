@@ -14,6 +14,13 @@
 > Trust: **BINARY-INSPECTED** / **SOURCE-INSPECTED** / **INFERRED**
 > (contamination mechanism)
 
+> **Update 2026-12-30:** the hazard is closed. The bad source was replaced by
+> `6.18.40+rk3588av1fwport20260729`. Since 2026-08-07 (`c832b50`) package sources
+> come from their own Armbian checkout, `armbian-build-ppa`, which local rewrite
+> and debug builds do not use, and `build-kernel.sh` stops when
+> `rockchip-iommu.c` in the staged tree does not match the source tree. The
+> manual check described below is no longer needed.
+
 ## Result
 
 The source package behind the installed production kernel

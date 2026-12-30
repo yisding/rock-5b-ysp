@@ -19,6 +19,9 @@
 > and booted, and ordinary conformance reaches 30/31 required librga cases.
 > That run did not exercise the dedicated DMA-BUF alias/staging gate. Source
 > patch `0097` fixes the separate USERPTR admission failure that stopped it.
+> Update 2026-12-30: all required librga cases pass with `0097`
+> ([6.18.68 run](2026-12-16-forward-port-6-18-68-production-conformance-run.md));
+> the alias/staging gate has still not been run.
 
 ## Result
 

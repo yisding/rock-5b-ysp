@@ -5,6 +5,12 @@
 > Date: 2026-08-08
 > Trust: DESIGN, SOURCE-INSPECTED
 
+> **Update 2026-12-30:** the harness was never built. One of the two solo failures
+> this plan counts, `20260807-204828`, was a checker defect, so the "2/2" base
+> rate is one real failure. With the barrier fix in the driver the victim case
+> passed all four board runs from 2026-12-17 to 2026-12-28. See the note in the
+> [lead](2026-08-07-rga3-cross-process-vpp-corruption-lead.md).
+
 > **Reframed 2026-08-08, same day, before any code was written.** The
 > [lead's](2026-08-07-rga3-cross-process-vpp-corruption-lead.md)
 > concurrency-necessary premise was falsified hours after this plan was drafted:

@@ -8,6 +8,10 @@
 > Trust: **MEASURED** / **SOURCE-INSPECTED** / **ROOT-CAUSED** /
 > **FIX-COMPILE-VERIFIED** / **PARTIAL**
 
+> **Update 2026-12-30:** the gate below was met the same day. The fixed
+> `df22eeef8757` package booted and passed 92 + 152 cases with live lockdep
+> ([follow-up](2026-08-05-rewrite-rga2-dmabuf-userptr-bounce-followup.md)).
+
 ## Result
 
 The exact-tip KASAN package built from `37ae7459656b` was installed at 16:42 and
@@ -48,7 +52,7 @@ any real process descriptor zero is stdin, never a sync-file a caller meant to
 submit.
 
 KUnit is not a real process. Each case runs in a fresh `kthread_create()` thread
-whose `files` is a copy of the empty `init_files`; `kunit_attach_mm()` attaches
+that shares the empty `init_files` table; `kunit_attach_mm()` attaches
 an mm but never touches `current->files`. The first `get_unused_fd_flags()` in a
 case therefore returns **descriptor zero, deterministically**. Three cases
 install a live sync-file there and submit it as a real acquire fence, asserting

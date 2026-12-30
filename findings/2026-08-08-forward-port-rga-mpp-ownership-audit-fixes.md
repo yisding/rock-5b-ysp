@@ -16,6 +16,10 @@
 > The `0095`–`0096` ownership, staging-alias, and fault-admission gates remain
 > unverified.
 
+> **Update 2026-12-30:** full production conformance passes with `0097` since
+> [6.18.65](2026-11-30-forward-port-6-18-65-production-conformance-run.md). The
+> focused gates named above have still not been run.
+
 ## Result
 
 Two independently reviewed commits close the source-level gaps found after

@@ -3,7 +3,8 @@
 Seven engineering corrections prepared from the 2026-07-30 audit of the
 mainline RKVDEC and Verisilicon Hantro drivers.
 
-> **⚠️ Three of the seven are defective and must not be sent as written.**
+> **⚠️ Four of the seven must not be sent as written: two are defective and two do
+> nothing.**
 > A 2026-08-02 adversarial re-read against the mainline source these patches
 > target found that `0004` self-deadlocks, `0002` violates the V4L2 format
 > contract, and `0005`/`0006` are no-ops carrying `Fixes:` tags for a
@@ -21,7 +22,7 @@ mainline RKVDEC and Verisilicon Hantro drivers.
 | Author/sign-off | `Yi Ding <yi.s.ding@gmail.com>` |
 | Scope | Current mainline RKVDEC/Hantro only; no maxline or other not-yet-merged driver changes |
 | Runtime state | **Not hardware-tested** |
-| Series state | **Not sendable as written** — 3 of 7 defective, see above |
+| Series state | **Not sendable as written** — `0002` and `0004` are defective, `0005` and `0006` do nothing; see above |
 
 ## Contents
 

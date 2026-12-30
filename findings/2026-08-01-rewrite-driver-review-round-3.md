@@ -24,7 +24,9 @@
 > Two things changed from the plans below during implementation, both recorded
 > in § Fix status: §3's encoder register fix rested on a wrong assumption about
 > INT_CLR, and §11's errno change was dropped as an undeclared ABI change.
-> §14 (the test-file split) is **not** done.
+> §14 (the test-file split) is **not** done. Update 2026-12-30: it is done in the
+> [refactored drivers](2026-12-29-rewrite-drivers-split-and-refactored.md), which
+> are not published. In the published ones the tests are at the end of each file.
 
 ## Result
 
@@ -680,8 +682,8 @@ of `ALIGN(w,16)*ALIGN(h,16)/16`. The header term — carried verbatim from BSP
 the **unaligned** width. `vir_top + vir_bottom` can reach 30 > 28, and
 `padded_width` need not be 16-aligned, so the two disagree in the unsafe
 direction. At `width=3840, height=2160, vir_left=1, vir_top=vir_bottom=15`:
-header `ALIGN(3841*2188/16, 64) = 525,248` vs the payload model's
-`3856*2192/16 = 528,352` — a 3,104-byte shortfall. `payload_base` is placed at
+header `ALIGN(3841*2188/16, 64) = 525,312` vs the payload model's
+`3856*2192/16 = 528,272` — a 2,960-byte shortfall. `payload_base` is placed at
 `binding->offset + header_size`, and `required_span = header_size + payload_size`
 is the only thing compared against `dmabuf->size`.
 
@@ -1131,8 +1133,9 @@ of §1's FBC header walk.
 
 No kernel was booted and no hardware was run for this finding; every claim is
 source reading against the pinned tips named in the header, re-verified by the
-reviewer after the fan-out reported it. **No fix has been written** — every "fix
-plan" above is DESIGN and none has been compiled, let alone run.
+reviewer after the fan-out reported it. The "fix plans" are as written before the
+fixes; what was then built is in § Fix status. The fixes were first compiled, and
+later run on the board as part of newer tips.
 
 Severity ratings assume the stated threat model (unprivileged opener of
 `/dev/mpp_service` and `/dev/rga`); on a board where those nodes are root-only,

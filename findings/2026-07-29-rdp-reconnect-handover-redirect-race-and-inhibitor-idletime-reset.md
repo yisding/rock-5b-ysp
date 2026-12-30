@@ -225,6 +225,6 @@ needs a cross-GRD/GDM acknowledgement change.
   Act-2 deaf state until the system daemon is restarted.
 - Source fix complete and public at `release/50.2-rkmpp@c4ef3c9`; source/native
   package and signature gates pass. Replacement PPA source `18654077` is
-  Published with binary `247717203` after build `33461880` succeeded;
-  installation and the measured idle reconnect reproduction remain the handoff
-  gates. Do not restore `a3a1a32` wholesale.
+  Published with binary `247717203` after build `33461880` succeeded, and
+  it is installed. The measured idle reconnect reproduction is the one gate
+  left (still open on 2026-12-30). Do not restore `a3a1a32` wholesale.

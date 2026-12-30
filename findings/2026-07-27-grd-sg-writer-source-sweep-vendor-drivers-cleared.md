@@ -34,7 +34,9 @@
 > property of a writer's arithmetic. The five latent defects (D01–D05) stand on
 > their own merits and are unaffected. The `D01`–`D05` identifiers are defined in
 > the vendor-driver latent-defect catalogue, which is kept in the private
-> `rock-5b-security` repository rather than in this tree.
+> `rock-5b-security` repository rather than in this tree. All five were fixed in
+> the forward port on 2026-07-29
+> ([audit](2026-07-29-forward-port-warn-oops-audit-and-fixes.md)).
 
 ## Result
 

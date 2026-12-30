@@ -12,8 +12,8 @@
 ## Result
 
 This is the first time any kernel from the current rewrite tips booted on the
-board, and the first time the rewrite KUnit suites ran on hardware rather than
-under QEMU or KVM.
+board. The KUnit suites had run on the board before, last on 2026-08-08, but not
+with the fixtures repaired since then, which had run only under QEMU or KVM.
 
 | Item | Value |
 |------|-------|

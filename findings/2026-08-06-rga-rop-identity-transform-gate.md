@@ -77,7 +77,8 @@ content tests.
 The new KUnit vectors prove admission and command generation, and the clean
 build proves integration with both maintained kernel contexts.  They do not
 prove ROP-plus-rotation pixel correctness, DMA/IRQ behavior, or a sanitizer-clean
-boot.  The fix has not yet been packaged, booted, or run through the official
-librga suite.  The next hardware gate is an exact-content ROP identity test plus
+boot.  Update 2026-12-30: the fix has since run on the board, and `rga_rop_demo`
+passes in every librga suite run since 2026-12-14.  ROP with rotation is still
+untested.  The next hardware gate is an exact-content ROP identity test plus
 90/180/270-degree ROP outputs on a kernel containing `f96c1e74c83b`, followed by
 the ordinary fatal dmesg and rewrite counter checks.

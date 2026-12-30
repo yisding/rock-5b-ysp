@@ -30,6 +30,10 @@
 > The mechanism is unresolved. The measured data is below; the interpretation is
 > deliberately weaker than it was.
 
+> **Update 2026-12-30:** the VA-API limits discussed below have moved.
+> `rockchip-vaapi` raised `RK_MAX_WIDTH` and `RK_MAX_HEIGHT` to 8192 in `4f979e0`
+> (2026-08-04), and the installed `1.0.11+ysp13` has that.
+
 ## Result
 
 `mpp_rkvdec2 ...video-codec: resetting for err 0x23` is the rkvdec2 core
@@ -52,7 +56,7 @@ The driver's error mask is `0xf0` (bits 4-7), so of the three bits set only
 `PICSIZE_B_Bossen_1.bit` (HEVC Main, level 5.1, **8440x1056**) is the
 conformance vector that surfaced this, and it is the only one of 163 that
 produces any reset. The stream is legal: HEVC level 5.1 allows
-`pic_width_in_luma_samples` up to `Sqrt(MaxLumaPs * 8)` ≈ 16888, and the PICSIZE
+`pic_width_in_luma_samples` up to `Sqrt(MaxLumaPs * 8)` ≈ 8444, and the PICSIZE
 vectors exist to sit at the level's geometric corner.
 
 Two structural details explain the shape of the log:
@@ -346,9 +350,9 @@ source`). **There is no published min/max picture-size range for the decoder.**
 - **The 8192 boundary is height-specific.** It was bisected to (8192, 8200] **at
   height 1056 only**. 8200x128 is clean, so the boundary is a surface in at
   least two dimensions, not a single number. Nothing here maps that surface.
-- **The period-4 failure pattern is unexplained** and was observed on synthetic
-  x265 output only; it has not been checked against `PICSIZE_B` itself or any
-  real-world stream.
+- **The period-4 failure pattern** is core assignment (see above). It was observed
+  on synthetic x265 output only; it has not been checked against `PICSIZE_B`
+  itself or any real-world stream.
 - **The clock figure is a two-point fit** from inter-reset spacing, assuming the
   threshold register counts aclk cycles and that spacing = budget + constant
   overhead. Neither assumption is confirmed against the TRM.
@@ -423,7 +427,7 @@ finish" failure mode.
   reading the log chasing a hardware fault that never happened.
 - **The `_50MS`/`_100MS` macro names should be corrected to their cycle counts**
   or to measured values. They are BSP-inherited and misleading; any future
-  timeout tuning that trusts them starts 22 % off.
+  timeout tuning that trusts `_50MS` starts 18 % off.
 - Relates to the [MPP HEVC parser-state repair evidence](../vendor-libraries/mpp/docs/mpp-library-architecture.md#hevc-parser-state-must-follow-syntax-identity-not-poc-or-numeric-id-alone)
   and the [VA-API decode scorecard](../video-libraries/vaapi/docs/validation.md#decode-and-conversion-conclusions).
 

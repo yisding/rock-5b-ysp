@@ -10,6 +10,13 @@
 > Date: 2026-07-29
 > Trust: CODE-INSPECTED, COMPILE-VERIFIED — no booted kernel, no hardware run
 
+> **Update 2026-12-30:** the rotation test asked for below ran in December and
+> failed at first. Two checks added on 2026-08-11 refused librga's 90°/270° jobs
+> again: the [clip window](2026-12-15-rewrite-rga-clip-gate-rejected-librga-rotate-and-fill.md)
+> and the [direct-fd check](2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md).
+> With both corrected, every librga, GStreamer and FFmpeg rotate case has passed
+> on the board since [2026-12-17](2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md).
+
 ## Result
 
 A 13-slice full-file review (five MPP slices, eight RGA slices, every line of

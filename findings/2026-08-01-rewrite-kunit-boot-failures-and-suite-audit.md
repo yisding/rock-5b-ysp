@@ -5,6 +5,10 @@
 > Date: 2026-08-01
 > Trust: MEASURED (boot KTAP), SOURCE-INSPECTED, ROOT-CAUSED, FIX-COMPILE-VERIFIED — booted rerun still pending
 
+> **Update 2026-12-30:** the rerun passed. On 2026-08-05 a later tip,
+> `19634f4eebba`, ran all 92 MPP + 152 RGA cases on the board with live lockdep
+> ([finding](2026-08-05-rewrite-rga-librga-swiotlb-fence-status.md)).
+
 ## Result
 
 Boot #28 ran `rk_mpp_rewrite` 90/90 green and `rockchip-rga-rewrite` 150/152.
