@@ -1,0 +1,143 @@
+# Rewrite drivers split into many files and refactored; checked against simulated hardware, not yet on the board
+
+> Scope: clean-room rewrite MPP and RGA drivers (status track 4)
+> Source: `drivers/video/rockchip/{mpp,rga}-rewrite`; before: `72739c352be9`, one file for
+> each driver; after: `d4b6c6a749e2` on branch `rewrite-arch`, 190 commits later
+> Date: 2026-12-29
+> Trust: SOURCE-INSPECTED, COMPILE-VERIFIED; the drivers' logic checked in a virtual machine
+> and against simulated hardware; PARTIAL: not run on the board
+
+**Board result: open.** The refactored drivers HAVE NOT RUN ON THE BOARD yet. Everything
+below comes from builds, from tests in a virtual machine, and from reading.
+
+## Result
+
+Each driver was one C file of about 24,000 lines. Now each is a directory with one file for each
+subject, and a test file beside each source file. The interface to userspace is the same. How the
+drivers work today is in the
+[architecture guide](../kernel-drivers/docs/rewrite-driver-architecture/README.md).
+
+| | MPP before | MPP after | RGA before | RGA after |
+|---|---:|---:|---:|---:|
+| Driver code, lines | 16,423 | 13,395 | 12,890 | 10,902 |
+| Longest function, lines | 315 | 66 | 293 | 69 |
+| Functions over 80 lines | 27 | 0 | 18 | 0 |
+
+### Why
+
+The drivers worked: the state before this change
+[passed conformance on the board](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)
+the day before. But the
+[review of 2026-12-20](2026-12-20-rewrite-driver-critique-recovery-ownership-rule-duplication.md)
+had shown that they were too hard to change safely. The same rule stood in several places, and a
+job that ended could take many paths. What was simplified:
+
+- **One way for a job to end.** A job stays in the slot of its core until the core has stopped.
+  Whoever comes first, the interrupt, the watchdog, an IOMMU fault, a close or an unbind, ends it.
+  The records that proved who was allowed to do so are gone.
+- **One place for each resource.** What a run has mapped, powered or switched on is recorded where
+  it is held, and one function gives it back.
+- **RGA requests in four steps:** find the buffers, check the request, choose a core, and work out
+  the registers. Code that writes registers no longer reads the request from userspace.
+- **Hard CCU alone in one file.** It can be removed by deleting three files and a few lines in
+  others, which was tried. The owner decided to keep it until it has been
+  [tested on the board](../kernel-drivers/mpp/docs/hard-ccu-test-plan.md).
+
+### How it was checked
+
+- **Against the old code.** The same random calls went to the old and the new driver on simulated
+  hardware, and the results, register accesses and their order were compared, in the final checks with 12,288
+  sequences for each driver. The RGA code that works out registers was compared on more than 280
+  million random requests. Every difference is a change listed below.
+- **KUnit** in a virtual machine on Linux 7.4, also with KASAN and lockdep. On Linux 6.18 all
+  suites passed too, but on an earlier state of the work (`aca99aee416c`) and without KASAN.
+- **Planted faults.** A reviewer who had not written the change broke the new code on purpose, in
+  several hundred places over all steps, and looked at what the tests noticed. Where they noticed
+  nothing, a test was added if one was possible. A few faults still go unnoticed; most need a real device.
+- **Threads.** Many threads submitted, cancelled and closed RGA requests at once, under KASAN and
+  lockdep.
+- Builds without warnings, with sparse, without the tests, and as modules.
+
+One thing is unexplained. On a busy host, one run of the simulation reported a stalled CPU in the
+guest. No function of the drivers was in the part of the trace that was read, and it did not
+happen again.
+
+### What changed in behaviour
+
+For programs:
+
+- **One decode stream may use both decoder cores at once** (in the code; **not yet tested on the
+  board**, see below).
+- Rare errors have other numbers: running out of memory while importing a buffer is now reported
+  as such, and an RGA request that is closed while it moves to another core ends with `-EFAULT`.
+- If several acquire fences of an RGA request fail, the first one in the request counts.
+- A dma-buf of size 0 is refused.
+
+For scripts and people reading logs:
+
+- MPP debugfs: the counter `quarantine_count` and the section `# clusters` are gone. Reading
+  `state` can fail with `-EBUSY` in the moment when a job starts or ends. The interrupt column is 0
+  when the core is off.
+- RGA debugfs appears before the first core has been probed.
+- Both drivers use one wording when a core does not stop: `retrying`, with the reason. On such
+  a core, unbind and shutdown wait as before.
+
+Inside:
+
+- Shutting down a decoder pair ends its jobs at once with `-ESHUTDOWN`. Before, some of them were
+  still started. Apart from the overlap, this is the only place where MPP writes registers
+  differently.
+- After it has reset a core because of a decode error, the driver no longer waits for the bus to
+  become idle. The reset has already stopped it.
+
+### Bugs found and fixed
+
+In code that runs today:
+
+- **A buffer had two addresses.** The two decoder cores share one address space, but the driver
+  mapped a buffer once for each core. The cores recognise a common reference frame by its address,
+  so the later frame did not wait for the earlier one. The fix (`fab77cd87173`) records that address
+  registers read back on an RK3588 differed for every reference that came from the other core. This
+  is a likely cause of the
+  [corruption](2026-08-07-rewrite-mpp-same-session-dual-core-dispatch-race.md) that led to the
+  limit of one decode job per session. A buffer is now mapped once per address space, and the limit
+  is gone from the code. **That the picture is right with overlapping frames is still open.**
+- After a core had been removed, a cached import could keep an address that was no longer valid.
+- A failed probe of an MPP core freed a structure before the IOMMU fault handler that uses it was
+  removed.
+- RGA left an interrupt line masked, or unmasked on a dead core, after some failed recoveries.
+- On the mainline line, RGA did not wait for the end of cache maintenance before a start, when it
+  had mapped user memory itself. Since Linux 7.1 the driver has to do this.
+- Unloading the RGA module did not wait for work that was still waiting for a fence.
+
+In hard CCU, which no board uses: an interrupt could be lost, a fault handler could read a register
+of a core in reset, the coordinator could be told to use cores that were not switched on, and one
+failed start could block the decoder until reboot. The refactor itself added one more, a missing
+check when a core and its coordinator are set to different modes; its review found it.
+
+In the checks: one KUnit case could not fail. One static check had reported success without
+running, and three of four pattern rules had never been read by their tool. The old source audits
+were replaced by one short [rule table](../kernel-drivers/tests/rewrite-layering-check.py).
+
+## Boundary
+
+- **Nothing here has run on an RK3588.** The simulation has no real clocks, resets, caches or
+  IOMMU. It runs one thread, never suspends, and its cores always stop.
+- Bit-exact output, speed, suspend, unbind under load, recovery after a real timeout or IOMMU
+  fault: all of it has to be measured again. The results of 2026-12-28 belong to the old code.
+- Hard CCU has never run on hardware, before or after.
+- Several known defects are still there, among them the loss of AV1 until reboot after one error.
+  They are in the [consolidation plan](../kernel-drivers/docs/rewrite-consolidation-plan.md).
+
+## Verification gate
+
+On one boot of a `rewrite-debug` kernel with these drivers, then again on a release kernel:
+
+1. The [KUnit gate](../kernel-drivers/docs/rewrite-kunit.md#reading-the-boot-result) passes.
+2. The [conformance run](../kernel-drivers/tests/conformance.md) passes every required case, and
+   the librga outputs equal those of 2026-12-28.
+3. H.264 and HEVC streams with overlapping frames decode bit-exact in many repeats, under load too.
+4. Unbind and rebind of each core, and suspend and resume, while jobs run.
+5. A short RGA copy in a loop is not slower than before.
+
+Then replace the line "Board result" at the top.

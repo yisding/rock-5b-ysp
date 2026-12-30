@@ -206,10 +206,11 @@ The `/dev/rga` driver — session lifetime, userptr/dma-buf imports, and the 10-
 - [`2026-07-20`](2026-07-20-rga2-unmapped-page-table-dma-sync.md) — RGA2 syncs page-table memory through an unmapped DMA address
 - [`2026-07-17`](2026-07-17-rga-session-close-uaf.md) — RGA session-close force-free ignores refcounts; a leaked test handle exposed it as a kernel Oops
 
-### Clean-room rewrite drivers (70)
+### Clean-room rewrite drivers (71)
 
 The from-scratch MPP/RGA replacement: reviews, soft-CCU wedges, and reset/lifecycle races.
 
+- [`2026-12-29`](2026-12-29-rewrite-drivers-split-and-refactored.md) — Rewrite drivers split into many files and refactored; checked against simulated hardware, not yet on the board
 - [`2026-12-28`](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md) — Rewrite 6.18 PPA alpha boots and passes conformance; its RGA output matches the forward port
 - [`2026-12-23`](2026-12-23-rewrite-drivers-reduced-vm-checked.md) — Rewrite drivers reduced by 13 percent; two RGA defects fixed; hard CCU left alone
 - [`2026-12-23`](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md) — Third rewrite review: 19 defects fixed on both lines; stale IOMMU translations and misplaced overlays lead the list
@@ -391,6 +392,7 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 `status.md` always uses current numbers.
 
 <!-- findings-index:start -->
+- [`2026-12-29-rewrite-drivers-split-and-refactored.md`](2026-12-29-rewrite-drivers-split-and-refactored.md) — Rewrite drivers split into many files and refactored; checked against simulated hardware, not yet on the board
 - [`2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md`](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md) — Rewrite 6.18 PPA alpha boots and passes conformance; its RGA output matches the forward port
 - [`2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md`](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md) — Third rewrite review: 19 defects fixed on both lines; stale IOMMU translations and misplaced overlays lead the list
 - [`2026-12-23-rewrite-drivers-reduced-vm-checked.md`](2026-12-23-rewrite-drivers-reduced-vm-checked.md) — Rewrite drivers reduced by 13 percent; two RGA defects fixed; hard CCU left alone
