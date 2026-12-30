@@ -68,12 +68,10 @@ function custom_kernel_make_params__ysp_real_build_stamp() {
 # built in two directories gets 0 hits with CCACHE_BASEDIR set, and 1 hit with
 # CCACHE_NOHASHDIR=1.
 #
-# This is the ONLY available mitigation, not a belt-and-braces one. Pinning
-# LINUXFAMILY was tried and measured not to work -- config-prepare.sh:141 resets
-# it unconditionally from BOARDFAMILY after any config or command-line value, and
-# LINUXSOURCEDIR at :284 is likewise an unconditional declare -g. So the worktree
-# path genuinely can move out from under the cache, and nothing upstream of ccache
-# can stop it.
+# Pinning LINUXFAMILY from a config or the command line does not work:
+# config-prepare.sh resets it from BOARDFAMILY afterwards. The late_family_config
+# hook at the end of this file does pin it, which keeps the worktree path stable;
+# this setting covers what still moves, such as a kernel series bump.
 #
 # ENABLING THIS COSTS ONE FULL COLD BUILD. hash_dir is part of the key
 # COMPUTATION, so every object already cached with hash_dir=true becomes
@@ -118,8 +116,8 @@ function kernel_make_config__ysp_ccache_nohashdir() {
 # LINUXFAMILY is never made readonly. So a value set here reaches all three
 # consumers: the worktree path, the default patch dir, and the package name.
 #
-# Why rockchip64: it is what rockchip64_common.inc:28-42 sets for the branches
-# Armbian knows (current/edge/bleedingedge). The ysp flavors use a custom BRANCH
+# Why rockchip64: it is what rockchip64_common.inc sets for the branches Armbian
+# knows (oldlts/current/edge/bleedingedge). The ysp flavors use a custom BRANCH
 # as their per-slot install mechanism, fall through that case, and inherit
 # BOARDFAMILY instead -- which Armbian renamed to rockchip-rk3588, silently
 # moving the patch dir, the worktree and the package name at once. There is no

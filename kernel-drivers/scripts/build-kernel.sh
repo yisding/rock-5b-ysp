@@ -7,14 +7,15 @@
 # One front-end, explicit flavors. Local flavors drive the external Armbian
 # build tree to produce installable .debs; ppa-* flavors delegate to the
 # source-package exporter; maxline-* flavors delegate to the pinned upstream
-# 7.2-rc3 packaging build. The per-flavor map (source tree, patch prefix,
+# 7.4 packaging build. The per-flavor map (source tree, patch prefix,
 # config, install path) is documented in
 # ../docs/kernel-builds.md — read that first.
 #
 #   Local Armbian .debs (engine below, ex build-armbian-deb.sh):
 #     forward-port         production forward-port kernel (AV1/MPP/RGA vendor port)
 #     forward-port-debug   KASAN/lockdep debug build of the forward-port kernel
-#     rewrite              production clean-room rewrite kernel (untested flavor)
+#     rewrite              production clean-room rewrite kernel (this flavor has not
+#                          been booted; the PPA alpha has)
 #     rewrite-debug        KASAN/lockdep debug build of the clean-room rewrite kernel
 #
 #   Each local flavor installs into its OWN package slot (Armbian BRANCH), so
@@ -30,7 +31,7 @@
 #     ppa-rewrite-7.3-rc2  unsigned source package (… kernel-alpha-7.3-rc2)
 #     ppa-rewrite-7.4      unsigned source package (… kernel-alpha-7.4)
 #     maxline-public       pinned maxline package (kernel-versions/maxline/build-kernel.sh public)
-#     maxline-wip          pinned 7.2-rc3 maxline package (… wip)
+#     maxline-wip          pinned maxline package with the WIP patches (… wip)
 #
 # USAGE
 #   bash build-kernel.sh <flavor>                  # build
@@ -56,8 +57,8 @@
 #   3. Debug flavors: stage the ramoops DT patch, the flavor's Armbian config
 #      (which sources the shared debug-instrumentation fragment), and seed the
 #      base .config from the running /boot/config-$(uname -r).
-#   4. Disable the two Armbian core media patches that collide with this
-#      tree's self-contained DT (media-0001 rkvdec, media-0007 vsi AV1 iommu).
+#   4. Disable the four Armbian core patches that collide with this tree's
+#      self-contained DT and IOMMU changes (see DISABLE_PATCHES).
 #   5. Run ./compile.sh with USE_CCACHE and USE_TMPFS passed as ARGUMENTS
 #      (see below).
 #   6. Print the new P####-C#### hash and the deb paths.
@@ -124,8 +125,8 @@ fi
 ARMBIAN_BUILD="${ARMBIAN_BUILD:-$PRIMARY_ARMBIAN_BUILD}"
 KERNEL_SERIES="${KERNEL_SERIES:-6.18}"
 # Local-flavor patches are BASE_TAG..HEAD. "auto" is resolved only after the
-# flavor selects KERNEL_TREE: the forward-port tree is based directly on v6.18,
-# while the rebased rewrite tree is based on a later v6.18.x stable tag.
+# flavor selects KERNEL_TREE, because the trees need not share a base. Today both
+# the forward-port and the rewrite tree sit on a v6.18.x stable tag.
 BASE_TAG="${BASE_TAG:-auto}"
 # LINUXFAMILY: settable, but ONLY from a late_family_config extension hook.
 #
@@ -147,7 +148,7 @@ BASE_TAG="${BASE_TAG:-auto}"
 #   package name   linux-image-${BRANCH}-${LINUXFAMILY}
 #
 # rockchip64 is the value Armbian itself uses for a mainline branch
-# (rockchip64_common.inc:28-42, for current/edge/bleedingedge); these flavors use
+# (rockchip64_common.inc, for oldlts/current/edge/bleedingedge); these flavors use
 # a custom BRANCH as their install-slot mechanism, fall through that case, and so
 # inherit BOARDFAMILY instead. Forcing it back also realigns the install slot with
 # what install-kernel.sh and the docs describe.
@@ -189,7 +190,7 @@ fi
 
 # Armbian kernel patch archive branch. Deliberately NOT derived from the family
 # above: the family is whatever Armbian currently says, while this names the
-# directory that actually exists and holds the 177 core patches this tree has
+# directory that actually exists and holds the core patches this tree has
 # always built against. Names BOTH the directory this script stages into and the
 # one Armbian reads from -- see ARMBIAN_KERNELPATCHDIR below.
 KBRANCH="${KBRANCH:-rockchip64-6.18}"
@@ -339,7 +340,7 @@ newest_reachable_stable_tag() {
 		--list "$series_tag.*" --sort=-v:refname)
 
 	# A flavor tree may intentionally sit directly on the initial release and
-	# have no v6.18.x tag in its ancestry (the forward-port tree does today).
+	# have no v6.18.x tag in its ancestry (the forward-port tree once did).
 	if git -C "$KERNEL_TREE" rev-parse --verify "$series_tag^{commit}" >/dev/null 2>&1 &&
 	   git -C "$KERNEL_TREE" merge-base --is-ancestor "$series_tag" HEAD; then
 		printf '%s\n' "$series_tag"
@@ -1026,7 +1027,7 @@ if [ "$MODE" = "patch-only" ]; then
 	#
 	# Do NOT byte-compare the whole file against $KERNEL_TREE. The worktree is
 	# an Armbian stable base plus Armbian's own patches plus this flavor's
-	# series, while the flavor tree sits on a plain v6.18 base, so the two differ
+	# series, while the flavor tree sits on a plain stable base, so the two differ
 	# for entirely legitimate reasons and a whole-file compare fails closed on a
 	# correctly staged worktree. Probe the thing that actually went wrong instead.
 	SHARED_PROBE=drivers/iommu/rockchip-iommu.c

@@ -6,7 +6,7 @@
 #
 # The three `declare -g` lines below are load-bearing. Armbian's
 # config/sources/families/include/rockchip64_common.inc sets KERNEL_MAJOR_MINOR,
-# LINUXFAMILY and LINUXCONFIG from a `case $BRANCH in current|edge|bleedingedge`
+# LINUXFAMILY and LINUXCONFIG from a `case $BRANCH in oldlts|current|edge|bleedingedge`
 # — a branch it does not know falls straight through, and the build then aborts
 # with "BAD config, missing KERNEL_MAJOR_MINOR". Declaring them here is what
 # makes a custom slot name work without patching the Armbian tree.
@@ -16,7 +16,8 @@
 # archive/${KERNEL_PATCH_ARCHIVE_BASE}-${KERNEL_MAJOR_MINOR} and lands on
 # rockchip64-6.18 anyway. It does not: KERNEL_PATCH_ARCHIVE_BASE defaults to
 # LINUXFAMILY, which for a custom BRANCH falls through rockchip64_common.inc's
-# case and inherits BOARDFAMILY (now rockchip-rk3588). Believing this comment is
+# case and inherits BOARDFAMILY (rockchip-rk3588), unless the
+# late_family_config hook in ysp-build-stamp.sh puts rockchip64 back. Believing this comment is
 # exactly how a build once applied ZERO patches and still shipped installable
 # debs. See findings/2026-07-25-armbian-linuxfamily-rename-silent-patch-free-kernel.md.
 

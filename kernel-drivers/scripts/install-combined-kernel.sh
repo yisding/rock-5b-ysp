@@ -11,8 +11,8 @@
 # kernel this repo builds, so neither is conditional any more.
 #
 # This name is kept because install.md, the validation runbook, the READMEs and
-# dated findings all cite it. It forwards to install-kernel.sh with the
-# production forward-port slot; override with SLOT= as before.
+# dated findings all cite it. It forwards to install-kernel.sh, which infers the
+# slot from PHASH.
 #
 #   sudo RECOVERY_READY=1 PHASH='P####-C####' bash install-combined-kernel.sh
 # =============================================================================

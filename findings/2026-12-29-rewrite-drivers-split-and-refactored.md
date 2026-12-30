@@ -67,7 +67,8 @@ job that ended could take many paths. What was simplified:
   lockdep.
 - **Real address translation.** The way RGA3 gets user memory in one piece was also run against an
   emulated Arm SMMUv3: buffers from 2 KiB to 9 MiB arrive whole, and a failure half way is undone.
-- Builds without warnings, with sparse, and without the tests. Both drivers were loaded and
+- Builds without warnings, with sparse, and without the tests. The KASAN build for the board
+  has two, about stack size in test functions (see below). Both drivers were loaded and
   unloaded as modules 50 times, under KASAN and lockdep.
 
 One thing is unexplained. Three times a run of the simulation reported a stalled CPU in the guest
@@ -167,9 +168,27 @@ are replaced by one short rule table, `rewrite-layering-check.py`, on the docume
   the hardware were gone. May it be `-EOPNOTSUPP`?
 - **Upstream habits.** Who is named as maintainer, and is a device tree binding wanted?
 
+## The kernel for the board test
+
+Built on 2026-12-30 with the `rewrite-debug` flavor of `build-kernel.sh`, from the final
+commit. **Not installed or booted yet.**
+
+| Item | Value |
+|---|---|
+| Build hash | `P9377-Cad24` |
+| Release | `6.18.71-video-rewrite-kasan-rockchip64` |
+| Embedded source | `(g3a94f0ec108f)` |
+| Checked in the package | `KASAN`, `PROVE_LOCKING`, `DMA_API_DEBUG`, both drivers and both KUnit suites built in |
+| Image in memory | 114 MiB; the board's load map has room for 188 MiB |
+| Build log | no error; two warnings, both for test functions whose stack frame is over 2,048 bytes under KASAN (`rga_ioctl_kunit.c`: 2,176, `rga_job_kunit.c`: 2,096) |
+| Build time | 386 minutes, on a busy and hot board |
+
+Compared with the last KASAN build, `P7e7d-Cad24`, the configuration lists more security
+modules in `CONFIG_LSM`. That comes from Armbian's configuration, not from the drivers.
+
 ## Verification gate
 
-On one boot of a `rewrite-debug` kernel with these drivers, then again on a release kernel:
+On one boot of that kernel, then again on a release kernel:
 
 1. The KUnit gate passes, with the documentation branch's list of 148 + 189 cases.
 2. The [conformance run](../kernel-drivers/tests/conformance.md) passes every required case, and
