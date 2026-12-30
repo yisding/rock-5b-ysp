@@ -147,6 +147,8 @@ check_suite()
 		status=0
 	else
 		status=$?
+		grep -aE '^    not ok |^    ok .*# SKIP' "$results" |
+			sed "s/^ */$suite: /" >&2 || :
 	fi
 	actual_hash=$(sha256sum "$names" | awk '{ print $1 }')
 	# Report which cases the boot ran that the manifest does not list, and
@@ -404,13 +406,17 @@ check_boot_log()
 		printf "fatal_regex\t%s\n" "$SUITE_DMESG_FATAL_RE"
 	} > "$report"
 
-	rm -rf "$tmp_root"
 	if [ "$status" != clean ]; then
 		printf "rewrite KUnit boot-log check failed: status=%s interval=%s fatal=%s lockdep=%s report=%s\n" \
 			"$status" "$interval_lines" "$fatal_lines" "$lockdep_state" \
-			"$KUNIT_DMESG_REPORT" >&2
+			"${KUNIT_DMESG_REPORT:-none}" >&2
+		[ "$interval_status" = 0 ] ||
+			echo "  the log does not hold the whole KUnit run" >&2
+		sed 's/^/  fatal: /; 10q' "$fatal" >&2
+		rm -rf "$tmp_root"
 		return 1
 	fi
+	rm -rf "$tmp_root"
 	printf "rewrite KUnit boot-log check passed: interval=%s lockdep=%s\n" \
 		"$interval_lines" "$lockdep_state"
 }
