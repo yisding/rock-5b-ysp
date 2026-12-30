@@ -44,6 +44,7 @@
 #   ARMBIAN_CLEAN_LEVEL=make-kernel bash build-kernel.sh …   # discard all Kbuild metadata
 #   BASE_TAG=v6.18.42 bash build-kernel.sh rewrite-debug  # expert patch-base override
 #   KERNEL_TREE=/path PATCH_PREFIX=my-series bash build-kernel.sh forward-port  # expert override
+#   KERNEL_TREE=/path KERNEL_TREE_BRANCH=name bash build-kernel.sh rewrite-debug  # another branch of the rewrite
 #
 # LOCAL-FLAVOR MECHANICS (validated against Armbian 6.18.37/26.08.0-trunk;
 # re-check the skip list and core patch names when the Armbian base moves):
@@ -507,7 +508,7 @@ case "$FLAVOR" in
 		STAGING="${STAGING:-$WORKSPACE/rewrite/patches}"
 		FLAVOR_CONFIG_NAME="rock5b-video-rewrite"
 		FLAVOR_BRANCH="video-rewrite"
-		FLAVOR_BRANCH_GUARD="rk3588-rewrite-6.18"
+		FLAVOR_BRANCH_GUARD="${KERNEL_TREE_BRANCH:-rk3588-rewrite-6.18}"
 		FLAVOR_VERIFY_CONFIGS="${FLAVOR_VERIFY_CONFIGS:-CONFIG_ROCKCHIP_MPP_REWRITE CONFIG_ROCKCHIP_RGA_REWRITE}"
 		;;
 	rewrite-debug)
@@ -517,7 +518,7 @@ case "$FLAVOR" in
 		FLAVOR_CONFIG_NAME="rock5b-rewrite-debug-kernel"
 		FLAVOR_IS_DEBUG=1
 		FLAVOR_BRANCH="video-rewrite-kasan"
-		FLAVOR_BRANCH_GUARD="rk3588-rewrite-6.18"
+		FLAVOR_BRANCH_GUARD="${KERNEL_TREE_BRANCH:-rk3588-rewrite-6.18}"
 		FLAVOR_VERIFY_CONFIGS="${FLAVOR_VERIFY_CONFIGS:-CONFIG_KUNIT \
 			CONFIG_KUNIT_DEBUGFS CONFIG_KUNIT_DEFAULT_ENABLED \
 			CONFIG_KUNIT_AUTORUN_ENABLED CONFIG_KASAN CONFIG_PROVE_LOCKING \

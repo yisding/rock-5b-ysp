@@ -5,12 +5,16 @@
 > Phase 3 and the test moves of Phase 5 are done, and MPP lost what needs no
 > board result
 > ([finding](../../findings/2026-12-23-rewrite-drivers-reduced-vm-checked.md)).
+> In the last days of December both drivers were split into files and refactored,
+> which does most of Phases 4 and 5. That work is local, unpublished and has not run
+> on the board
+> ([finding](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md)).
 > Phases 0–2 have not started. The register rows that
 > needed neither a board result nor an owner decision were fixed on 2026-12-22
 > ([finding](../../findings/2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md))
 > and 2026-12-23
 > ([finding](../../findings/2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md)). Decisions D1–D5 below
-> are the owner's and gate Phases 2–5.
+> are the owner's and gate Phases 2–5; D1 and D4 are made.
 >
 > **Canonical gap:** the
 > [2026-12-20 driver critique](../../findings/2026-12-20-rewrite-driver-critique-recovery-ownership-rule-duplication.md),
@@ -61,8 +65,8 @@ flowchart LR
   p2 --> p4 --> p5
 ```
 
-1. **Run before refactoring.** The recovery code has never executed on
-   hardware. Rewriting it first would be rewriting blind, and two policy
+1. **Run before refactoring.** The recovery code has hardly executed on
+   hardware: only three killed clients, on 2026-12-20, and no injected fault. Rewriting it first would be rewriting blind, and two policy
    questions (D2, and what AV1 needs after an error) can only be answered by
    watching the hardware.
 2. **Bound before subtracting.** Bounding failures is a small change with a
@@ -79,10 +83,10 @@ Phases 3 and 4 are independent of each other and may run in either order.
 
 | ID | Question | Recommendation | Why | If decided the other way |
 |---|---|---|---|---|
-| D1 | Keep hard CCU in the rewrite? | Remove it. | The device tree selects soft CCU, the vendor defaults to soft, and [hard CCU has no hardware result](../iommu/docs/rewrite-hard-ccu-finding.md). Retry successors, retry tokens and group closure records exist for it, and register rows M6, M10 and M14 are hard-CCU only. The cluster power lease stays: soft CCU also needs every sibling core powered. | Hard CCU needs its own board qualification before Phase 4, and M6 is fixed in Phase 2. |
+| D1 | Keep hard CCU in the rewrite? | **Decided by the owner on 2026-12-28:** "Keep it, isolate it, and come up with a plan for us to test hard CCU so that we can make a decision as to whether to keep it (and maybe even turn it on by default) or remove it." | The recommendation had been to remove it: the device tree selects soft CCU, the vendor defaults to soft, and [hard CCU has no hardware result](../iommu/docs/rewrite-hard-ccu-finding.md). | In the refactored, unpublished driver it is alone in one file. The [test plan](../mpp/docs/hard-ccu-test-plan.md) leads to the second decision. |
 | D2 | What happens when DMA stop cannot be proved? | Retain what the engine may still touch, return an error, never block the caller, never widen beyond the device. | The current retry-forever loops turn an unproved stop into a hung unbind, a hung reboot or an unkillable process. Retaining memory is the safe part of the policy; waiting is not. | The loops stay, and Phase 2 only scopes quarantine to the device and makes waits killable. |
 | D3 | How are per-opener limits sized? | Fixed per-session caps, set from measured high-water marks with margin, and a per-opener pin budget. | No limit exists today. `RLIMIT_MEMLOCK` is the conventional charge for long-term pins, but its usual default is probably smaller than one 4K frame; measure before choosing it. | Charge `RLIMIT_MEMLOCK` and document the limit userspace must raise. |
-| D4 | Who owns the RGA3 IOVA space? | Decide after the Phase 5 experiment. Prefer the DMA API alone. | The hand-rolled IOVA path needs an export from `dma-iommu.c` that hands out the DMA layer's private allocator. | Own a paging domain outright and map every buffer through it. |
+| D4 | Who owns the RGA3 IOVA space? | **Decided by the owner on 2026-12-29:** the DMA API owns it alone. | The driver took addresses from the DMA layer's private allocator, through an export of our own, and mapped the pages itself. The public `dma_iova_*` functions do the same, in 6.18 and in 7.4. | Done in the refactored, unpublished driver; the board run is open. The published drivers still need the export. |
 | D5 | Which rotate encodings are accepted where RGA2 and RGA3 decode them differently? | Accept the encodings the recorded librga, GStreamer and FFmpeg traffic contains; refuse the rest. | Today one encoding gives a mirror on one core and identity on the other, and the scheduler picks the core. | Keep per-core vendor semantics and refuse such requests unless the caller forces a core. |
 
 ## Phases
@@ -146,13 +150,14 @@ The translation-extent experiment for M7 runs from the private
 `rock-5b-security` harness. Record only whether the IOMMU contained it.
 
 Predictions from the source, to confirm or falsify: an AV1 error interrupt
-removes AV1 until reboot (M1); one quarantine blocks every later MPP unbind
-(M2); a failed RGA soft reset leaves an unkillable synchronous caller (R8).
+removes AV1 until reboot (M1). The predictions for M2 and R8 no longer hold: both
+were changed on 2026-12-22, so test that an unbind on another cluster returns and
+that a fatal signal ends the wait.
 
 ### Phase 2 — bound every failure
 
-- **Scope quarantine to the device.** `rk_mpp_hw_remove()` waits only on its
-  own device's quarantined activations.
+- **Scope quarantine to the device.** Done on 2026-12-22 (M2): `rk_mpp_hw_remove()`
+  tests only devices that share the owner's cluster or IOMMU group.
 - **Replace the eleven retry-forever loops** (D2). The proof ladder already
   exists: reset succeeded, then IOMMU isolation, then power domain reported
   off. The change is what happens when every rung fails: log once, count it,
@@ -160,25 +165,23 @@ removes AV1 until reboot (M1); one quarantine blocks every later MPP unbind
   hardware object to stop being devres memory, so a retained reference cannot
   dangle; allocate it normally and free it from its reference-count release.
 - **Shutdown is bounded.** A reboot proceeds regardless.
-- **Synchronous waits are killable** (R8). A killed waiter hands its job to
-  the session, which already owns asynchronous jobs until close.
+- **Synchronous waits are killable** (R8). Done on 2026-12-22: a fatal signal ends
+  the wait. The job itself is still not completed after a failed reset.
 - **AV1 after an error** (M1). If Phase 1 shows the engine idle at an error
   interrupt across repeated injected errors, with no later fault or stray
   interrupt, drop terminal isolation for that case and keep it for timeout and
   IOMMU fault, where the engine may still be running.
 - **Silent leaks get a counter.** Each `WARN_ON_ONCE` whose failure branch
   leaks a job increments a debugfs counter. The AV1 header-model `WARN_ONCE`
-  (M5) becomes a rate-limited debug event, since an ioctl can reach it.
+  (M5) is a one-time info message since 2026-12-20.
 - **The `state` file must work when the driver is stuck.** It currently
   returns `-EBUSY` when its trylock fails.
 - **Per-opener limits** (M4, R7, D3) and `GFP_KERNEL_ACCOUNT` for per-session
   allocations.
-- **Small confirmed fixes**: read-only pins for read-only sources (R6); a
-  hardware reference held across dispatch (R9); sink guards for contiguous
-  buffers by always enabling the RGA2 MMU (R11); the DONE event's core (M9);
-  the encoder thread's status drain after power-down (M11); syscall restart
-  (M12, R10); `rk_mpp_trans_fd_to_iova()` rollback (M13); suspend that waits
-  out the in-flight job (R13). M6 belongs here only if D1 keeps hard CCU.
+- **Small confirmed fixes**: read-only pins for read-only sources (R6); sink guards for contiguous
+  buffers by always enabling the RGA2 MMU (R11); suspend that waits out the
+  in-flight job (R13). Fixed from 2026-12-20 to 2026-12-22: M6, M9, M11, M12,
+  R9 and R10. M13 was withdrawn.
 
 ### Phase 3 — RGA decodes once
 
@@ -212,10 +215,11 @@ Then refactor:
 
 ### Phase 4 — MPP subtracts
 
-- **Remove hard CCU** (D1): retry successors, retry tokens, group closure
-  records and the coordinator descriptor chain. With
-  one attempt per job, the activation's separate reference count goes too,
-  along with M14. Early reclaim (M6) is already deleted and M10 is fixed.
+- **Hard CCU** (D1) stays, isolated, for now. Its retry successors, retry tokens,
+  group closure records and coordinator descriptor chain go only if the
+  [test plan](../mpp/docs/hard-ccu-test-plan.md) ends in removal. One attempt per
+  job is left then, so the activation's separate reference count goes too, along
+  with M14. Early reclaim (M6) is already deleted and M10 is fixed.
 - **Delete write-only fields and unobservable states** (M8). Done on 2026-12-22
   for the fields; `RESOURCES_QUARANTINED` and `CLOSURE_QUARANTINED` remain.
 - **One terminal function.** Error interrupt, timeout, IOMMU fault, abort,
@@ -281,9 +285,8 @@ Then refactor:
   means these runs are serial.
 - **Subtraction can remove something the hardware needs.** That is why Phase 1
   comes first and why the coverage map, not reading, decides what is dead.
-- **Hard CCU may turn out to matter for throughput.** D1 is reversible from
-  history, but only if a measurement asks for it; the Phase 0 performance
-  figure is the first data point.
+- **Hard CCU may turn out to matter for throughput.** That is why D1 keeps it until
+  its [test plan](../mpp/docs/hard-ccu-test-plan.md) has a measurement.
 - **The corpus is only as wide as the consumers run.** Requests no recorded
   consumer issues stay covered by the hand-written emit goldens.
 - **This is a sixth plan.** When Phase 5 closes, fold what remains into the

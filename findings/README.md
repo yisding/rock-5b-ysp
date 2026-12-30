@@ -206,13 +206,14 @@ The `/dev/rga` driver — session lifetime, userptr/dma-buf imports, and the 10-
 - [`2026-07-20`](2026-07-20-rga2-unmapped-page-table-dma-sync.md) — RGA2 syncs page-table memory through an unmapped DMA address
 - [`2026-07-17`](2026-07-17-rga-session-close-uaf.md) — RGA session-close force-free ignores refcounts; a leaked test handle exposed it as a kernel Oops
 
-### Clean-room rewrite drivers (73)
+### Clean-room rewrite drivers (74)
 
 The from-scratch MPP/RGA replacement: reviews, soft-CCU wedges, and reset/lifecycle races.
 
 - [`2026-12-30`](2026-12-30-kernel-lines-on-6-18-71-and-7-4.md) — Forward port and both rewrite lines moved to Linux 6.18.71 and 7.4, with an encoder fix in the rewrite
 - [`2026-12-30`](2026-12-30-rk3588-media-driver-design-choices.md) — Why the BSP, rewrite, mainline, and maxline media drivers differ, and what each is good for
 - [`2026-12-30`](2026-12-30-rewrite-rga-scope-against-the-bsp.md) — RGA features the rewrite lacks against the BSP: rare modes, parallel tasks, and physical addresses, which should stay out
+- [`2026-12-29`](2026-12-29-rewrite-drivers-split-and-refactored.md) — Rewrite drivers split into many files and refactored; checked against simulated hardware, not yet on the board
 - [`2026-12-28`](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md) — Rewrite 6.18 PPA alpha boots and passes conformance; its RGA output matches the forward port
 - [`2026-12-23`](2026-12-23-rewrite-drivers-reduced-vm-checked.md) — Rewrite drivers reduced by 13 percent; two RGA defects fixed; hard CCU left alone
 - [`2026-12-23`](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md) — Third rewrite review: 19 defects fixed on both lines; stale IOMMU translations and misplaced overlays lead the list
@@ -224,9 +225,9 @@ The from-scratch MPP/RGA replacement: reviews, soft-CCU wedges, and reset/lifecy
 - [`2026-12-17`](2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md) — Rewrite 6.18.68 KASAN conformance passes every required case, rotations included
 - [`2026-12-17`](2026-12-17-rewrite-rga-review-gate-mismatches.md) — Review of the rewrite RGA request gates found three more refusals and an fd leak; fixed on both tips
 - [`2026-12-16`](2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md) — Rewrite RGA direct-fd preflight refused librga's pre-swapped 90/270-degree destination; fixed on both tips
-- [`2026-12-16`](2026-12-16-rewrite-6-18-68-debug-kernel-built.md) — Rewrite 6.18 tip with the librga clip fix builds as a KASAN debug package on Linux 6.18.68; not installed
+- [`2026-12-16`](2026-12-16-rewrite-6-18-68-debug-kernel-built.md) — Rewrite 6.18 tip with the librga clip fix builds as a KASAN debug package on Linux 6.18.68
 - [`2026-12-14`](2026-12-14-rewrite-6-18-debug-kernel-first-board-boot.md) — Rewrite 6.18 debug kernel boots on the board: all 263 KUnit cases pass with no sanitizer report
-- [`2026-11-30`](2026-11-30-rewrite-6-18-debug-kernel-built-from-current-tip.md) — Rewrite 6.18 tip builds as a KASAN/lockdep debug package; not installed
+- [`2026-11-30`](2026-11-30-rewrite-6-18-debug-kernel-built-from-current-tip.md) — Rewrite 6.18 tip builds as a KASAN/lockdep debug package
 - [`2026-11-24`](2026-11-24-rewrite-kunit-kvm-gate-and-shared-hw-fixture-constructor.md) — Rewrite KUnit suites run under KVM in the build gate, and MPP hardware fixtures share probe's constructor
 - [`2026-11-23`](2026-11-23-rewrite-kunit-first-execution-fixture-repair-and-case-audit.md) — Rewrite KUnit suites executed for the first time: seventeen fixture failures repaired and five cases removed
 - [`2026-11-22`](2026-11-22-rewrite-6-18-64-7-4-rc3-rebase-and-driver-review.md) — Rewrite lines rebased to Linux 6.18.64 and 7.4-rc3 with twenty driver-review fix commits
@@ -399,6 +400,7 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 - [`2026-12-30-rk3588-media-driver-design-choices.md`](2026-12-30-rk3588-media-driver-design-choices.md) — Why the BSP, rewrite, mainline, and maxline media drivers differ, and what each is good for
 - [`2026-12-30-rewrite-rga-scope-against-the-bsp.md`](2026-12-30-rewrite-rga-scope-against-the-bsp.md) — RGA features the rewrite lacks against the BSP: rare modes, parallel tasks, and physical addresses, which should stay out
 - [`2026-12-30-kernel-lines-on-6-18-71-and-7-4.md`](2026-12-30-kernel-lines-on-6-18-71-and-7-4.md) — Forward port and both rewrite lines moved to Linux 6.18.71 and 7.4, with an encoder fix in the rewrite
+- [`2026-12-29-rewrite-drivers-split-and-refactored.md`](2026-12-29-rewrite-drivers-split-and-refactored.md) — Rewrite drivers split into many files and refactored; checked against simulated hardware, not yet on the board
 - [`2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md`](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md) — Rewrite 6.18 PPA alpha boots and passes conformance; its RGA output matches the forward port
 - [`2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md`](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md) — Third rewrite review: 19 defects fixed on both lines; stale IOMMU translations and misplaced overlays lead the list
 - [`2026-12-23-rewrite-drivers-reduced-vm-checked.md`](2026-12-23-rewrite-drivers-reduced-vm-checked.md) — Rewrite drivers reduced by 13 percent; two RGA defects fixed; hard CCU left alone
@@ -411,12 +413,12 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 - [`2026-12-17-rewrite-rga-review-gate-mismatches.md`](2026-12-17-rewrite-rga-review-gate-mismatches.md) — Review of the rewrite RGA request gates found three more refusals and an fd leak; fixed on both tips
 - [`2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md`](2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md) — Rewrite 6.18.68 KASAN conformance passes every required case, rotations included
 - [`2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md`](2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md) — Rewrite RGA direct-fd preflight refused librga's pre-swapped 90/270-degree destination; fixed on both tips
-- [`2026-12-16-rewrite-6-18-68-debug-kernel-built.md`](2026-12-16-rewrite-6-18-68-debug-kernel-built.md) — Rewrite 6.18 tip with the librga clip fix builds as a KASAN debug package on Linux 6.18.68; not installed
+- [`2026-12-16-rewrite-6-18-68-debug-kernel-built.md`](2026-12-16-rewrite-6-18-68-debug-kernel-built.md) — Rewrite 6.18 tip with the librga clip fix builds as a KASAN debug package on Linux 6.18.68
 - [`2026-12-16-forward-port-6-18-68-production-conformance-run.md`](2026-12-16-forward-port-6-18-68-production-conformance-run.md) — Forward-port 6.18.68 passes production conformance, the encode loop and the RGA2 USERPTR repeats
 - [`2026-12-15-rewrite-rga-clip-gate-rejected-librga-rotate-and-fill.md`](2026-12-15-rewrite-rga-clip-gate-rejected-librga-rotate-and-fill.md) — Rewrite RGA refused librga's clip window, which rejected every 90/270° rotate and imrectangle
 - [`2026-12-14-rewrite-6-18-kasan-first-conformance-run.md`](2026-12-14-rewrite-6-18-kasan-first-conformance-run.md) — Rewrite 6.18 KASAN conformance: MPP and decode are clean, the RGA driver rejects every rotation
 - [`2026-12-14-rewrite-6-18-debug-kernel-first-board-boot.md`](2026-12-14-rewrite-6-18-debug-kernel-first-board-boot.md) — Rewrite 6.18 debug kernel boots on the board: all 263 KUnit cases pass with no sanitizer report
-- [`2026-11-30-rewrite-6-18-debug-kernel-built-from-current-tip.md`](2026-11-30-rewrite-6-18-debug-kernel-built-from-current-tip.md) — Rewrite 6.18 tip builds as a KASAN/lockdep debug package; not installed
+- [`2026-11-30-rewrite-6-18-debug-kernel-built-from-current-tip.md`](2026-11-30-rewrite-6-18-debug-kernel-built-from-current-tip.md) — Rewrite 6.18 tip builds as a KASAN/lockdep debug package
 - [`2026-11-30-forward-port-6-18-65-production-conformance-run.md`](2026-11-30-forward-port-6-18-65-production-conformance-run.md) — Forward-port 6.18.65 passes the full production conformance set
 - [`2026-11-27-forward-port-6-18-64-production-conformance-run.md`](2026-11-27-forward-port-6-18-64-production-conformance-run.md) — Forward-port 6.18.64 production conformance passes except the known H.264 encode corruption
 - [`2026-11-24-rewrite-kunit-kvm-gate-and-shared-hw-fixture-constructor.md`](2026-11-24-rewrite-kunit-kvm-gate-and-shared-hw-fixture-constructor.md) — Rewrite KUnit suites run under KVM in the build gate, and MPP hardware fixtures share probe's constructor

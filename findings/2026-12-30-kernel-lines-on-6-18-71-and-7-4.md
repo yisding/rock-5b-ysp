@@ -97,8 +97,30 @@ Two things are new in the 7.4 package
 
 - Armbian's 7.4 layer adds an IOMMU recovery step, which also runs when our drivers
   restore an IOMMU after a core reset.
-- Android binder is gone. Linux 7.4 has only the Rust version, and the config has no
-  Rust.
+- [Android binder is gone](#linux-74-has-no-c-binder).
+
+## Linux 7.4 has no C binder
+
+Binder is how Android processes call each other. A normal desktop does not use it; only
+Android in a container does (Waydroid, Anbox, redroid). None of those is installed on the
+board, and no binder device is set up.
+
+Linux 6.18 and 7.3 have a C and a Rust version of the driver. 7.4 removed the C one, so our
+6.18 kernels have binder, and the 7.4 alpha and the maxline 7.4 kernels do not.
+
+`CONFIG_RUST` was never turned off on purpose. Kbuild offers it only if it finds `rustc` and
+`bindgen`, and no package here lists them as build dependencies, so it stays off silently.
+
+To get binder back on 7.4 (not tried):
+
+- Add `rustc`, `rust-src` and `bindgen` to the build dependencies. 7.4 wants Rust 1.85 on
+  arm64, and Resolute has 1.93.
+- Set `CONFIG_RUST` and `CONFIG_ANDROID_BINDER_IPC_RUST`.
+- KASAN kernels cannot have it as they are: with GCC, `CONFIG_RUST` and `CONFIG_KASAN`
+  exclude each other.
+
+The other Rust driver that matters to this board is Tyr, for Mali GPUs like the RK3588's. In
+7.4 its own help text still says that it may not be functional.
 
 ## Verification gate
 

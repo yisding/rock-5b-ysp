@@ -10,10 +10,10 @@ only enables HARD link-table scheduling when the DT explicitly selects
 `rockchip,ccu-mode = <2>`. This page records the fixed divergence, the remaining
 hardware-validation gap, and how to earn confidence in HARD.
 
-> **Current-source update (2026-08-04):** maintained tips are 6.18
-> `19634f4eebba` and mainline `b296374b7520`. The SOFT-default/HARD-opt-in
-> model remains in source and the current normal focused build passes, but HARD
-> still has no current-tip hardware result. The older `file:line` anchors below
+> **Current-source update (2026-12-30):** maintained tips are 6.18
+> `41f06bffdc94` and mainline `e396a4eaa55f`. The SOFT-default/HARD-opt-in
+> model remains in source, and SOFT passes conformance on the board, but HARD
+> still has no hardware result. The older `file:line` anchors below
 > retain historical provenance; use the named symbols when reading the current
 > translation unit.
 
@@ -60,10 +60,10 @@ rk3588-rock-5b.dtsi:141 &rkvdec_ccu { status = "okay"; };   # enables, no mode o
 
 - `rk_mpp_hw_read_rkvdec_ccu_mode` reads `rockchip,ccu-mode` from the CCU node
   and normalizes invalid/missing values to SOFT.
-- `rk_mpp_rkvdec2_prepare_soft_ccu` programs the SOFT coordination registers and
+- `rk_mpp_cluster_arm_soft_ccu` programs the SOFT coordination registers and
   starts the selected core directly, matching the BSP "CPU owns dispatch" model.
-- `rk_mpp_rkvdec2_stage_link_table` / `_start_ccu_job` remain available only
-  when the normalized mode is HARD.
+- `rk_mpp_rkvdec2_stage_link_table` / `rk_mpp_cluster_start_ccu_job` remain
+  available only when the normalized mode is HARD.
 
 **The fixed risk boundary:** HARD is still implemented, but it is no longer live
 on the Rock 5B DT merely because the `"link"` reg window exists. Link tables are
@@ -221,17 +221,18 @@ reads a status word back from each descriptor and does not rely on the count.
 
 ### What it means for the rewrite
 
-- The rewrite allows one dispatched decode job per session in **either** mode
+- The published rewrite allows one dispatched decode job per session in **either** mode
   (`rk_mpp_job_serializes_session`, since `8fdb00c973403`). HARD therefore could
   not speed up a single stream there even if it worked.
-- This supports removing HARD, decision D1 in the
-  [consolidation plan](../../docs/rewrite-consolidation-plan.md), which is still the
-  owner's to make. Removal gives up a possible small gain in dispatch efficiency and
-  no capability, provided the SOFT path keeps its CCU setup.
+- Removing HARD would give up a possible small gain in dispatch efficiency and no
+  capability, provided the SOFT path keeps its CCU setup. The owner decided on
+  2026-12-28 to keep it for now, isolate it, and test it on the board first
+  (D1 in the [consolidation plan](../../docs/rewrite-consolidation-plan.md);
+  [test plan](../../mpp/docs/hard-ccu-test-plan.md)).
 - The larger single-stream gain is in SOFT: overlapping one session's frames
-  safely. That is blocked on the unexplained corruption in the
-  [dispatch-race finding](../../../findings/2026-08-07-rewrite-mpp-same-session-dual-core-dispatch-race.md),
-  not on HARD.
+  safely. The refactored, unpublished driver does that again, with a fix for the
+  [likely cause](../../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md#bugs-found-and-fixed)
+  of the earlier corruption. It has not run on the board.
 
 ---
 
@@ -258,7 +259,7 @@ nothing about whether RK3588 silicon executes either mode correctly under load.
 
 ## 3. Where instability would live (code-grounded suspects)
 
-`rk_mpp_rkvdec2_start_ccu_job` (`mpp_rewrite.c:6123`) is carefully written — it has
+`rk_mpp_cluster_start_ccu_job` (`mpp_rewrite.c`) is carefully written — it has
 an explicit `wmb()` before the `CFG_DONE` doorbell ("Ensure CCU descriptor writes
 land before CFG_DONE starts the job", `~:6205`), runs under `ccu->run_lock`, and
 checks cancellation. So a crude missing-barrier bug is unlikely. The risk is in
@@ -290,9 +291,10 @@ rate below a soak threshold, and (b) guarantee **safe degradation** on failure.
 
 ### 4.0 Sequencing — HARD is gated behind SOFT bring-up
 
-This is the governing constraint. As of this writing **no rewrite kernel has
-booted at all** (track 4), and HARD cannot be meaningfully tested before the
-rewrite boots in SOFT and passes conformance, for three reasons:
+This was the governing constraint. It is met: the rewrite boots in SOFT mode and
+passes conformance
+([2026-12-28](../../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
+HARD could not be meaningfully tested before that, for three reasons:
 
 1. **SOFT is the correctness oracle.** The only way to catch a HARD bug that
    emits *wrong pixels* rather than a hang is to diff HARD output against a
@@ -304,10 +306,10 @@ rewrite boots in SOFT and passes conformance, for three reasons:
    The decisive experiment below ("same soak passes SOFT, fails HARD") requires a
    trustworthy SOFT baseline.
 
-So the pipeline is: **SOFT bring-up (gate 2) → HARD prerequisites (§4.1) → HARD
-functional bring-up (§4.2) → stress/oracle/soak (§4.3, Layers 1–4)**. Most of the
-leverage *available today* is the off-hardware and instrumentation prep that
-makes HARD testable the moment SOFT lands.
+So the pipeline is: **SOFT bring-up (gate 2, done) → HARD prerequisites (§4.1) →
+HARD functional bring-up (§4.2) → stress/oracle/soak (§4.3, Layers 1–4)**. The
+stages, commands and decision rule for the rest are in the
+[hard-CCU test plan](../../mpp/docs/hard-ccu-test-plan.md).
 
 ### 4.0a Phase 0 — off-hardware, doable now (no board)
 
@@ -438,16 +440,15 @@ fallback, and debugfs switch.
 Ship SOFT as the default, keep HARD opt-in with automatic fallback-on-timeout,
 and earn confidence in HARD via **differential soak testing under KCSAN**, with
 the append-race, IRQ-vs-lock, and reset-recovery paths as the named targets.
-**Sequence it behind SOFT bring-up** (§4.0): SOFT is both the correctness oracle
-and the fallback target, so HARD testing cannot start until the rewrite boots
-SOFT and passes conformance. Do the Phase 0 off-hardware work now (the
+SOFT is both the correctness oracle and the fallback target (§4.0); the rewrite
+boots SOFT and passes conformance since December 2026, so HARD testing can start
+([test plan](../../mpp/docs/hard-ccu-test-plan.md)). Do the Phase 0 off-hardware work first (the
 vendor-reset-bug regression test, the fake-walker append model), and answer the
 perf go/no-go gate (§4.4) early — if HARD is not materially faster than SOFT for
 real workloads, it stays a tested-to-degrade-safely opt-in rather than a target.
-Everything past Phase 0 needs RK3588 hardware, so it lands on the same critical
-path as the outstanding bring-up (track 4, [status.md](../../../status.md)).
+Everything past Phase 0 needs RK3588 hardware and the board to itself.
 
 **Cross-refs:** [multicore-scheduling.md § 7](../../mpp/docs/multicore-scheduling.md#7-the-ccu-and-its-hardsoft-modes)
 · [rewrite-drivers.md](../../docs/rewrite-drivers.md) · [debug-kernel.md](../../docs/debug-kernel.md)
-· source finding also recorded in the rewrite tree at
-`drivers/video/rockchip/mpp-rewrite/ABI.rst` § Findings.
+· the rewrite tree describes both modes in
+`drivers/video/rockchip/mpp-rewrite/ABI.rst` § Scheduling and hardware modes.

@@ -252,16 +252,26 @@ What each stack does with one stream today:
 | Stack | Cores used by one stream | Frames overlap? |
 |---|---|---|
 | Vendor MPP driver and our forward port, `fast_parse` on | both | yes |
-| Our rewrite, since `8fdb00c973403` | both, taking turns | no: one dispatched decode job per session |
+| Our rewrite as published, since `8fdb00c973403` | both, taking turns | no: one dispatched decode job per session |
+| Our refactored rewrite, unpublished | both | yes, **not yet tested on the board** |
 | Mainline multicore series (§ 8) | one at a time | no: one job per context |
 
 The rewrite serializes because corruption persisted after start order was
-fixed, and the remaining cause is still open. With the limit in place the
-repeat-decode gate
+fixed. With the limit in place the repeat-decode gate
 [passed all six December board runs](../../../findings/2026-08-07-rewrite-mpp-same-session-dual-core-dispatch-race.md#board-results-with-serialization).
 The limit is a gap in the rewrite's use of the handshake, not evidence that the
 hardware lacks it. The throughput
 the rewrite gives up on a single stream has not been measured on our board.
+
+A likely cause is known now. The rewrite maps each buffer once per *core*, so
+the two cores see the same reference frame at two different addresses. The
+handshake finds the producer of a reference by its address, so the reading core
+finds none and runs ahead. Rockchip's driver maps every buffer through core 0 and
+does not have the problem. The refactored driver maps a buffer once for both
+cores, and the limit is gone there
+([finding](../../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md)).
+Whether that is the whole cause, and what a single stream gains, only the board
+can show.
 
 ### The two facts that decide the strategy
 
@@ -342,9 +352,10 @@ counts, and none has been run here. 8K60 has the pixel rate of 4K at 240 fps, so
   scale to 17 and 30, against a rating of 30.
 - **It is a peak, not a guarantee.** Results differ by more than 2x with the clip
   and the stack. Scaling from 4K also ignores memory bandwidth and display.
-- **On our kernels** (`INFERRED`), the rewrite should fall short of 8K60 on one
-  stream because it never overlaps that stream's frames. The forward port does
-  overlap them, so it has a chance. VP9 is the exception on both, because our
+- **On our kernels** (`INFERRED`), the published rewrite should fall short of 8K60
+  on one stream because it never overlaps that stream's frames. The forward port does
+  overlap them, so it has a chance, and so does the refactored rewrite if its overlap
+  passes on the board. VP9 is the exception on both, because our
   MPP pin turns `fast_parse` off for it. None of this was measured.
 
 Reviews with 8K files add little. CNX Software played 8K30 HEVC cleanly, but an
@@ -430,13 +441,14 @@ for any capability.
   `rkvdec2_hard_ccu_prepare`/`_enqueue`/`_dequeue`/`_worker`). An earlier answer
   here also said there was no dependency gate; there is one, in the decoder
   registers rather than in the driver.
-- **OPEN:** why the rewrite still saw corruption with same-session frames started
-  in order, when the vendor scheduler allows the same overlap. Until that is
-  explained the rewrite cannot safely stop serializing sessions.
+- **OPEN:** whether the rewrite decodes correctly once the frames of one session
+  overlap again. The likely cause of the earlier corruption, two addresses for one
+  buffer (§ 7), is gone in the refactored driver; the board test is still to be done.
 - The corruption mechanism (§ 7 footnote) is inferred from the patch shape.
 - Vendor findings are from `develop-6.1`; other branches may differ.
-- Framework-slot design (§ 4) is a sketch, not the path taken — the shipped series
-  uses the done/finish split (§ 8).
+- Framework-slot design (§ 4) is a sketch, not the path taken — the posted series
+  first split done from finish and since v2 uses a shared limit on parallel jobs
+  (§ 8).
 
 ## Sources
 

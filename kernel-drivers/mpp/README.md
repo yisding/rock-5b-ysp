@@ -24,6 +24,7 @@ mpp+rga). This sub-project holds MPP-specific notes.
 | Doc | One-liner |
 |-----|-----------|
 | [`docs/ioctl-collector.md`](docs/ioctl-collector.md) | Kernel-side trace of `mpp_collect_msgs`: how one `MPP_IOC_CFG_V1` batch is walked into task containers, and why `LAST_MSG` is a whole-syscall terminator (one per ioctl) while `SET_SESSION_FD` is the real per-batch delimiter. |
+| [`docs/hard-ccu-test-plan.md`](docs/hard-ccu-test-plan.md) | How to test hard CCU, where the decoder's coordinator schedules the two cores itself, on the board, and the rule for making it the default, keeping it as an option, or removing it. Not started. |
 | [`docs/multicore-scheduling.md`](docs/multicore-scheduling.md) | Why RK3588 multi-core decode is hard (per-stream DPB dependency), the hardware handshake that lets one stream use both cores, and where a scheduler would live; soft/hard CCU consequences. |
 | [`docs/rcb-sram.md`](docs/rcb-sram.md) | RK3588 RKVENC/RKVDEC RCB scratch-buffer, SRAM, DT, IOMMU, register-patching, and evidence boundary. |
 

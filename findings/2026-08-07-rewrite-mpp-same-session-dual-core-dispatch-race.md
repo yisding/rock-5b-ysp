@@ -193,6 +193,12 @@ cause, but the fault was intermittent, so they do not prove it is gone. They
 also do not isolate the hard-CCU IOTLB and bus-idle changes, which remain
 vendor-conformance hardening rather than proven contributors.
 
+*Added 2026-12-30: a likely answer to the question below. The driver gives each
+buffer one address per core, and the hardware matches reference frames by address.
+The refactored, unpublished driver uses one address and overlaps the frames again
+([finding](2026-12-29-rewrite-drivers-split-and-refactored.md#bugs-found-and-fixed));
+it has not run on the board.*
+
 **Still open:** why frames started in the right order corrupted output here when
 the vendor scheduler
 [allows the same overlap](../kernel-drivers/mpp/docs/multicore-scheduling.md#the-cross-core-reference-handshake).

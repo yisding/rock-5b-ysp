@@ -74,6 +74,7 @@ Current gaps are deliberately not restated here:
 | What does the maintained rewrite evidence already establish? | [rewrite project §6](./rewrite-drivers.md#6-status--citable-location) |
 | What remains for forward-port release qualification? | [forward-port evidence owner](./forward-port-status.md) and status tracks 1–2 |
 | What remains for rewrite AV1 specifically? | [AV1 rewrite assessment](../av1/docs/av1-rewrite-assessment.md) |
+| How is hard CCU tested, and what decides whether it stays? | [hard-CCU test plan](../mpp/docs/hard-ccu-test-plan.md) |
 | Why do several current gates exist? | frozen [conformance-gap audit](./rewrite-conformance-gap-audit.md) |
 
 ## The consistent plan to fully test the rewrite
