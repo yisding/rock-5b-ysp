@@ -37,9 +37,10 @@ Usage: ${0##*/} <kernel-tree> [kunit.py argument ...]
                   itself is not touched.
   kunit.py argument
                   a glob for the suites or suite.case to run, or an option of
-                  "kunit.py exec".  --kconfig_add=CONFIG_X=Y goes to "kunit.py
-                  build", too; "exec" alone would ignore it.  Without a glob or
-                  --filter= the cases that ran must be those of the sources.
+                  "kunit.py exec".  --kconfig_add=CONFIG_X=Y, --make_options=
+                  and --kunitconfig= go to "kunit.py build", too; "exec" alone
+                  would ignore them.  Without a glob or --filter= the cases
+                  that ran must be those of the sources.
 
 Environment:
   KUNIT_QEMU_ACCEL        kvm (default) or tcg.  kvm needs read/write access to
@@ -135,12 +136,14 @@ esac
 
 tree="$(cd "$1" && pwd)"
 shift
-kconfig=()
+build_options=()
 every_case=1
 for argument in "$@"; do
   case "$argument" in
-  --kconfig_add=*) kconfig+=("$argument") ;;
-  --kconfig_add) die "write it as --kconfig_add=CONFIG_X=Y" ;;
+  --kconfig_add=* | --make_options=* | --kunitconfig=*)
+    build_options+=("$argument") ;;
+  --kconfig_add | --make_options | --kunitconfig)
+    die "write $argument=... as one word" ;;
   --filter=* | [!-]*) every_case=0 ;;
   esac
 done
@@ -250,7 +253,7 @@ rc=0
   # Build on every host CPU; only the guest is pinned.
   python3 tools/testing/kunit/kunit.py build --arch=arm64 \
     --build_dir="$out" --kunitconfig="$config" --jobs="$JOBS" \
-    --make_options 'CC=ccache gcc' --make_options 'HOSTCC=ccache gcc' "${kconfig[@]}" &&
+    --make_options 'CC=ccache gcc' --make_options 'HOSTCC=ccache gcc' "${build_options[@]}" &&
     "${pin[@]}" python3 tools/testing/kunit/kunit.py exec --arch=arm64 \
       --build_dir="$out" --timeout=3600 \
       --qemu_args="$qemu_args" --raw_output=all "$@"

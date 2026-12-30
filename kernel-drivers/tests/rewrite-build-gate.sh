@@ -333,16 +333,33 @@ undefined_symbols() {
     END { for (s in used) if (s ~ /^rk_(mpp|rga)_/ && !(s in defined)) print s }'
 }
 
+# The warnings and errors in a sparse log. Sparse does not know that guard()
+# unlocks, so it finds the locks unbalanced in every function that uses one.
+sparse_complaints() {
+  local line
+
+  while IFS= read -r line; do
+    if [[ $line =~ ^([^:]+):.*"context imbalance in '"([a-z0-9_]+) ]] &&
+       sed -nE "/^([[:alpha:]].*[ *])?${BASH_REMATCH[2]}\(/,/^}/p" "${BASH_REMATCH[1]}" |
+         grep 'guard(' >/dev/null; then
+      continue
+    fi
+    echo "$line"
+  done < <(grep -E 'warning:|error:' "$1")
+}
+
 # "make" also succeeds if it did not run sparse at all, and after an error sparse
 # says no more about that file.
 check_sparse_log() {
   local src="$1"
   local log="$2"
+  local complaints
   local dir
   local file
 
-  if grep -E 'warning:|error:' "$log"; then
-    echo "sparse has complaints; see $log" >&2
+  complaints="$(sparse_complaints "$log")"
+  if [ -n "$complaints" ]; then
+    printf '%s\nsparse has complaints; see %s\n' "$complaints" "$log" >&2
     exit 1
   fi
   for dir in "${DRIVER_DIRS[@]}"; do
@@ -472,19 +489,18 @@ build_one_profile() {
     targets=("${DRIVER_DIRS[@]}")
     make -C "$src" O="$out" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" \
       -j "$JOBS" prepare
-    check=(C=2 CHECK="$SPARSE")
+    # C=1 checks what is compiled: after "prepare", only the drivers.
+    check=(C=1 CHECK="$SPARSE")
   fi
   echo "[$label/$profile] build: ${targets[*]}"
   make -C "$src" O="$out" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" \
     -j "$JOBS" "${check[@]}" "${targets[@]}" 2>&1 | tee "$log"
 
-  if [ "$FAIL_ON_WARNING" = 1 ] && grep -i "warning:" "$log"; then
-    echo "[$label/$profile] build completed but emitted warnings; see $log" >&2
-    exit 1
-  fi
-
   if [ "$profile" = sparse ]; then
     check_sparse_log "$src" "$log"
+  elif [ "$FAIL_ON_WARNING" = 1 ] && grep -i "warning:" "$log"; then
+    echo "[$label/$profile] build completed but emitted warnings; see $log" >&2
+    exit 1
   fi
   check_objects "$src" "$out" "$profile"
 
