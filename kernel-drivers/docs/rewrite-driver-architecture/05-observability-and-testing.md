@@ -14,22 +14,22 @@ was used, and that timeouts and faults did not move.
 | File | What it shows |
 |------|---------------|
 | one file per counter | jobs submitted, started, completed, failed; interrupts; timeouts; IOMMU faults; resets, also per core |
-| `state` | all of that, the list of cores, the queue and the encoder handshake |
+| `state` | the plain counters, the list of cores, the queue and the encoder handshake |
 | `events` | the last events, with core, session, job, result and interrupt status |
 | `trace_mask` | which events also go to the kernel log |
 
-`state` does not wait for the driver. If a lock is taken it returns `-EBUSY`, so
-that it can still be read after something has gone wrong and a lock was never
-released. An encoder job that is starting or ending is enough for that; read it
-again. The `irq` column is 0 while the register window is closed, because the
-register may not be read then.
+`state` never waits. If a lock is taken it returns `-EBUSY`, so a stuck driver
+cannot hang the reader. An encoder job that is starting or ending is enough for
+that; read it again. The `irq` column is the status that the hard interrupt handler
+has noted and the thread has not taken yet, so it is nearly always 0.
 
 `/proc/mpp_service` is part of the ABI: `supports-device` lists the codecs that
 have a working core, `supports-cmd` the commands.
 
 **RGA**, in `/sys/kernel/debug/rk_rga_rewrite`: one file per counter, `events`,
 `trace_mask`, and `route_b/` for user memory that got a driver-made address
-range. `events` matters most. A refused request always returns `-EFAULT` to
+range. Here `trace_mask` says which events are recorded at all.
+`events` matters most. A refused request always returns `-EFAULT` to
 userspace, because the vendor driver does that. The ring keeps the real errno
 and what RGA3 and RGA2 each said.
 
@@ -68,14 +68,14 @@ it back.
 
 ### 9.3 The layering check
 
-C lets one file call any non-static function of another. The check is one short
-table: which files may call which, and which functions or fields belong to a
-single file. For example, only `mpp_reset.c` moves a reset line. Each row says
-why. A row that matches nothing is an error, so the table cannot outlive the
-code.
+C lets one file call any non-static function of another. The check has two short
+tables. One puts the files in an order: a file may call those below it, and the few
+calls that go up are listed with a reason. The other says which kernel functions or
+fields belong to one file. For example, only `mpp_reset.c` moves a reset line. A row
+that matches nothing is an error, so the tables cannot outlive the code.
 
-It reads text and has no list of accepted exceptions. If it complains, either
-the change is wrong or the table is out of date; decide which.
+It reads text. If it complains, either the change is wrong or a table is out of
+date; decide which.
 
 It does not see the order of steps inside the right file, and it does not see a
 memory barrier that was deleted. KUnit covers the order. Nothing covers the

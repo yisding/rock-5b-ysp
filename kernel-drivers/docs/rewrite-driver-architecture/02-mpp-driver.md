@@ -83,7 +83,8 @@ Only the main calls are drawn. An interrupt comes in from below: `mpp_irq.c` cal
 | `mpp_iommu.c` | which cores share an IOMMU group, faults, cutting a core off from memory |
 | `mpp_rkvenc2.c`, `mpp_rkvenc2_dchs.c` | the encoder; the handshake between its two cores |
 | `mpp_rkvdec2.c` | the decoder on one core, alone or under the soft CCU |
-| `mpp_rkvdec2_link.c`, `mpp_rkvdec2_hard_ccu.c` | hard CCU only: descriptor layout; the chain (§3.9) |
+| `mpp_rkvdec2_link.c` | the decoder's link registers and the layout of a descriptor |
+| `mpp_rkvdec2_hard_ccu.c` | hard CCU only: the chain of descriptors (§3.9) |
 | `mpp_av1.c`, `mpp_av1_afbc.c` | the AV1 decoder and its output compressor |
 | `mpp_debug.c`, `mpp_debugfs.c`, `mpp_procfs.c` | events, counters, `/proc/mpp_service` |
 
@@ -93,8 +94,8 @@ share.
 
 The files of one codec know registers. The files above them do not. The seam is
 `struct rk_mpp_backend_ops` in `mpp.h`: `init`, `prepare`, `validate`, `start`,
-`stop`, `release`, `irq`, `progress`, `collect`. There is no hook for "end the
-job", because ending a job is the same for all of them (§3.6).
+`stop`, `release`, `irq`, `progress`, `collect`, `quiesce_aux_irqs`. There is no
+hook for "end the job", because ending a job is the same for all of them (§3.6).
 
 ### 3.2 Objects
 
@@ -108,9 +109,10 @@ job", because ending a job is the same for all of them (§3.6).
 | `rk_mpp_job` | a batch of messages | register image, results, its core, state `STAGED` → `ACTIVE` → `DONE` |
 | `rk_mpp_dma_group` | probe | the cores behind one IOMMU group, and an empty domain for the worst case |
 
-References go in one direction. A job holds its session, its core and the
-imports behind every address in its image. Closing the file therefore cannot
-free memory under a running job.
+A job holds its session, its core and the imports behind every address in its
+image. Closing the file therefore cannot free memory under a running job. The
+session's list holds a job too, until its result has been fetched or the session
+is reset or closed.
 
 The register image has two parts. `job->reg_image` is what userspace wants
 written. One task writes it until the job is queued; from then on nobody
@@ -154,15 +156,15 @@ half-made job behind.
 
 **Choose a core.** `rk_mpp_job_select_hw()` takes the core with the least work.
 Cores that are equal take turns. This comes before the addresses, because an
-address belongs to an IOMMU.
+address belongs to an IOMMU. A job that brings addresses of its own goes to the
+core they were made for.
 
 **Put in addresses.** `rk_mpp_job_translate_reg_image()` walks the registers
 that carry buffers. One function, `rk_mpp_job_walk_codec_addresses()`, knows
 which ones these are for each codec and format. Each file descriptor becomes a
 device address, plus the offset userspace asked for, and the result must lie
-inside the buffer. The job keeps a reference to the buffer. Userspace may also
-have asked for addresses before and send them itself; then every one must lie in
-a buffer that this session has mapped.
+inside the buffer. The job keeps a reference to the buffer. If userspace sends
+addresses itself, every one must lie in a buffer that this session has mapped.
 
 **Submit.** `rk_mpp_job_submit()` lets the backend complete and check the image,
 then puts the job into the queue of the service. The core cannot go away in
@@ -173,7 +175,8 @@ Jobs of one session start in the order they were sent, on whichever cores.
 `rk_mpp_hw_start_job()` is the only way onto a core. The backend writes the
 registers, and `rk_mpp_hw_start()` does the last steps in an order that matters:
 deadline and watchdog, register window, write barrier, START. From the moment of
-START an interrupt can come, so everything that handles one must be ready.
+START an interrupt can come, so everything that handles one must be ready. AV1 has
+a start function of its own (§3.10).
 
 Registers a job forgot to write are written too, if the driver has checked them.
 The core keeps values between jobs, so a missing word would otherwise be the
@@ -188,11 +191,11 @@ Each core has one `struct rk_mpp_slot`. It answers "what does this core run?"
 and belongs to `mpp_run.c` alone. Other files ask through functions.
 
 - `job` holds a reference and stays until the hardware has provably stopped.
-- `generation` is a new number for each run. A timer or a fault that was meant
-  for the last run compares it and does nothing.
+- `generation` is a new number for each run. A fault that was noted for an
+  earlier run has the wrong number and does nothing.
+- `deadline` is when the job is overdue. A timer that was armed for the job before
+  finds a deadline that has not passed and does nothing.
 - `ending` is set while someone ends the job. Anyone else then finds no job.
-- `deadline` is when the job is overdue. The timer alone proves nothing; it may
-  have expired for the job before.
 
 ### 3.5 Interrupts and the register window
 
@@ -256,8 +259,9 @@ Close, unbind and the watchdog differ only in the reason they pass in.
 `rk_mpp_job_complete()` decides the result. Two reasons can meet, for example a
 close and a timeout. A fixed order of priority picks the winner
 (`rk_mpp_end_priority`: a fault first, a clean interrupt last), so the result
-does not depend on which CPU was faster. Then the job gives back what it holds,
-becomes `DONE`, wakes the waiter and lets the scheduler look again.
+does not depend on which CPU was faster. Then the job gives back its core and what
+the backend had borrowed, becomes `DONE`, wakes the waiter and lets the scheduler
+look again. It keeps its buffers until the last reference to it is gone.
 
 Close and session reset do not stop a healthy frame. They cancel the job and
 give it up to one second, twice the watchdog. A reset in the middle of a bus
@@ -271,22 +275,22 @@ queue completes it.
 
 `rk_mpp_hw_stop_and_recover()` pulses the reset lines and then sets the IOMMU up
 again, because on this SoC the reset may also clear the IOMMU that sits in the
-codec. All reset pulses of the driver take one lock, `srv->reset_lock`: lines are
-shared between cores, and nobody may release a line that another has just
-asserted.
+codec. Every move of a reset line is made under one lock, `srv->reset_lock`. The
+reason is the decoder: a job also powers the sibling core, and powering a core
+takes it out of reset. Without the lock it could cut short a reset of the sibling.
 
 The driver frees a buffer only when the core has stopped using it. If the reset
 fails, that is not proved. For AV1, a reset that works does not prove it either
 (`reset_requires_terminal_isolation`). The driver then cuts the core off from
-memory: `rk_mpp_hw_terminal_isolate()` attaches an empty translation table to the
-IOMMU group. The table was made at probe, so this cannot fail for lack of
-memory. It stays until reboot. The core is lost, but whatever it still does
-reaches no memory, and the job can be completed.
+memory: `rk_mpp_hw_terminal_isolate()` attaches an empty translation table, made
+at probe, to the IOMMU group. It stays until reboot. Every core of that group is
+lost, which for the decoder means both. But whatever they still do reaches no
+memory, and the job can be completed.
 
-If even that fails, `rk_mpp_slot_unclaim()` puts the job back into its slot with
-its buffers and its power, and `rk_mpp_hw_fail()` marks the core. It gets no new
-jobs, and those that wait for it end with `-EIO`. Unbind and shutdown try again
-every second and do not return before the core has stopped or is cut off.
+If even that fails, the job stays in its slot with its buffers and its power, and
+`rk_mpp_hw_fail()` marks the core. It gets no new jobs, and those that wait for it
+end with `-EIO`. Unbind and shutdown try again every second and do not return
+before the core has stopped or is cut off.
 
 An **IOMMU fault** arrives in the IOMMU's own interrupt handler. The callback in
 `mpp_iommu.c` finds the core and only notes the fault in its slot; a work item
@@ -304,13 +308,12 @@ is one that the other core is about to write.
 
 This works only if both cores use the **same address for the same buffer**. Both
 are behind one IOMMU group, so one mapping serves both. An import therefore
-belongs to a DMA group and not to a core (`rk_mpp_import_visible_to()`). Until
-December 2026 the driver mapped a buffer once per core, and the addresses
-differed. That is the likely reason why overlapped frames came out damaged on
-the board in August, after which the driver allowed one frame per session at a
-time. In the code that limit is gone. **It has not been tested on the board
-yet.** The [multicore document](../../mpp/docs/multicore-scheduling.md) has the
-details.
+belongs to a DMA group and not to a core (`rk_mpp_import_visible_to()`).
+
+Frames of one session may be on both cores at once. **This has not been tested on
+the board yet.** Older versions mapped a buffer once per core and allowed only one
+frame per session at a time; the
+[multicore document](../../mpp/docs/multicore-scheduling.md) says why.
 
 The hardware can wait only for a frame that has started. So the queue keeps the
 order within a session: no job starts while an older one of its session waits.
@@ -339,13 +342,13 @@ All of it is in `mpp_rkvdec2_hard_ccu.c`. The rest of the driver calls one
 function of that file, `rk_mpp_rkvdec2_hard_ccu_init()`, and only if the device
 tree says `rockchip,ccu-mode` is hard. That function installs two tables: other
 backend hooks, and `struct rk_mpp_group_ops`, which stands for "one engine that
-is spread over several cores". `mpp_run.c` calls `lock`, `stop`, `ended` and
-`handle_irq` of that table at a few places, and skips them where it is NULL.
+is spread over several cores". The common files call its hooks at a few places,
+most of them in `mpp_run.c`, and skip them where the table is NULL.
 
 Hard CCU is off by default and has never run on hardware. Whether to keep it is
 decided after the [test plan](../../mpp/docs/hard-ccu-test-plan.md) has been
-carried out. Removing it means deleting its files and those few calls; that was
-tried, and the tests of everything else still pass.
+carried out. Removing it was tried: three files go, thirteen others change by a
+few lines, and the tests of everything else still pass.
 
 ### 3.10 AV1
 

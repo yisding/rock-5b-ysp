@@ -111,9 +111,11 @@ for has ended and the next one has started. References do not help: the pointer
 is valid, but it is the wrong job. Both drivers therefore ask, in one function
 and under the lock of the slot, whether an event concerns what runs **now**:
 
-- MPP gives every run a number, and the event brings the number it was meant for;
-- RGA records in the run itself whether an interrupt or a fault was seen and when
-  it is overdue. A late event finds a fresh run with nothing recorded.
+- both note for each run when it is overdue. A timer left over from the last run
+  finds a deadline that has not passed;
+- MPP gives every run a number, and a fault brings the number it was noted for;
+- RGA records in the run itself whether an interrupt or a fault was seen. A late
+  event finds a fresh run with nothing recorded.
 
 ### 1.4 The trust boundary
 
@@ -188,9 +190,11 @@ for the last reference. Only then may `devm` clean up.
 ### 2.4 Power
 
 ```text
-pm_runtime_resume_and_get() -> reset released -> clocks on -> registers usable
+pm_runtime_resume_and_get() -> clocks on -> registers usable
 clocks off -> pm_runtime_put
 ```
+
+MPP also releases the reset line before it turns the clocks on.
 
 A register may be read only while the clocks are on. On the RK3588 anything else
 stalls the bus, and the CPU hangs without a message. Runtime PM counts

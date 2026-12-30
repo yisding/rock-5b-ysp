@@ -84,9 +84,10 @@ Only the main calls are drawn.
 `rga_uapi.h` is the ioctl layout, `ABI.rst` the contract behind it, and
 `*_kunit.c` the tests of the file next to it.
 
-Code outside the engine files does not ask "is this RGA2?". It calls a hook or
+Code outside the engine files rarely asks "is this RGA2?". It calls a hook or
 reads a property of `struct rk_rga_engine`, for example `scattered`: whether the
-engine takes memory with gaps.
+engine takes memory with gaps. The exceptions are about which core may run a task,
+where both engines have to be asked.
 
 ### 4.2 Objects
 
@@ -139,15 +140,16 @@ sequenceDiagram
 ```
 
 **Create.** The old single-blit ioctls and the newer request ioctls build the
-same job with `rk_rga_job_create()`. The tasks are copied first; nothing reads
-userspace memory later. `rga_resolve.c` turns each address (a handle, a file
-descriptor or a pointer) into an import and writes the identity of the import
-into the task. A request id is only a number; `SUBMIT` uses it up.
+same job with `rk_rga_job_create()`. Everything is copied while the job is made;
+nothing reads the request in userspace memory later. `rga_resolve.c` turns each
+address (a handle, a file descriptor or a pointer) into an import and writes the
+identity of the import into the task. A request id is only a number; a `SUBMIT`
+that is accepted uses it up.
 
-**Check.** `rk_rga_job_validate_tasks()` asks both engines about every task.
-Each answers yes, or no with a reason. What an engine cannot do is refused here,
-so the code that writes the command words cannot fail. A task that no core can
-run fails the whole request before any of it runs.
+**Check.** `rk_rga_job_validate_tasks()` asks each engine that the request allows
+about every task. Each answers yes, or no with a reason. What an engine cannot do
+is refused here, so the code that writes the command words cannot fail. A task that
+no core can run fails the whole request before any of it runs.
 
 **Wait for fences.** A request can name fences that must signal first.
 `rga_fence.c` waits for them one after the other with one callback. The callback
@@ -220,15 +222,17 @@ owns the mapping.
 
 **RGA2** takes memory with gaps through a page table that `rga2_mmu.c` builds for
 each run. The table has guard entries on both sides of the image that point to
-"sink" pages. If the engine strays outside the image it hits a sink page, and
-the driver notices after the run.
+"sink" pages. If the engine writes outside the image it hits a sink page, and the
+driver notices after the run. A buffer without gaps needs no table and has no
+guards.
 
 **User pages** rarely begin or end on a cache line. The first and last page may
 share a line with data the program is changing at that moment, and cache
 maintenance could destroy it. The engine gets a private copy of such a page (a
-shadow), and only the bytes that belong to the buffer are copied back. All of
-that is in `rga_userptr.c`. While a run is mapped, the pages belong either to
-the CPU or to the engine, and `run->mem.on_device` says which.
+shadow). If the engine was to write there, the bytes of the buffer that it changed
+are copied back. All of that is in `rga_userptr.c`. While a run is mapped, the
+pages belong either to the CPU or to the engine, and `run->mem.on_device` says
+which.
 
 If mapping a buffer for RGA2 fails with `-EIO`, for example because a piece is
 larger than the bounce buffer allows, the task is offered to RGA3 instead. RGA2

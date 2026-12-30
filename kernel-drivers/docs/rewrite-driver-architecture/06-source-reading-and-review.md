@@ -6,8 +6,8 @@
 ## 10. A practical order for reading
 
 The drivers are split into files with one subject each. The opening comment of
-each file says what it owns, how it is locked and what it does not do. Reading
-only these comments takes ten minutes and gives you the map.
+each file says what it is for and how it is locked; in MPP also what it does not
+do. Reading only these comments takes ten minutes and gives you the map.
 
 Which commit to read: the [rewrite evidence owner](../rewrite-drivers.md#6-status--citable-location)
 and the [source map](../../../docs/source-trees.md#8-rewrite-driver-tree) name the
@@ -47,7 +47,7 @@ current ones.
 
 ```bash
 cd drivers/video/rockchip
-rg -n '^/\* ?$|^ \* Does not' mpp-rewrite/*.c          # opening comments
+for f in mpp-rewrite/mpp_*.c; do echo "$f"; sed '1d;/\*\//q' "$f"; done  # opening comments
 rg -n 'rk_mpp_hw_retire|rk_mpp_slot_claim' mpp-rewrite  # who ends jobs
 rg -n 'rk_rga_run_claim|rk_rga_run_end' rga-rewrite     # the same for RGA
 ```
