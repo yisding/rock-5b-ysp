@@ -22,10 +22,7 @@ REQUIRE_ARTIFACTS=${REQUIRE_ARTIFACTS:-1}
 REQUIRE_COUNTER_DELTAS=${REQUIRE_COUNTER_DELTAS:-1}
 REQUIRE_DMESG_EVIDENCE=${REQUIRE_DMESG_EVIDENCE:-1}
 REQUIRE_KUNIT_EVIDENCE=${REQUIRE_KUNIT_EVIDENCE:-}
-# Suite names only: the expected case count is derived from the manifest, so it
-# cannot drift away from the case list the boot is checked against. A legacy
-# "suite:count" entry is accepted and its count ignored.
-KUNIT_EVIDENCE_SUITES=${KUNIT_EVIDENCE_SUITES:-"rk_mpp_rewrite rockchip-rga-rewrite"}
+# "suite<TAB>case" for every case that must have run, in order.
 KUNIT_MANIFEST=${KUNIT_MANIFEST:-"$TEST_DIR/rewrite-kunit-manifest.tsv"}
 KUNIT_EXPECTED_SOURCE_COMMIT=${KUNIT_EXPECTED_SOURCE_COMMIT:-}
 KUNIT_EXPECTED_CONFIG_SHA256=${KUNIT_EXPECTED_CONFIG_SHA256:-}
@@ -435,6 +432,11 @@ check_dmesg_evidence()
 	fi
 }
 
+kunit_suites()
+{
+	awk -F '\t' '!/^#/ && !seen[$1]++ { print $1 }' "$KUNIT_MANIFEST"
+}
+
 check_kunit_evidence()
 {
 	local candidate_summary=$1
@@ -444,7 +446,6 @@ check_kunit_evidence()
 	local run_id
 	local report
 	local dmesg_report
-	local spec
 	local kunit_suite
 	local expected
 	local manifest_hash
@@ -518,25 +519,18 @@ check_kunit_evidence()
 		return 1
 	fi
 
-	for spec in $KUNIT_EVIDENCE_SUITES; do
-		kunit_suite=${spec%%:*}
-		# The manifest names every case in registration order; the
-		# identity the report carries is the sha256 of that name list,
-		# computed over the same byte stream rewrite-kunit-log-check.sh
-		# hashes. An empty list still hashes, so the emptiness test has
-		# to count rows rather than check the digest.
-		manifest_cases=$(awk -F '\t' -v suite="$kunit_suite" \
+	if [ -z "$(kunit_suites)" ]; then
+		printf "no KUnit suites in %s\n" "$KUNIT_MANIFEST" >&2
+		return 1
+	fi
+	for kunit_suite in $(kunit_suites); do
+		# The report identifies the ordered case names by the sha256 of
+		# the same byte stream that rewrite-kunit-log-check.sh hashes.
+		expected=$(awk -F '\t' -v suite="$kunit_suite" \
 			'$1 == suite { n++ } END { print n + 0 }' "$KUNIT_MANIFEST")
 		manifest_hash=$(awk -F '\t' -v suite="$kunit_suite" \
-			'$1 == suite { print $3 }' "$KUNIT_MANIFEST" |
+			'$1 == suite { print $2 }' "$KUNIT_MANIFEST" |
 			sha256sum | awk '{ print $1 }')
-		if [ "$manifest_cases" = 0 ]; then
-			printf "missing KUnit manifest identity: suite=%s manifest=%s\n" \
-				"$kunit_suite" "$KUNIT_MANIFEST" >&2
-			failed=1
-			continue
-		fi
-		expected=$manifest_cases
 		if ! awk -F '\t' -v suite="$kunit_suite" -v expected="$expected" \
 			-v manifest_hash="$manifest_hash" \
 			-v expected_source="$KUNIT_EXPECTED_SOURCE_COMMIT" \
@@ -841,13 +835,12 @@ selftest()
 	# does not require editing this selftest.
 	{
 		printf "suite\texpected_cases\tplan_cases\tresult_cases\tfailed_cases\tskipped_cases\tsummary\tverdict\tkernel_release\tsource_commit\tconfig_sha256\tpackage_id\tordered_case_names_sha256\n"
-		for spec in $KUNIT_EVIDENCE_SUITES; do
-			fixture_suite=${spec%%:*}
+		for fixture_suite in $(kunit_suites); do
 			fixture_cases=$(awk -F '\t' -v suite="$fixture_suite" \
 				'$1 == suite { n++ } END { print n + 0 }' \
 				"$KUNIT_MANIFEST")
 			fixture_hash=$(awk -F '\t' -v suite="$fixture_suite" \
-				'$1 == suite { print $3 }' "$KUNIT_MANIFEST" |
+				'$1 == suite { print $2 }' "$KUNIT_MANIFEST" |
 				sha256sum | awk '{ print $1 }')
 			printf "%s\t%s\t%s\t%s\t0\t0\tok\tpass\t6.18.0-rewrite-g0123456789ab\t0123456789abcdef0123456789abcdef01234567\taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\tlinux-image-test=1\t%s\n" \
 				"$fixture_suite" "$fixture_cases" \
@@ -906,7 +899,7 @@ EOF
 	sed -i 's/status\tfatal/status\tclean/' \
 		"$tmp_root/logs/$CANDIDATE/20260706-000000-mpp-suite/dmesg-scan.tsv"
 
-	sed -i 's/\(rk_mpp_rewrite\t[0-9]*\t[0-9]*\t[0-9]*\)\t0\t0\tok\tpass/\1\t1\t0\tnot-ok\tfail/' \
+	sed -i '2s/\t0\t0\tok\tpass/\t1\t0\tnot-ok\tfail/' \
 		"$tmp_root/logs/$CANDIDATE/20260706-000000-kunit.tsv"
 	if CONFORMANCE_ROOT="$tmp_root" SUITES="mpp" \
 		REQUIRE_KUNIT_EVIDENCE=1 REQUIRE_ARTIFACTS=1 \
@@ -915,7 +908,7 @@ EOF
 		printf "selftest expected failing KUnit evidence to fail\n" >&2
 		return 1
 	fi
-	sed -i 's/\(rk_mpp_rewrite\t[0-9]*\t[0-9]*\t[0-9]*\)\t1\t0\tnot-ok\tfail/\1\t0\t0\tok\tpass/' \
+	sed -i '2s/\t1\t0\tnot-ok\tfail/\t0\t0\tok\tpass/' \
 		"$tmp_root/logs/$CANDIDATE/20260706-000000-kunit.tsv"
 
 	# The build stamp may carry the source gsha in `uname -v` instead of

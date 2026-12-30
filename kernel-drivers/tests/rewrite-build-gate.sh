@@ -136,17 +136,8 @@ check_cross_tree_identity() {
   echo "PASS: rewrite driver, Kconfig, ABI, and UAPI files are byte-identical"
 }
 
-# The extraction and the by-name drift report live in kunit-manifest-check.sh,
-# which the kernel pre-commit hook also drives. Keeping one implementation
-# means the gate and the hook can never disagree about what drift is.
 check_kunit_manifest() {
-  local tree="$1"
-
-  if ! KUNIT_MANIFEST="$TEST_DIR/rewrite-kunit-manifest.tsv" \
-      bash "$TEST_DIR/kunit-manifest-check.sh" "$tree"; then
-    exit 1
-  fi
-  echo "PASS: KUnit manifest matches registered source in $tree"
+  python3 "$TEST_DIR/rewrite-kunit-manifest.py" "$1"
 }
 
 set_rewrite_config() {

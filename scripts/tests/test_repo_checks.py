@@ -6190,5 +6190,207 @@ static void rk_mpp_hw_shutdown(struct rk_mpp_hw *hw)
             )
 
 
+def write_suite(tree: Path, driver: str, area: str, *cases: str) -> Path:
+    """A test file with one KUnit suite, as the rewrite drivers have them."""
+    prefix = {"mpp": "rk_mpp_rewrite", "rga": "rk_rga_rewrite"}[driver]
+    path = tree / f"drivers/video/rockchip/{driver}-rewrite/{driver}_{area}_kunit.c"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rows = "".join(f"\t{case},\n" for case in cases)
+    path.write_text(
+        f"static struct kunit_case {area}_cases[] = {{\n{rows}\t{{}}\n}};\n\n"
+        f"static struct kunit_suite {area}_suite = {{\n"
+        f'\t.name = "{prefix}_{area}",\n\t.test_cases = {area}_cases,\n}};\n'
+        f"kunit_test_suite({area}_suite);\n",
+        encoding="utf-8",
+    )
+    return path
+
+
+class RewriteKunitManifestTests(unittest.TestCase):
+    script = REPO_ROOT / "kernel-drivers/tests/rewrite-kunit-manifest.py"
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.tree = Path(temporary.name)
+        self.manifest = self.tree / "manifest.tsv"
+        self.run_suite = write_suite(
+            self.tree, "mpp", "run", "KUNIT_CASE(one_kunit)",
+            "KUNIT_CASE_PARAM(two_kunit, two_gen_params)", "KUNIT_CASE_SLOW(three_kunit)",
+        )
+        self.job_suite = write_suite(self.tree, "rga", "job", "KUNIT_CASE(four_kunit)")
+
+    def tool(self, *arguments: object) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(self.script), "--manifest", str(self.manifest),
+             *map(str, arguments), str(self.tree)],
+            capture_output=True, text=True,
+        )
+
+    def refuses(self, reason: str) -> None:
+        result = self.tool("--update")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(reason, result.stderr)
+        self.assertFalse(self.manifest.exists())
+
+    def test_update_writes_what_the_check_wants(self) -> None:
+        self.assertEqual(self.tool("--update").returncode, 0)
+        self.assertEqual(
+            self.manifest.read_text().splitlines()[1:],
+            ["rk_mpp_rewrite_run\tone_kunit", "rk_mpp_rewrite_run\ttwo_kunit",
+             "rk_mpp_rewrite_run\tthree_kunit", "rk_rga_rewrite_job\tfour_kunit"],
+        )
+        self.assertEqual(self.tool().returncode, 0)
+
+    def test_a_changed_case_is_named(self) -> None:
+        self.tool("--update")
+        write_suite(self.tree, "rga", "job", "KUNIT_CASE(five_kunit)")
+        result = self.tool()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("-rk_rga_rewrite_job\tfour_kunit", result.stdout)
+        self.assertIn("+rk_rga_rewrite_job\tfive_kunit", result.stdout)
+
+    def test_the_order_of_cases_counts_that_of_files_does_not(self) -> None:
+        self.tool("--update")
+        self.run_suite.rename(self.run_suite.with_name("mpp_zzz_kunit.c"))
+        self.assertEqual(self.tool().returncode, 0)
+        self.run_suite.with_name("mpp_zzz_kunit.c").unlink()
+        write_suite(self.tree, "mpp", "run", "KUNIT_CASE_SLOW(three_kunit)",
+                    "KUNIT_CASE(one_kunit)", "KUNIT_CASE(two_kunit)")
+        self.assertEqual(self.tool().returncode, 1)
+
+    def test_cases_without_a_suite(self) -> None:
+        self.run_suite.write_text("KUNIT_CASE(one_kunit),\n")
+        self.refuses("has 1 cases and 0 suites")
+
+    def test_two_suites_in_a_file(self) -> None:
+        self.run_suite.write_text(self.run_suite.read_text() + self.job_suite.read_text())
+        self.refuses("has 4 cases and 2 suites")
+
+    def test_a_suite_that_is_not_registered(self) -> None:
+        text = self.run_suite.read_text()
+        self.run_suite.write_text(text.replace("kunit_test_suite(", "unused("))
+        self.refuses("suite rk_mpp_rewrite_run is not registered")
+
+    def test_a_suite_name_twice(self) -> None:
+        self.run_suite.with_name("mpp_copy_kunit.c").write_text(self.run_suite.read_text())
+        self.refuses("suite rk_mpp_rewrite_run is in mpp_copy_kunit.c, too")
+
+    def test_a_suite_with_the_name_of_the_other_driver(self) -> None:
+        self.job_suite.write_text(self.run_suite.read_text())
+        self.refuses("must begin with rk_rga_rewrite_")
+
+    def test_a_missing_driver(self) -> None:
+        self.job_suite.unlink()
+        self.job_suite.parent.rmdir()
+        self.refuses("rga-rewrite: missing")
+
+    def test_no_cases(self) -> None:
+        self.run_suite.unlink()
+        self.job_suite.unlink()
+        self.refuses("no KUnit cases")
+
+    def console(self, *lines: str) -> subprocess.CompletedProcess[str]:
+        log = self.tree / "console.log"
+        log.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return self.tool("--console", log)
+
+    def test_console(self) -> None:
+        run = ["    ok 1 one_kunit", "        ok 1 first", "        ok 2 second",
+               "    ok 2 two_kunit", "    ok 3 three_kunit # SLOW", "ok 1 rk_mpp_rewrite_run"]
+        job = ["    # Subtest: rk_rga_rewrite_job", "    ok 1 four_kunit", "ok 2 rk_rga_rewrite_job"]
+        self.assertEqual(self.console(*run, *job).returncode, 0)
+        timed = [f"[    1.000000][    T1] {line}" for line in run + job]
+        self.assertEqual(self.console(*timed).returncode, 0)
+        cut = ["    ok 1 one_ku", "** replaying previous printk message **"]
+        self.assertEqual(self.console(*cut, *run, *job).returncode, 0)
+
+        missing = self.console(*run[:-2], run[-1], *job)
+        self.assertEqual(missing.returncode, 1)
+        self.assertIn("-rk_mpp_rewrite_run\tthree_kunit", missing.stdout)
+        skipped = self.console(*run, "    ok 1 four_kunit # SKIP no hardware", job[-1])
+        self.assertEqual(skipped.returncode, 1)
+        self.assertEqual(self.console(*run).returncode, 1)
+
+
+class KernelHookTests(unittest.TestCase):
+    """The commit hook of the kernel repository, installed in a scratch one."""
+
+    def setUp(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        self.tree = root / "kernel"
+        self.tree.mkdir()
+        self.env = {key: value for key, value in os.environ.items()
+                    if not key.startswith("GIT_")}
+        self.env.update(KERNEL_TREE=str(self.tree), TMPDIR=temporary.name,
+                        GIT_CONFIG_GLOBAL="/dev/null", GIT_CONFIG_SYSTEM="/dev/null")
+        # The installer finds the manifest next to itself.
+        for name in ("scripts/install-kernel-hooks.sh", "tests/rewrite-kunit-manifest.py"):
+            copy = root / "ysp" / name
+            copy.parent.mkdir(parents=True)
+            copy.write_bytes((REPO_ROOT / "kernel-drivers" / name).read_bytes())
+        self.mpp = write_suite(self.tree, "mpp", "run", "KUNIT_CASE(one_kunit)")
+        self.other = write_suite(self.tree, "mpp", "job", "KUNIT_CASE(two_kunit)")
+        write_suite(self.tree, "rga", "job", "KUNIT_CASE(three_kunit)")
+        (self.tree / "README").write_text("a kernel\n")
+        subprocess.run(
+            [sys.executable, root / "ysp/tests/rewrite-kunit-manifest.py", "--update", self.tree],
+            check=True, capture_output=True,
+        )
+        self.git("init", "-q")
+        self.git("config", "user.name", "test")
+        self.git("config", "user.email", "test@example.org")
+        subprocess.run(["bash", root / "ysp/scripts/install-kernel-hooks.sh"],
+                       env=self.env, check=True, capture_output=True)
+        self.assertEqual(self.commit("."), 0)
+
+    def git(self, *arguments: object) -> None:
+        subprocess.run(["git", "-C", self.tree, *arguments], env=self.env, check=True)
+
+    def commit(self, *paths: object) -> int:
+        self.git("add", "-A", "--", *paths)
+        return subprocess.run(
+            ["git", "-C", self.tree, "commit", "-q", "-m", "x"],
+            env=self.env, capture_output=True,
+        ).returncode
+
+    @staticmethod
+    def append(path: Path, text: str) -> None:
+        path.write_text(path.read_text() + text)
+
+    def add_case(self, path: Path) -> None:
+        path.write_text(path.read_text().replace("\t{}\n", "\tKUNIT_CASE(new_kunit),\n\t{}\n"))
+
+    def test_a_change_without_new_cases_passes(self) -> None:
+        self.append(self.mpp, "/* a */\n")
+        self.append(self.other, "/* b */\n")
+        self.assertEqual(self.commit("."), 0)
+        self.mpp.rename(self.mpp.with_name("mpp_start_kunit.c"))
+        self.assertEqual(self.commit("."), 0)
+
+    def test_a_new_case_is_stopped(self) -> None:
+        self.add_case(self.mpp)
+        self.assertNotEqual(self.commit(self.mpp), 0)
+
+    def test_a_new_case_among_several_files_is_stopped(self) -> None:
+        self.append(self.other, "/* b */\n")
+        self.append(self.tree / "README", "more\n")
+        self.add_case(self.mpp)
+        self.assertNotEqual(self.commit("."), 0)
+
+    def test_a_deleted_test_file_is_stopped(self) -> None:
+        self.other.unlink()
+        self.assertNotEqual(self.commit("."), 0)
+
+    def test_only_what_is_staged_counts(self) -> None:
+        self.add_case(self.mpp)
+        self.append(self.other, "/* b */\n")
+        self.assertEqual(self.commit(self.other), 0)
+        self.append(self.tree / "README", "more\n")
+        self.assertEqual(self.commit(self.tree / "README"), 0)
+
+
 if __name__ == "__main__":
     unittest.main()

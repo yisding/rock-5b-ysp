@@ -6,15 +6,14 @@ set -euo pipefail
 
 TEST_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO_ROOT=$(cd "$TEST_DIR/../.." && pwd)
+SELF="$TEST_DIR/${BASH_SOURCE[0]##*/}"	# "$0" has no path under "bash name"
 # shellcheck source=suite-common.sh disable=SC1091
 source "$TEST_DIR/suite-common.sh"
 
 KUNIT_DEBUGFS_ROOT=${KUNIT_DEBUGFS_ROOT:-/sys/kernel/debug/kunit}
-# Suite names only: the expected case list comes from the manifest, so a count
-# cannot drift away from it. A legacy "suite:count" entry is accepted and the
-# count ignored, for callers pinned to an older invocation.
-KUNIT_REQUIRED_SUITES=${KUNIT_REQUIRED_SUITES:-"rk_mpp_rewrite rockchip-rga-rewrite"}
+# "suite<TAB>case" for every case that must have run, in order.
 KUNIT_MANIFEST=${KUNIT_MANIFEST:-"$TEST_DIR/rewrite-kunit-manifest.tsv"}
+KUNIT_REQUIRED_SUITES=${KUNIT_REQUIRED_SUITES:-}
 KUNIT_REPORT=${KUNIT_REPORT:-}
 KUNIT_DMESG_SOURCE=${KUNIT_DMESG_SOURCE:-}
 # Mainline has no debug_locks sysctl; the live value is the "debug_locks:"
@@ -44,6 +43,13 @@ if [ -n "$KUNIT_REPORT" ]; then
 	KUNIT_FATAL_REPORT=${KUNIT_FATAL_REPORT:-"$report_base-fatal.txt"}
 fi
 
+KUNIT_FAKE_DEVICE_RE='^(\[[^][]*\] ?)?([^ ]+ )?(\(NULL device \*\)|rk_(mpp|rga)_[a-z0-9_]+_kunit\.[^ ]+|rga-fake\.[^ ]+): '
+
+manifest_suites()
+{
+	awk -F '\t' '!/^#/ && !seen[$1]++ { print $1 }' "$KUNIT_MANIFEST"
+}
+
 write_result()
 {
 	local row=$1
@@ -56,8 +62,7 @@ write_result()
 
 check_suite()
 {
-	local spec=$1
-	local suite=${spec%%:*}
+	local suite=$1
 	local expected
 	local results="$KUNIT_DEBUGFS_ROOT/$suite/results"
 	local row
@@ -67,10 +72,8 @@ check_suite()
 	local actual_hash
 	local manifest_hash
 
-	# The manifest names every case in registration order; the expected
-	# count is derived from it rather than asserted alongside it.
 	manifest_names=$(mktemp "${TMPDIR:-$REPO_ROOT}/.rewrite-kunit-manifest.XXXXXX")
-	awk -F '\t' -v suite="$suite" '$1 == suite { print $3 }' \
+	awk -F '\t' -v suite="$suite" '$1 == suite { print $2 }' \
 		"$KUNIT_MANIFEST" > "$manifest_names"
 	expected=$(wc -l < "$manifest_names" | tr -d '[:space:]')
 	if [ "$expected" = 0 ]; then
@@ -165,6 +168,20 @@ check_suite()
 	rm -f "$names" "$manifest_names"
 	write_result "$row\t$KUNIT_KERNEL_RELEASE\t$KUNIT_SOURCE_COMMIT\t$KUNIT_CONFIG_SHA256\t$KUNIT_PACKAGE_ID\t$actual_hash"
 	return "$status"
+}
+
+# A suite of ours that the manifest does not know means that this kernel and
+# this checkout do not belong together.
+check_no_other_suites()
+{
+	local directory
+	local extra
+
+	extra=$(for directory in "$KUNIT_DEBUGFS_ROOT"/rk_{mpp,rga}_rewrite*/; do
+		[ ! -d "$directory" ] || basename "$directory"
+	done | grep -vxF -f <(manifest_suites)) || return 0
+	echo "KUnit suites that the manifest does not know: ${extra//$'\n'/ }" >&2
+	return 1
 }
 
 # The commit build-source-packages.sh pins for the installed kernel package.
@@ -282,6 +299,28 @@ check_identity()
 	fi
 }
 
+# The boot log from the start of KUnit to the result of the last suite. The plan
+# says how many suites there are. Results of cases are indented, those of suites
+# are not.
+kunit_interval()
+{
+	awk '
+		{ line = $0; sub(/^(<[0-9]+>)?(\[[^]]*\])+ /, "", line) }
+		!plan && line ~ /^KTAP version 1[[:space:]]*$/ { header = $0; next }
+		!plan && header != "" && line ~ /^1\.\.[1-9][0-9]*[[:space:]]*$/ {
+			plan = substr(line, 4) + 0
+			print header
+		}
+		!plan { next }
+		{ print }
+		line ~ /^(not )?ok [0-9]+ / {
+			sub(/^(not )?ok /, "", line)
+			if (line + 0 == plan) { complete = 1; exit }
+		}
+		END { exit complete ? 0 : 2 }
+	' "$1"
+}
+
 check_boot_log()
 {
 	local tmp_root
@@ -314,31 +353,7 @@ check_boot_log()
 		: > "$boot_log"
 	fi
 
-	if awk '
-		/KTAP version 1[[:space:]]*$/ {
-			ktap = $0;
-			saw_ktap = 1;
-			next;
-		}
-		saw_ktap && /1\.\.[0-9]+[[:space:]]*$/ {
-			print ktap;
-			print;
-			capture = 1;
-			saw_ktap = 0;
-			next;
-		}
-		capture {
-			print;
-		}
-		capture &&
-		/(ok|not ok)[[:space:]]+2[[:space:]]+rockchip-rga-rewrite([[:space:]]|$)/ {
-			complete = 1;
-			exit;
-		}
-		END {
-			exit capture && complete ? 0 : 2;
-		}
-	' "$boot_log" > "$interval"; then
+	if kunit_interval "$boot_log" > "$interval"; then
 		:
 	else
 		interval_status=$?
@@ -350,8 +365,11 @@ check_boot_log()
 	# generation/match cases). Scan only non-KTAP lines: a real KASAN/BUG/
 	# WARNING/lockdep report never renders as a version, plan, result, or
 	# "#" diagnostic row. Failed cases are gated by the debugfs KTAP parse.
-	grep -avE '^(\[[^][]*\] ?)?[[:space:]]*(KTAP version [0-9]+|[0-9]+\.\.[0-9]+|(not )?ok [0-9]+([[:space:]]|$)|# )' \
-		"$interval" | suite_dmesg_mask_release "$KUNIT_KERNEL_RELEASE" |
+	# The cases also end jobs on a made-up IOMMU fault, and the driver says so.
+	# Such a line begins with the name of a device that only a test has.
+	grep -avE "$KUNIT_FAKE_DEVICE_RE" "$interval" |
+		grep -avE '^(\[[^][]*\] ?)?[[:space:]]*(KTAP version [0-9]+|[0-9]+\.\.[0-9]+|(not )?ok [0-9]+([[:space:]]|$)|# )' |
+		suite_dmesg_mask_release "$KUNIT_KERNEL_RELEASE" |
 		grep -aiE "$SUITE_DMESG_FATAL_RE" > "$fatal" || :
 	if [ -s "$fatal" ]; then
 		status=fatal
@@ -397,14 +415,58 @@ check_boot_log()
 		"$interval_lines" "$lockdep_state"
 }
 
+# A boot log with @1 suites of 14 cases each; the one numbered @2 has no result.
+selftest_boot_log()
+{
+	local suite
+	local i
+
+	printf "[    0.900000] before\n[    1.000000] KTAP version 1\n"
+	printf "[    1.000001] 1..%s\n" "$1"
+	for suite in $(seq 1 "$1"); do
+		printf "[    1.1]     KTAP version 1\n[    1.1]     1..14\n"
+		for i in $(seq 1 14); do
+			printf "[    1.1]     ok %s case_%s\n" "$i" "$i"
+		done
+		[ "$suite" = "$2" ] || printf "[    1.1] ok %s suite_%s\n" "$suite" "$suite"
+	done
+	printf "[    9.900000] after\n"
+}
+
+selftest_interval()
+{
+	local suites
+
+	# With 12 suites, "ok 12" is also the result of a case.
+	for suites in 1 2 12; do
+		if ! selftest_boot_log "$suites" 0 > "$1" ||
+			! kunit_interval "$1" > "$1.interval" ||
+			grep -qE 'before|after' "$1.interval" ||
+			[ "$(tail -n 1 "$1.interval")" != \
+				"[    1.1] ok $suites suite_$suites" ]; then
+			echo "wrong KUnit interval for $suites suites" >&2
+			return 1
+		fi
+		selftest_boot_log "$suites" "$suites" > "$1"
+		if kunit_interval "$1" > /dev/null; then
+			echo "KUnit interval without the last of $suites suites unexpectedly passed" >&2
+			return 1
+		fi
+	done
+}
+
 selftest()
 {
 	local tmp_root
 	local suite
-	local count
+	local count=3
 	local i
-	local mpp_count
+	local first
+	local last
 	local -a packaged
+
+	first=$(manifest_suites | head -n 1)
+	last=$(manifest_suites | tail -n 1)
 
 	tmp_root=$(mktemp -d "${TMPDIR:-$REPO_ROOT}/.rewrite-kunit-check.XXXXXX")
 	trap 'rm -rf "$tmp_root"' RETURN
@@ -421,20 +483,13 @@ selftest()
 	export KUNIT_KERNEL_VERSION
 	export KUNIT_SOURCE_COMMIT KUNIT_EXPECTED_SOURCE_COMMIT KUNIT_CONFIG_FILE
 	export KUNIT_PACKAGE_ID KUNIT_MANIFEST
+	selftest_interval "$tmp_root/interval" || return 1
 	printf "1\n" > "$KUNIT_DEBUG_LOCKS_FILE"
 	printf "CONFIG_KUNIT=y\nCONFIG_LOCKDEP=y\n" > "$KUNIT_CONFIG_FILE"
-	printf "# suite\tordinal\tcase_name\n" > "$KUNIT_MANIFEST"
+	printf "# a comment\n" > "$KUNIT_MANIFEST"
 
-	for spec in $KUNIT_REQUIRED_SUITES; do
-		suite=${spec%%:*}
-		# The selftest picks its own case count; the production manifest
-		# derives it from the tracked case list.
-		count=3
-		if [ "$suite" = rk_mpp_rewrite ]; then
-			mpp_count=$count
-		fi
+	for suite in "$first" "$last"; do
 		mkdir -p "$tmp_root/$suite"
-		names="$tmp_root/$suite/names"
 		{
 			printf "KTAP version 1\n1..1\n"
 			printf "    KTAP version 1\n"
@@ -443,9 +498,7 @@ selftest()
 			# Real KUnit KTAP result rows carry no "- " separator.
 			for i in $(seq 1 "$count"); do
 				printf "    ok %s case_%s\n" "$i" "$i"
-				printf "case_%s\n" "$i" >> "$names"
-				printf "%s\t%s\tcase_%s\n" "$suite" "$i" "$i" \
-					>> "$KUNIT_MANIFEST"
+				printf "%s\tcase_%s\n" "$suite" "$i" >> "$KUNIT_MANIFEST"
 			done
 			printf "ok 1 %s\n" "$suite"
 		} > "$tmp_root/$suite/results"
@@ -454,31 +507,31 @@ selftest()
 		printf "[    1.000000] KTAP version 1\n"
 		printf "[    1.000001] 1..2\n"
 		printf "[    1.000002] WARNING: suite init poisoned the boot\n"
-		printf "[    1.000003]     # Subtest: rk_mpp_rewrite\n"
-		printf "[    1.000004] ok 1 rk_mpp_rewrite\n"
-		printf "[    1.000005]     # Subtest: rockchip-rga-rewrite\n"
-		printf "[    1.000006] ok 2 rockchip-rga-rewrite\n"
+		printf "[    1.000003]     # Subtest: %s\n" "$first"
+		printf "[    1.000004] ok 1 %s\n" "$first"
+		printf "[    1.000005]     # Subtest: %s\n" "$last"
+		printf "[    1.000006] ok 2 %s\n" "$last"
 	} > "$KUNIT_DMESG_SOURCE"
 
 	if KUNIT_DEBUGFS_ROOT="$tmp_root" KUNIT_REPORT="$tmp_root/result.tsv" \
-		"$0" >/dev/null 2>&1; then
+		"$SELF" >/dev/null 2>&1; then
 		echo "pre-subtest fatal KUnit interval unexpectedly passed" >&2
 		return 1
 	fi
 	sed -i '/WARNING: suite init poisoned the boot/d' "$KUNIT_DMESG_SOURCE"
 	KUNIT_DEBUGFS_ROOT="$tmp_root" KUNIT_REPORT="$tmp_root/result.tsv" \
-		"$0" >/dev/null
+		"$SELF" >/dev/null
 	if ! KUNIT_SOURCE_COMMIT='' \
 		KUNIT_KERNEL_RELEASE=6.18.0-rewrite \
 		KUNIT_KERNEL_VERSION='#1 SMP selftest (g0123456789ab)' \
-		KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+		KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "parenthesized uname -v source identity unexpectedly failed" >&2
 		return 1
 	fi
 	if ! KUNIT_SOURCE_COMMIT='' \
 		KUNIT_KERNEL_RELEASE=6.18.0-rewrite \
 		KUNIT_KERNEL_VERSION='#1 SMP selftest g0123456789ab' \
-		KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+		KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "legacy uname -v source identity unexpectedly failed" >&2
 		return 1
 	fi
@@ -495,22 +548,22 @@ selftest()
 		KUNIT_PACKAGE_PINS="$tmp_root/pins"
 		KUNIT_RUNNING_NOTES="$tmp_root/notes"
 		KUNIT_IMAGE_FILE="$tmp_root/image" KUNIT_DEBUGFS_ROOT="$tmp_root")
-	if ! "${packaged[@]}" "$0" >/dev/null 2>&1; then
+	if ! "${packaged[@]}" "$SELF" >/dev/null 2>&1; then
 		echo "pinned PPA kernel identity unexpectedly failed" >&2
 		return 1
 	fi
 	if "${packaged[@]}" KUNIT_PACKAGE_ID=linux-image-ppa=6.18.0+rk2-0ubuntu1 \
-		"$0" >/dev/null 2>&1; then
+		"$SELF" >/dev/null 2>&1; then
 		echo "unpinned PPA kernel version unexpectedly passed" >&2
 		return 1
 	fi
 	if "${packaged[@]}" KUNIT_EXPECTED_SOURCE_COMMIT='' \
-		KUNIT_SOURCE_COMMIT=fedcba9876543210 "$0" >/dev/null 2>&1; then
+		KUNIT_SOURCE_COMMIT=fedcba9876543210 "$SELF" >/dev/null 2>&1; then
 		echo "commit other than the PPA pin unexpectedly passed" >&2
 		return 1
 	fi
 	printf 'Image\0build\0id\n2\0end' > "$tmp_root/image"
-	if "${packaged[@]}" "$0" >/dev/null 2>&1; then
+	if "${packaged[@]}" "$SELF" >/dev/null 2>&1; then
 		echo "PPA kernel upgraded but not booted unexpectedly passed" >&2
 		return 1
 	fi
@@ -528,17 +581,17 @@ selftest()
 	fi
 
 	sed -i '0,/    ok 1 case_1/s//    ok 1 - case_1/' \
-		"$tmp_root/rk_mpp_rewrite/results"
-	if ! KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+		"$tmp_root/$first/results"
+	if ! KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "optional KTAP dash separator unexpectedly failed" >&2
 		return 1
 	fi
 	sed -i '0,/    ok 1 - case_1/s//    ok 1 case_1/' \
-		"$tmp_root/rk_mpp_rewrite/results"
+		"$tmp_root/$first/results"
 
-	sed -i '/ok 1 rk_mpp_rewrite/i WARNING: fixture poisoned the boot' \
+	sed -i '/ok 1 '"$first"'/i WARNING: fixture poisoned the boot' \
 		"$KUNIT_DMESG_SOURCE"
-	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "fatal KUnit interval unexpectedly passed" >&2
 		return 1
 	fi
@@ -547,17 +600,17 @@ selftest()
 	# A release string carrying a fatal token (the KASAN debug slot) must
 	# not trip the scan when a driver prints it, as the USB root hubs do
 	# inside the KUnit interval; a real report beside it still must.
-	sed -i '/ok 1 rk_mpp_rewrite/i [    1.000004] usb usb8: Manufacturer: Linux 6.18.0-rewrite-kasan-g0123456789ab ehci_hcd' \
+	sed -i '/ok 1 '"$first"'/i [    1.000004] usb usb8: Manufacturer: Linux 6.18.0-rewrite-kasan-g0123456789ab ehci_hcd' \
 		"$KUNIT_DMESG_SOURCE"
 	if ! KUNIT_KERNEL_RELEASE=6.18.0-rewrite-kasan-g0123456789ab \
-		KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+		KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "kernel release string tripped the fatal scan" >&2
 		return 1
 	fi
-	sed -i '/ok 1 rk_mpp_rewrite/i [    1.000004] BUG: KASAN: use-after-free in rk_mpp_selftest' \
+	sed -i '/ok 1 '"$first"'/i [    1.000004] BUG: KASAN: use-after-free in rk_mpp_selftest' \
 		"$KUNIT_DMESG_SOURCE"
 	if KUNIT_KERNEL_RELEASE=6.18.0-rewrite-kasan-g0123456789ab \
-		KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+		KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "KASAN report beside a masked release unexpectedly passed" >&2
 		return 1
 	fi
@@ -567,35 +620,57 @@ selftest()
 	# Passing KTAP rows and diagnostics whose case names carry fatal-looking
 	# tokens (the iommu-fault generation/match cases) must not trip the
 	# fatal-signature scan.
-	sed -i '/ok 1 rk_mpp_rewrite/i\\    ok 3 rk_mpp_iommu_fault_generation_kunit' \
+	sed -i '/ok 1 '"$first"'/i\\    ok 3 rk_mpp_iommu_fault_generation_kunit' \
 		"$KUNIT_DMESG_SOURCE"
-	sed -i '/ok 1 rk_mpp_rewrite/i\\    # Subtest: rk_rga_iommu_fault_matrix' \
+	sed -i '/ok 1 '"$first"'/i\\    # Subtest: rk_rga_iommu_fault_matrix' \
 		"$KUNIT_DMESG_SOURCE"
-	if ! KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+	if ! KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "iommu-fault case name tripped the fatal scan" >&2
 		return 1
 	fi
 	sed -i '/rk_mpp_iommu_fault_generation_kunit/d;/rk_rga_iommu_fault_matrix/d' \
 		"$KUNIT_DMESG_SOURCE"
 
-	sed -i '/ok 1 rk_mpp_rewrite/i INFO: trying to register non-static key.' \
+	sed -i '/ok 1 '"$first"'/i INFO: trying to register non-static key.' \
 		"$KUNIT_DMESG_SOURCE"
-	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "non-static lock key unexpectedly passed" >&2
 		return 1
 	fi
 	sed -i '/INFO: trying to register non-static key./d' \
 		"$KUNIT_DMESG_SOURCE"
 
-	sed -i '/ok 2 rockchip-rga-rewrite/d' "$KUNIT_DMESG_SOURCE"
-	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+	sed -i "/ok 2 $last/d" "$KUNIT_DMESG_SOURCE"
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "incomplete KUnit interval unexpectedly passed" >&2
 		return 1
 	fi
-	printf "ok 2 rockchip-rga-rewrite\n" >> "$KUNIT_DMESG_SOURCE"
+	printf "ok 2 %s\n" "$last" >> "$KUNIT_DMESG_SOURCE"
+
+	mkdir "$tmp_root/${first}_unknown"
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
+		echo "suite that the manifest does not know unexpectedly passed" >&2
+		return 1
+	fi
+	rmdir "$tmp_root/${first}_unknown"
+
+	# What a test's fake device says is no fault, what a real one says is.
+	sed -i '/ok 1 '"$first"'/i [    1.000004] mpp-end rk_mpp_hw_end_job_kunit.mpp-end: client 0 job 0 failed on IOMMU fault\n[    1.000004] (NULL device *): job failed on IOMMU fault' \
+		"$KUNIT_DMESG_SOURCE"
+	if ! KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
+		echo "message of a test's fake device unexpectedly failed" >&2
+		return 1
+	fi
+	sed -i '/ok 1 '"$first"'/i [    1.000004] rk_mpp fdba0000.rkvenc-core: client 16 job 7 failed on IOMMU fault' \
+		"$KUNIT_DMESG_SOURCE"
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
+		echo "IOMMU fault of a real device unexpectedly passed" >&2
+		return 1
+	fi
+	sed -i '/failed on IOMMU fault/d' "$KUNIT_DMESG_SOURCE"
 
 	printf "0\n" > "$KUNIT_DEBUG_LOCKS_FILE"
-	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "disabled lockdep unexpectedly passed" >&2
 		return 1
 	fi
@@ -603,13 +678,13 @@ selftest()
 
 	printf " lock-classes:  1000 [max: 8192]\n debug_locks:      1\n" \
 		> "$KUNIT_DEBUG_LOCKS_FILE"
-	if ! KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+	if ! KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "lockdep_stats-format debug_locks unexpectedly failed" >&2
 		return 1
 	fi
 	printf " lock-classes:  1000 [max: 8192]\n debug_locks:      0\n" \
 		> "$KUNIT_DEBUG_LOCKS_FILE"
-	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "disabled lockdep_stats debug_locks unexpectedly passed" >&2
 		return 1
 	fi
@@ -618,12 +693,12 @@ selftest()
 	rm "$KUNIT_DEBUG_LOCKS_FILE"
 	printf "CONFIG_KUNIT=y\n# CONFIG_LOCKDEP is not set\n" \
 		> "$KUNIT_CONFIG_FILE"
-	if ! KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+	if ! KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "production config without lockdep unexpectedly failed" >&2
 		return 1
 	fi
 	printf "CONFIG_KUNIT=y\nCONFIG_KASAN=y\n" > "$KUNIT_CONFIG_FILE"
-	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "KASAN config without lockdep unexpectedly passed" >&2
 		return 1
 	fi
@@ -631,41 +706,50 @@ selftest()
 	printf "1\n" > "$KUNIT_DEBUG_LOCKS_FILE"
 
 	sed -i '0,/    ok 1 case_1/s//    not ok 1 case_1/' \
-		"$tmp_root/rk_mpp_rewrite/results"
-	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+		"$tmp_root/$first/results"
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "failing KUnit case unexpectedly passed" >&2
 		return 1
 	fi
 	sed -i '0,/    not ok 1 case_1/s//    ok 1 case_1/' \
-		"$tmp_root/rk_mpp_rewrite/results"
+		"$tmp_root/$first/results"
+
+	sed -i '0,/    ok 1 case_1/s//    ok 1 case_1 # SKIP/' \
+		"$tmp_root/$first/results"
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
+		echo "skipped KUnit case unexpectedly passed" >&2
+		return 1
+	fi
+	sed -i '0,/    ok 1 case_1 # SKIP/s//    ok 1 case_1/' \
+		"$tmp_root/$first/results"
 
 	sed -i '0,/    ok 1 case_1/s//    ok 1 unexpected_case/' \
-		"$tmp_root/rk_mpp_rewrite/results"
-	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+		"$tmp_root/$first/results"
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "wrong KUnit case manifest unexpectedly passed" >&2
 		return 1
 	fi
 	sed -i '0,/    ok 1 unexpected_case/s//    ok 1 case_1/' \
-		"$tmp_root/rk_mpp_rewrite/results"
+		"$tmp_root/$first/results"
 
 	sed -i '/    ok 1 case_1/a\\        ok 1 parameter_row' \
-		"$tmp_root/rk_mpp_rewrite/results"
-	KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null
+		"$tmp_root/$first/results"
+	KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null
 	sed -i '/        ok 1 parameter_row/d' \
-		"$tmp_root/rk_mpp_rewrite/results"
+		"$tmp_root/$first/results"
 
 	sed -i '0,/    ok 2 case_2/s//    ok 1 case_2/' \
-		"$tmp_root/rk_mpp_rewrite/results"
-	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+		"$tmp_root/$first/results"
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "duplicate KUnit ordinal unexpectedly passed" >&2
 		return 1
 	fi
 	sed -i '0,/    ok 1 case_2/s//    ok 2 case_2/' \
-		"$tmp_root/rk_mpp_rewrite/results"
+		"$tmp_root/$first/results"
 
-	sed -i "/    ok $mpp_count case_$mpp_count/d" \
-		"$tmp_root/rk_mpp_rewrite/results"
-	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" >/dev/null 2>&1; then
+	sed -i "/    ok $count case_$count/d" \
+		"$tmp_root/$first/results"
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" >/dev/null 2>&1; then
 		echo "incomplete KUnit result set unexpectedly passed" >&2
 		return 1
 	fi
@@ -673,20 +757,20 @@ selftest()
 	# procfs, like debugfs, exposes readable generated files whose stat size is
 	# zero. Ensure such a file reaches the parser instead of being called
 	# missing. Its non-KTAP content must still fail the result check.
-	mv "$tmp_root/rk_mpp_rewrite/results" \
-		"$tmp_root/rk_mpp_rewrite/results.fixture"
-	ln -s /proc/version "$tmp_root/rk_mpp_rewrite/results"
-	if [ ! -r "$tmp_root/rk_mpp_rewrite/results" ] ||
-		[ -s "$tmp_root/rk_mpp_rewrite/results" ]; then
+	mv "$tmp_root/$first/results" \
+		"$tmp_root/$first/results.fixture"
+	ln -s /proc/version "$tmp_root/$first/results"
+	if [ ! -r "$tmp_root/$first/results" ] ||
+		[ -s "$tmp_root/$first/results" ]; then
 		echo "zero-size readable pseudo-file fixture is unavailable" >&2
 		return 1
 	fi
-	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$0" \
+	if KUNIT_DEBUGFS_ROOT="$tmp_root" "$SELF" \
 		> "$tmp_root/zero-size-readable.out" 2>&1; then
 		echo "malformed zero-size KUnit result unexpectedly passed" >&2
 		return 1
 	fi
-	if grep -q "missing or unreadable KUnit results for rk_mpp_rewrite" \
+	if grep -q "missing or unreadable KUnit results for $first" \
 		"$tmp_root/zero-size-readable.out"; then
 		echo "readable zero-size KUnit result was incorrectly called missing" >&2
 		return 1
@@ -724,9 +808,15 @@ if [ -n "$KUNIT_REPORT" ]; then
 	mkdir -p "$(dirname "$KUNIT_REPORT")"
 	printf "%b\n" "$header" > "$KUNIT_REPORT"
 fi
-for spec in $KUNIT_REQUIRED_SUITES; do
-	check_suite "$spec" || failed=1
+KUNIT_REQUIRED_SUITES=${KUNIT_REQUIRED_SUITES:-$(manifest_suites)}
+if [ -z "$KUNIT_REQUIRED_SUITES" ]; then
+	echo "no suites in $KUNIT_MANIFEST" >&2
+	exit 1
+fi
+for suite in $KUNIT_REQUIRED_SUITES; do
+	check_suite "$suite" || failed=1
 done
+check_no_other_suites || failed=1
 check_boot_log || failed=1
 
 if [ "$failed" -ne 0 ]; then

@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: 2026 Yi Ding
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# Run the two rewrite KUnit suites in a virtual arm64 "virt" machine.
+# Run the KUnit suites of both rewrite drivers in a virtual arm64 "virt" machine.
 #
 # The committed HEAD of a rewrite kernel tree is exported to a scratch source
 # tree, built into a minimal kernel by that tree's own kunit.py, and booted
@@ -29,12 +29,17 @@ QEMU_PACKAGES=(
 
 usage() {
   cat <<EOF
-Usage: ${0##*/} <kernel-tree> [kunit.py filter glob ...]
+Usage: ${0##*/} <kernel-tree> [kunit.py argument ...]
        ${0##*/} --install-qemu
 
   <kernel-tree>   git checkout of a rewrite line.  Its committed HEAD is what
                   runs; uncommitted changes are ignored, and the checkout
                   itself is not touched.
+  kunit.py argument
+                  a glob for the suites or suite.case to run, or an option of
+                  "kunit.py exec".  --kconfig_add=CONFIG_X=Y goes to "kunit.py
+                  build", too; "exec" alone would ignore it.  Without a glob or
+                  --filter= the cases that ran must be those of the sources.
 
 Environment:
   KUNIT_QEMU_ACCEL        kvm (default) or tcg.  kvm needs read/write access to
@@ -64,9 +69,10 @@ guest CPU that migrates between unlike cores of a big.LITTLE SoC is not
 supported by KVM.
 
 Exit status: 0 when every case passes and the console is quiet; 1 when a case
-fails or no suite reports; kunit.py's status when the build or boot fails; 3 when every case passes but the console holds a
-kernel warning, lockdep report or sanitizer report; 4 when lockdep was turned
-off during the run.
+fails, no suite reports or a case did not run; kunit.py's status when the build
+or boot fails; 3 when every case passes but the console holds a kernel warning,
+lockdep report or sanitizer report; 4 when lockdep was turned off during the
+run.
 EOF
 }
 
@@ -129,6 +135,15 @@ esac
 
 tree="$(cd "$1" && pwd)"
 shift
+kconfig=()
+every_case=1
+for argument in "$@"; do
+  case "$argument" in
+  --kconfig_add=*) kconfig+=("$argument") ;;
+  --kconfig_add) die "write it as --kconfig_add=CONFIG_X=Y" ;;
+  --filter=* | [!-]*) every_case=0 ;;
+  esac
+done
 
 qemu_data_dir=
 if ! command -v qemu-system-aarch64 >/dev/null 2>&1; then
@@ -235,7 +250,7 @@ rc=0
   # Build on every host CPU; only the guest is pinned.
   python3 tools/testing/kunit/kunit.py build --arch=arm64 \
     --build_dir="$out" --kunitconfig="$config" --jobs="$JOBS" \
-    --make_options 'CC=ccache gcc' --make_options 'HOSTCC=ccache gcc' &&
+    --make_options 'CC=ccache gcc' --make_options 'HOSTCC=ccache gcc' "${kconfig[@]}" &&
     "${pin[@]}" python3 tools/testing/kunit/kunit.py exec --arch=arm64 \
       --build_dir="$out" --timeout=3600 \
       --qemu_args="$qemu_args" --raw_output=all "$@"
@@ -274,5 +289,8 @@ fi
 if grep -q 'DEBUG_LOCKS_WARN_ON\|lockdep is turned off\|turning off the locking correctness validator' "$log"; then
   echo "lockdep was turned off during the run; see $log" >&2
   exit 4
+fi
+if [ "$every_case" = 1 ]; then
+  python3 "$SCRIPT_DIR/rewrite-kunit-manifest.py" --console "$log" "$src"
 fi
 echo "PASS: every case passed with no kernel report ($label @ $commit, $ACCEL)"

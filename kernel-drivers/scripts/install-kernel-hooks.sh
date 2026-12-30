@@ -1,23 +1,19 @@
 #!/usr/bin/env bash
 # SPDX-FileCopyrightText: 2026 Yi Ding
 # SPDX-License-Identifier: GPL-2.0-only
-# Install a pre-commit hook into the rewrite kernel repo that blocks a commit
-# touching the rewrite KUnit sources unless their registered case arrays still
-# match the tracked rewrite-kunit-manifest.tsv.
+# Install a pre-commit hook into the rewrite kernel repo. It blocks a commit whose
+# rewrite drivers do not register exactly the KUnit cases that the tracked
+# rewrite-kunit-manifest.tsv lists.
 #
-# Retro item 5 (2026-07-30): kernel commit 1115e0c added five AV1 KUnit cases
-# with no paired manifest bump, and the stale 84-case gate produced a false-red
-# boot days later. The manifest check already existed in the build gate; this
-# moves it to kernel-commit time, where the drift is introduced. The kernel
-# trees are linked worktrees of one repo, so the hook installs once into the
-# shared common hooks dir and covers every worktree.
+# Kernel commit 1115e0c added five cases without the manifest, and a debug kernel
+# failed its boot gate days later for that alone. The kernel trees are linked
+# worktrees of one repo, so one hook in the shared hooks directory covers all.
 #
 # Idempotent. Re-run after moving the repos to refresh the baked paths.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-VERIFIER="$(cd "$HERE/../tests" && pwd)/kunit-manifest-check.sh"
-MANIFEST="$(cd "$HERE/../tests" && pwd)/rewrite-kunit-manifest.tsv"
+VERIFIER="$(cd "$HERE/../tests" && pwd)/rewrite-kunit-manifest.py"
 
 KERNEL_TREE=${KERNEL_TREE:-"$HERE/../../../rock-5b/kernel/linux-6.18-rkvenc"}
 if [ ! -d "$KERNEL_TREE/.git" ] && [ ! -f "$KERNEL_TREE/.git" ]; then
@@ -45,49 +41,24 @@ fi
 
 cat > "$HOOK" <<EOF
 #!/usr/bin/env bash
-# rewrite-kunit-manifest guard — installed by rock-5b-ysp install-kernel-hooks.sh.
-# Blocks a commit whose staged rewrite KUnit sources drift from the tracked
-# manifest. Regenerate with install-kernel-hooks.sh after moving the repos.
+# rewrite-kunit-manifest guard, written by rock-5b-ysp install-kernel-hooks.sh.
+# Run that again after moving the repos.
 set -euo pipefail
 
 VERIFIER="$VERIFIER"
-MANIFEST="$MANIFEST"
+DIRS=(drivers/video/rockchip/mpp-rewrite drivers/video/rockchip/rga-rewrite)
 
-SOURCES="drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c drivers/video/rockchip/rga-rewrite/rga_rewrite.c"
+git diff --cached --quiet -- "\${DIRS[@]}" && exit 0
 
-# Fast path: only act when a rewrite KUnit source is actually staged.
-staged=\$(git diff --cached --name-only)
-touched=0
-for s in \$SOURCES; do
-	case " \$staged " in *" \$s "*) touched=1 ;; esac
-done
-[ "\$touched" = 1 ] || exit 0
-
-if [ ! -r "\$VERIFIER" ] || [ ! -r "\$MANIFEST" ]; then
-	echo "pre-commit: KUnit manifest guard cannot find its ysp files:" >&2
-	echo "  verifier=\$VERIFIER" >&2
-	echo "  manifest=\$MANIFEST" >&2
-	echo "  Re-run install-kernel-hooks.sh, or commit with --no-verify to bypass." >&2
-	exit 1
-fi
-
-# Check STAGED content (not the working tree): materialize each staged source
-# into a temp tree and verify it against the ysp manifest.
-tmp=\$(mktemp -d "\${TMPDIR:-/tmp}/kunit-precommit.XXXXXX")
+# Look at what is staged, not at the working tree.
+tmp=\$(mktemp -d "\${TMPDIR:-/var/tmp}/kunit-precommit.XXXXXX")
 trap 'rm -rf "\$tmp"' EXIT
-for s in \$SOURCES; do
-	case " \$staged " in *" \$s "*) ;; *) continue ;; esac
-	mkdir -p "\$tmp/\$(dirname "\$s")"
-	git show ":\$s" > "\$tmp/\$s"
-done
+git ls-files -z -- "\${DIRS[@]}" | git checkout-index --prefix="\$tmp/" -z --stdin
 
-if ! KUNIT_MANIFEST="\$MANIFEST" bash "\$VERIFIER" "\$tmp"; then
-	echo "" >&2
-	echo "pre-commit: rewrite KUnit case arrays drifted from the manifest." >&2
-	echo "  Bump rewrite-kunit-manifest.tsv and the gate counts in ysp in the" >&2
-	echo "  same logical change, then re-commit. Bypass with --no-verify only" >&2
-	echo "  if you are intentionally splitting the pair (and land the ysp side" >&2
-	echo "  immediately)." >&2
+if ! python3 "\$VERIFIER" "\$tmp"; then
+	echo "pre-commit: the drivers and the KUnit manifest of ysp differ." >&2
+	echo "  Update it with \$VERIFIER --update TREE" >&2
+	echo "  and commit both sides together. --no-verify skips this check." >&2
 	exit 1
 fi
 EOF
