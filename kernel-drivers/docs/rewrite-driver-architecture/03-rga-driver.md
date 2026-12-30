@@ -104,8 +104,7 @@ where both engines have to be asked.
 A job has **two references**. One belongs to whoever created it, the ioctl. The
 other belongs to whoever has to complete it, and it moves along with the job:
 from the wait for fences to a queue, into the slot of a core, to the queue for
-the next task. There is always exactly one place that owns it, so there is
-always exactly one place that completes the job.
+the next task. So exactly one place completes the job.
 
 ### 4.3 Life of one job
 
@@ -191,8 +190,7 @@ flowchart TB
 The slot is `hw->active`. Whoever takes the job out of it ends the run; everybody
 else finds the slot empty. `rk_rga_run_claim()` also decides whether an event is
 about this job at all. An interrupt counts only if one was recorded for this
-run. The deadline counts only if it has passed and no interrupt came. So a
-timer that fires late for the last job finds a fresh deadline and does nothing.
+run. The deadline counts only if it has passed and no interrupt came.
 
 The order in `rk_rga_run_end()` matters. Unmapping copies data back where the
 kernel used a bounce buffer, and it needs the core powered, because the IOMMU is
@@ -206,10 +204,6 @@ An **import** says which memory userspace means and keeps it alive. A
 kept apart because the cores see different address spaces, and because a mapping
 may only be made and removed while the core is powered: the IOMMU driver skips
 its TLB flush when the power domain is off.
-
-`struct rk_rga_mapping` holds everything one mapping consists of. A field is set
-when its step is done, and `rk_rga_mapping_release()` undoes what the fields
-say.
 
 **Direction.** A buffer that is only read is mapped only for reading. Otherwise
 a bounce buffer would be copied back over data that somebody else had written.
@@ -249,8 +243,7 @@ rga_req           what userspace sent; a copy, never changed after creation
 
 `rk_rga2_validate()` and `rk_rga3_validate()` run twice: at submit to choose the
 cores, and once more for the run, where the profile lands in the plan. The
-emitters read only the plan. If you add a feature, teach the validator first;
-whatever the emitter cannot express must be refused there.
+emitters read only the plan. If you add a feature, teach the validator first.
 
 Two rules surprise people:
 
@@ -292,10 +285,9 @@ unfinished jobs is empty.
 **Unbind** takes the core off the list, ends its jobs, and waits until nobody holds
 a reference to it. Other cores go on.
 
-**Sleep** refuses to start while the core is busy. Work that was accepted earlier
-and becomes ready during sleep, because a fence signals, waits in the queue
-until resume. If resume fails, those jobs fail too, and the core stays shut
-until a later resume works.
+**Sleep** is refused while the core is busy. A job whose fence signals during sleep
+waits in the queue until resume. If resume fails, those jobs fail too, and the core
+stays shut until a later resume works.
 
 **Unloading the module** waits for the fence work. That work gives back the last
 reference to a job, and with it the last thing that keeps the module loaded.
@@ -323,7 +315,7 @@ rga->session_lock  -> session->job_lock -> lock of a fence
 | `rga->session_lock` | the list of open files |
 
 `disable_irq()` waits for the interrupt thread, and that thread takes `run_lock`.
-So the line is masked **before** `run_lock` is taken, never after.
+So the line is masked before `run_lock` is taken.
 
 ---
 

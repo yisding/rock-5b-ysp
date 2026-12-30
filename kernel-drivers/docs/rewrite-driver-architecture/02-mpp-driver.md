@@ -102,12 +102,12 @@ hook for "end the job", because ending a job is the same for all of them (§3.6)
 | Object | Made by | What it holds |
 |--------|---------|---------------|
 | `rk_mpp_service` | module init, one | list of cores, queue, DMA groups, counters, the reset lock |
-| `rk_mpp_hw` | probe | one core or one coordinator: registers, clocks, interrupts, IOMMU, its slot |
+| `rk_mpp_hw` | probe | one core, or the coordinator (CCU) of two cores (§3.8): registers, clocks, interrupts, IOMMU, its slot |
 | `rk_mpp_slot` | probe, in `rk_mpp_hw` | the one job the core runs, its run number, its deadline, a pending fault |
 | `rk_mpp_session` | `open()` | client type, imports, list of accepted jobs |
 | `rk_mpp_import` | first use of a file descriptor | dma-buf, mapping, device address, and for which DMA group it is valid |
 | `rk_mpp_job` | a batch of messages | register image, results, its core, state `STAGED` → `ACTIVE` → `DONE` |
-| `rk_mpp_dma_group` | probe | the cores behind one IOMMU group, and an empty domain for the worst case |
+| `rk_mpp_dma_group` | probe | the cores that share an IOMMU group and so see the same addresses; an empty translation table for the worst case (§3.7) |
 
 A job holds its session, its core and the imports behind every address in its
 image. Closing the file therefore cannot free memory under a running job. The
@@ -178,9 +178,9 @@ deadline and watchdog, register window, write barrier, START. From the moment of
 START an interrupt can come, so everything that handles one must be ready. AV1 has
 a start function of its own (§3.10).
 
-Registers a job forgot to write are written too, if the driver has checked them.
-The core keeps values between jobs, so a missing word would otherwise be the
-last job's, and the check would have looked at something else.
+The core keeps register values between jobs. So if a job leaves out a register that
+the driver has checked, the driver writes the checked value all the same. Otherwise
+the value of the last job would be used.
 
 **Result.** A poll message waits until the oldest job of the session is done and
 copies back the registers that the job had asked for.
@@ -200,14 +200,13 @@ and belongs to `mpp_run.c` alone. Other files ask through functions.
 ### 3.5 Interrupts and the register window
 
 If a register is read while the clocks are off, the RK3588 bus stalls and the
-CPU hangs without a message. An interrupt can arrive at any time, and its line
-can be shared. So the hard interrupt handler needs to know, without sleeping,
-whether it may touch registers.
+CPU hangs without a message. An interrupt can arrive at any time. So the hard
+interrupt handler needs to know, without sleeping, whether it may touch registers.
 
 That is the **register window** in `mpp_power.c`. It opens right before START.
-It closes before a reset line moves and before the last clock stops.
-`io.lock` is held from the look at the window until the handler's last register
-access, and closing takes the same lock. The two cannot cross.
+It closes before a reset line moves and before the last clock stops. The handler
+holds `io.lock` while it looks at the window and uses the registers, and closing
+the window takes the same lock.
 
 The window also remembers the run it was opened for. A decoder core can stay
 powered for its sibling's sake after its own job is over; an interrupt that
@@ -233,7 +232,7 @@ flowchart TB
     CLAIM{"rk_mpp_slot_claim()<br/>does this reason apply<br/>to what runs now?"}
     NONE["nothing to do"]
     RET["rk_mpp_hw_retire()"]
-    STOP{"stop needed:<br/>did the core stop?"}
+    STOP{"stop needed:<br/>did the core stop, or is it<br/>cut off from memory?"}
     DONE["power off, empty the slot<br/>rk_mpp_job_complete()"]
     KEEP["core marked failed<br/>slot keeps job, buffers, power"]
     TMO & FLT & SES & REM --> END --> CLAIM
@@ -254,7 +253,6 @@ There is one rule for who may end a job, and it is in one function,
 
 There is one way for a job that ran to leave its core, `rk_mpp_hw_retire()`: stop
 the core if it may still be working, power off, empty the slot, complete the job.
-Close, unbind and the watchdog differ only in the reason they pass in.
 
 `rk_mpp_job_complete()` decides the result. Two reasons can meet, for example a
 close and a timeout. A fixed order of priority picks the winner
@@ -268,8 +266,7 @@ give it up to one second, twice the watchdog. A reset in the middle of a bus
 transfer is worse than a wait; on AV1 it would cost all users the decoder until
 the next boot (§3.7).
 
-A job that never reached a core has no core to leave. Whoever took it off the
-queue completes it.
+A job that never reached a core is completed by whoever took it off the queue.
 
 ### 3.7 When something goes wrong
 
@@ -311,8 +308,7 @@ are behind one IOMMU group, so one mapping serves both. An import therefore
 belongs to a DMA group and not to a core (`rk_mpp_import_visible_to()`).
 
 Frames of one session may be on both cores at once. **This has not been tested on
-the board yet.** Older versions mapped a buffer once per core and allowed only one
-frame per session at a time; the
+the board yet.** Older versions did not allow it; the
 [multicore document](../../mpp/docs/multicore-scheduling.md) says why.
 
 The hardware can wait only for a frame that has started. So the queue keeps the
@@ -347,8 +343,7 @@ most of them in `mpp_run.c`, and skip them where the table is NULL.
 
 Hard CCU is off by default and has never run on hardware. Whether to keep it is
 decided after the [test plan](../../mpp/docs/hard-ccu-test-plan.md) has been
-carried out. Removing it was tried: three files go, thirteen others change by a
-few lines, and the tests of everything else still pass.
+carried out.
 
 ### 3.10 AV1
 
@@ -358,9 +353,8 @@ The AV1 decoder is another design from another vendor. Three things differ:
   one row per IOMMU driver. Before START the driver asks the VSI IOMMU whether a
   fault is left over, and keeps it awake while the job is installed.
 - Output may go through a compressor (AFBC) with its own interrupt. Its status
-  is only noted. The frame is done when the decoder says so.
-  `rk_mpp_av1_start_afbc()` clears old status, writes START and enables the
-  compressor's interrupt under one lock, which is why it does not use
+  is only noted; the frame is done when the decoder says so. START and switching on
+  the compressor's interrupt have to happen under one lock, so AV1 does not use
   `rk_mpp_hw_start()`.
 - A reset does not prove that it stopped (§3.7).
 
@@ -381,7 +375,7 @@ chain_lock                               hard CCU only
 
 session->explicit_map_lock               before hw_lock and session->lock
 
-io.lock -> irq.aux_lock, slot->lock      short, also taken in interrupts
+io.lock -> irq.aux_lock, slot->lock      also taken in interrupts; never sleep under them
 ```
 
 | Lock | What it keeps still |
@@ -399,10 +393,6 @@ io.lock -> irq.aux_lock, slot->lock      short, also taken in interrupts
 | `srv->dma_group_lock` | the DMA groups |
 | `srv->fault_lock` | the list that the IOMMU fault callback searches |
 | `srv->debug_lock` | the event ring; innermost |
-
-`run_lock` is a mutex, because starting and stopping sleep. `io.lock` and
-`slot->lock` are short and usable in an interrupt. Do not call anything that
-sleeps under them.
 
 ---
 
