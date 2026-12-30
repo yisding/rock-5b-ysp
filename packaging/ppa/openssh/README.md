@@ -194,11 +194,9 @@ checked on the board; the guest runs below cover them.
   - `.buildinfo`: `a954000dd2bfbe01cf8bb0fcf5f0d9ed2be406f66a4d39d7453128f77461a78c`;
   - source `.changes`: `fbc33f81cc76c98bef0b1592815d2e95ce842f889f0bc1f5566d79ccc8a3504f`.
 
-Not exercised: the upgrade on the board itself, the interactive `ucf`
-three-way question, the Launchpad-built binaries (the guests ran the local
-build of the same source; only their publication was checked), FIDO and
-PKCS#11 keys, X11 forwarding,
-`ssh-askpass-gnome`, and the DEP-8 `socket-activation`,
+Not exercised: the interactive `ucf` three-way question, FIDO and PKCS#11
+keys, X11 forwarding, `ssh-askpass-gnome`, and the DEP-8 `socket-activation`,
 `systemd-socket-activation`, `sshd-socket-generator`, and `xinetd` tests as
-such. The next proof is the board's own upgrade from the published binaries
-with a second login tested before the first session is closed.
+such. The board's own upgrade from the published binaries is the first entry
+above; public-key login, `scp`, `sftp` and port forwarding remain to be tried
+there.

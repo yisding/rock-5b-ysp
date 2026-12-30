@@ -13,7 +13,14 @@
 > [retrospective](../../findings/2026-08-01-rewrite-driver-retrospective.md)
 > Date: 2026-08-25
 
-> **Current boundary (2026-08-25):** proposal plus first landed steps.
+> **Since then (2026-12-30):** later versions of this source booted and passed KUnit and
+> every required conformance case
+> ([KASAN](../../findings/2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md),
+> [release build](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
+> The [consolidation plan](rewrite-consolidation-plan.md) pauses W1 and W2 until its
+> Phase 4 and owns the file split.
+>
+> **Boundary on 2026-08-25:** proposal plus first landed steps.
 > Maintained tips have moved past the review pins to
 > `rk3588-rewrite-6.18@9030386c8bcca6d2970c0886ec3f1b3dd8dca36b` /
 > `rk3588-rewrite-mainline@a7a308ab63454108ca8c6f4987580c73af71543e`
@@ -63,7 +70,7 @@ defect class this project has actually hit:
 | Simulated hardware edge | IRQ/timeout/fault interleavings that only manifest on a board | soft-CCU wedge, USERPTR map-before-power fault, dispatch race were all board-only discoveries |
 | Runtime self-verification | silent invariant violations during long runs | quarantine exists because stop proof can silently fail; no on-board check re-verifies retained resources |
 | Sanitizer/config additions | watchdog/delayed-work double-init and soak-latent stale-memory classes | the watchdog-target and RGA fault-lifetime follow-up classes; the board debug kernel already carries `DEBUG_OBJECTS`, but the build-gate `memory` profile and its documentation do not |
-| Fuzzing escalation | cross-call lifetime races single-ioctl mutation cannot reach | validation-plan §5 fuzzers have never run under KCOV/KASAN |
+| Fuzzing escalation | cross-call lifetime races single-ioctl mutation cannot reach | the validation-plan §5 fuzzers ran under KASAN on 2026-12-20, but never under KCOV, and do not reach these races |
 
 **Priority boundary:** status track 4 owns the order of record — boot and
 qualify the exact boundary-hardening tips before further architecture or

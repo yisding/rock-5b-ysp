@@ -37,7 +37,7 @@ serial or netconsole.
 
 ## 2. Choosing the Armbian kernel base
 
-Armbian's `current` branch floats. For a debug kernel you generally want **the
+Armbian's stable branches float. For a debug kernel you generally want **the
 same source as the installed kernel**, so line numbers and the driver patch
 stack match.
 
@@ -65,7 +65,7 @@ The mechanism is a plain Armbian userpatches config
 `config-rock5b-rewrite-debug-kernel.conf.sh` sibling for the rewrite flavor):
 
 ```bash
-BOARD="rock-5b"  BRANCH="current"  RELEASE="resolute"
+BOARD="rock-5b"  BRANCH="video-port-kasan"  RELEASE="resolute"   # its own slot
 INSTALL_HEADERS="yes"
 # no KERNELBRANCH: inherit branch:linux-${KERNEL_MAJOR_MINOR}.y (see §2)
 KERNEL_BTF="yes"                # keep DWARF/BTF even if RAM looks tight
@@ -73,9 +73,9 @@ source ".../ysp-debug-instrumentation.conf.sh"  # defines the shared hook:
 # custom_kernel_config__rock5b_hard_reboot_debug() { opts_y+=( ... ) }  # §3 below
 ```
 
-plus the base config seeded from the running kernel: `build-kernel.sh` copies
-`/boot/config-$(uname -r)` to `userpatches/linux-rockchip64-current.config`
-before building. It first stages the flavor's patch series, then invokes
+plus a base config seeded from a running kernel: the first debug build of a slot
+copies `/boot/config-$(uname -r)` to `userpatches/linux-rockchip64-<slot>.config`,
+and later builds reuse that copy unless `RESEED_CONFIG=1` is set. It first stages the flavor's patch series, then invokes
 `PREFER_DOCKER=yes ./compile.sh rock5b-debug-kernel kernel` (or the rewrite
 config name) by default; output debs land in `armbian-build/output/debs/`. Set
 `PREFER_DOCKER=no` only when the native caller can satisfy Armbian's root
@@ -91,7 +91,7 @@ philosophy as [Armbian packaging guide](../../packaging/docs/armbian-packaging.m
 | Group | Options | Catches |
 |-------|---------|---------|
 | Persistent crash capture | `PSTORE`, `PSTORE_RAM`, `PSTORE_CONSOLE`, `PSTORE_PMSG`, `PSTORE_FTRACE`; `PSTORE_DEFAULT_KMSG_BYTES=262144` | dmesg/console/pmsg records preserved in RAM across a reboot (built-in so pstore exists before userspace; the ftrace frontend stays compiled but has no DT RAM zone) |
-| Fail loudly, stay up | `SOFTLOCKUP_DETECTOR`, `HARDLOCKUP_DETECTOR`, `DETECT_HUNG_TASK` (timeout 60 s), `WQ_WATCHDOG`, `RCU_CPU_STALL_TIMEOUT=21` — **`PANIC_ON_OOPS` deliberately OFF** (`opts_n`) | detectors log stalls/wedges; with `panic_on_oops=0` a process-context oops prints its full trace and the board stays up for journald and pstore to capture it without ending the repro session |
+| Fail loudly, stay up on an oops | `SOFTLOCKUP_DETECTOR`, `HARDLOCKUP_DETECTOR`, `DETECT_HUNG_TASK` (timeout 60 s), `WQ_WATCHDOG`, `RCU_CPU_STALL_TIMEOUT=21`, `BOOTPARAM_HUNG_TASK_PANIC`, `BOOTPARAM_SOFTLOCKUP_PANIC` — **`PANIC_ON_OOPS` deliberately OFF** (`opts_n`) | hung tasks and soft lockups panic, because a stall during boot-time KUnit would otherwise leave no trace; with `panic_on_oops=0` a process-context oops prints its full trace and the board stays up for journald and pstore to capture it without ending the repro session |
 | Readable traces | `KALLSYMS_ALL`, `STACKTRACE`, `FRAME_POINTER`, `GDB_SCRIPTS` | symbolized stacks in the pstore dump |
 | Memory sanitizers | `KASAN` (`GENERIC`, `INLINE`, `VMALLOC`), `PAGE_OWNER`, `PAGE_POISONING`, `DEBUG_PAGEALLOC`, `PAGE_TABLE_CHECK`, `DMA_API_DEBUG(_SG)`, `DEBUG_SG`, `DEBUG_LIST`, `DEBUG_PLIST`, `DEBUG_NOTIFIERS` | UAF/OOB (the bsp-audit.md HIGH class), DMA mapping misuse (dma-buf import paths, how-the-drivers-work.md §6), corrupted lists |
 | Object lifecycle | `DEBUG_OBJECTS`, `DEBUG_OBJECTS_FREE`, `DEBUG_OBJECTS_TIMERS`, `DEBUG_OBJECTS_WORK`, `DEBUG_OBJECTS_RCU_HEAD` | debug-object init/activate/free state checking on the async MPP worker tasks, workqueue items, timers, and RCU callbacks the rewrite recovery paths lean on — catches free-while-active and double-init that KASAN only sees after reuse |
@@ -193,16 +193,20 @@ a crash.
 **Install** (`install-kernel.sh` logic): back up the current
 `/boot` kernel artifacts (`Image`, `vmlinuz-*`, `initrd.img-*`, `uInitrd-*`,
 `System.map-*`, `config-*`, `dtb-*`) into a timestamped `boot-backups/<stamp>/`
-dir, `dpkg -i` the newest image+dtb+headers debs from
+dir, `dpkg -i` the image+dtb+headers debs that `PHASH=` names from
 `armbian-build/output/debs/`, then **`apt-mark hold`**
-`linux-{image,dtb,headers}-current-rockchip64` so an apt upgrade can't
-silently replace the debug kernel mid-investigation.
+`linux-{image,dtb,headers}-<slot>-rockchip64` (for example
+`video-rewrite-kasan`) so an apt upgrade can't silently replace the debug kernel
+mid-investigation.
 
 **Restore stock** (`(restore recipe in debug-kernel/README.md)` logic):
 
-1. `apt-mark unhold` the three packages.
-2. `apt-get install --allow-downgrades --reinstall` **image, dtb, AND headers
-   together at the same pinned version** (26.5.1 at the time). Installing
+1. The stock kernel is still installed beside the debug one. Point the `/boot`
+   symlinks back with `kernel-revert.sh switch <release>`, and `apt-mark unhold` the
+   debug packages if you want to remove them.
+2. Only if the stock packages themselves are damaged:
+   `apt-get install --allow-downgrades --reinstall` **image, dtb, AND headers
+   together at the same pinned version**. Installing
    headers separately with `|| true` once let a leftover locally-built KASAN
    headers package shadow the stock ones and silently break every out-of-tree
    module build — the lockstep reinstall is the fix.

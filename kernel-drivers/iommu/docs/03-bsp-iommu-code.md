@@ -109,7 +109,7 @@ sequenceDiagram
     DB->>K: dma_map_sg(map_dev, sgl, orig_nents, dir)
   end
   DB->>DB: rga_dma_check_iova_contract(sgt)
-  Note over DB: reject if nents is not 1  (-EOPNOTSUPP)<br/>reject if IOVA span exceeds 32 bits (-EOVERFLOW)<br/>reject if zero-length (-EINVAL)
+  Note over DB: reject if entries are not adjacent  (-EOPNOTSUPP)<br/>reject if IOVA span exceeds 32 bits (-EOVERFLOW)<br/>reject if zero-length (-EINVAL)
   DB-->>MM: buffer.dma_addr = sg_dma_address(sgl)
   MM->>MM: if RGA_IOMMU: buffer.iova = buffer.dma_addr
   Note over MM: at job run: rga_mm_lookup_iova()<br/>fills img.yrgb_addr register
@@ -118,10 +118,11 @@ sequenceDiagram
 The contract lives in `rga_dma_check_iova_contract()` (`rga_dma_buf.c`):
 
 ```c
-if (sgt->nents != 1)                 return -EOPNOTSUPP;   // must be ONE segment
-dma_addr = sg_dma_address(sgt->sgl);
-dma_end  = dma_addr + sg_dma_len(sgt->sgl) - 1;
-if (dma_addr > U32_MAX || dma_end > U32_MAX) return -EOVERFLOW;  // must fit 32 bits
+/* simplified */
+for each mapped entry:
+        if (!len)                         return -EINVAL;
+        if (addr != end of previous)      return -EOPNOTSUPP;  // must be ONE span
+        if (addr + len - 1 > U32_MAX)     return -EOVERFLOW;   // must fit 32 bits
 ```
 
 Then `buffer->iova = buffer->dma_addr` (`rga_mm.c`), and at job time
@@ -151,7 +152,8 @@ Key MPP pieces (`mpp_iommu.c`):
 - `mpp_iommu_probe()` — per-core group/domain, IRQ, shared-DMA detection.
 - `mpp_iommu_shared_domain_{init,bind,verify,unbind}()` — the CCU domain sharing.
 - `mpp_dma_import_fd()` — dma-buf import with an fd cache (refcounted reuse),
-  ending in the **same** `mpp_dma_check_iova_contract()` (nents==1, 32-bit span).
+  ending in `mpp_dma_check_iova_contract()`, which is stricter than RGA's: exactly
+  one entry (`nents == 1`) and a 32-bit span.
 - `mpp_iommu_reserve_iova()` / `…_reserve_window()` — reserve **fixed** IOVA
   windows (RCB / SRAM scratch) inside the shared domain so cluster cores agree on
   those addresses and don't collide. See
@@ -167,7 +169,7 @@ generic DMA/IOMMU stack. All three are load-bearing together:
 |-----|-------|--------------|
 | **Large DMA segment** | `rockchip-iommu.c` `rk_iommu_probe_device` — `dma_set_max_seg_size(dev, DMA_BIT_MASK(32))` (commit `13afe70c8271`) | *Allows* `dma_map_sg` to return one segment spanning the whole 32-bit aperture. Necessary precondition. |
 | **32-bit wrap guard** | RGA `rga_set_iommu_dma_limit` → `bus_dma_limit = RGA_IOMMU_DMA_LIMIT` (`0xDFFFFFFF`, commit `6b9dba7abcd0`) | Keeps the IOVA allocator ≥ 512 MiB below `0xFFFFFFFF` so base+plane-offset arithmetic in 32-bit RGA registers can't wrap into low, unmapped IOVA. |
-| **Fail-closed contract** | `rga_dma_check_iova_contract` / `mpp_dma_check_iova_contract` (commit `590c9ef297ce`) | Rejects any mapping that isn't exactly one nonzero, non-wrapping 32-bit segment — turning a would-be MMU fault into a clean `-EOPNOTSUPP`/`-EOVERFLOW` at import time. |
+| **Fail-closed contract** | `rga_dma_check_iova_contract` / `mpp_dma_check_iova_contract` (commit `590c9ef297ce`) | Rejects any mapping that isn't one nonzero, non-wrapping 32-bit span (MPP: exactly one entry; RGA: adjacent entries are accepted since `0080`) — turning a would-be MMU fault into a clean `-EOPNOTSUPP`/`-EOVERFLOW` at import time. |
 
 Full root-cause, fault addresses, and the runtime validation are in
 [`../../rga/docs/userptr-iommu.md`](../../rga/docs/userptr-iommu.md).
@@ -183,7 +185,7 @@ imports remain fail-closed.
 
 ## Scattered userptr on RGA3 and RGA userptr-IOMMU fallback
 
-The contract requires `nents == 1`, and measured 6.18 forward-port mappings for
+The contract requires one contiguous span, and measured 6.18 forward-port mappings for
 some physically **scattered** userptr buffers returned `nents == orig_nents`
 with real gaps and even descending IOVAs. A fragmented 3.6 MB malloc produced
 hundreds of entries, while physically contiguous allocations passed. This was
@@ -202,9 +204,9 @@ fail-closed before RGA userptr-IOMMU fallback, but it made raw-malloc
 - RGA userptr-IOMMU fallback is the driver-owned `iommu_map_sg()` fix for RGA3 userptr, not a config
   tweak. The forward-port RGA-userptr-IOMMU-only kernel passed repeated RK3588
   behavioral smoke runs for `rga_copy_demo`, `rga_resize_rect_demo`, and
-  `rga_transform_rotate_demo`. The rewrite's current board evidence records
-  64/64 successful Route B import-time mappings; the newer RGA2-specific
-  USERPTR alignment fix remains compile-verified and awaits an exact-tip boot.
+  `rga_transform_rotate_demo`. On the rewrite, a forced
+  route B mapped 1040 of 1040 buffers on 2026-12-20, and RGA2 took 3,056
+  scattered USERPTR maps without a failure.
 - without RGA userptr-IOMMU fallback, route scattered userptr to the RGA2 core (`RGA_MMU`), whose
   internal page-table MMU handles scatter.
 
@@ -213,7 +215,7 @@ fail-closed before RGA userptr-IOMMU fallback, but it made raw-malloc
 | File | Responsibility |
 |------|----------------|
 | `drivers/iommu/rockchip-iommu.c` | The provider: page tables, registers, TLB, faults, `probe_device` (`max_seg_size`). |
-| `drivers/iommu/rockchip-iommu-av1d.c` | Separate Verisilicon IOMMU for the AV1 decoder (doc 02). |
+| `drivers/iommu/vsi-iommu.c` | Separate Verisilicon IOMMU for the AV1 decoder (doc 02). The BSP's version is `rockchip-iommu-av1d.c`. |
 | `rga3/rga_iommu.c` | RGA IOMMU probe/attach/bind, shared domain, fault handler. |
 | `rga3/rga_mm.c` | RGA memory manager: userptr/dma-buf/phys import, sgt build, RGA2 internal page table, `buffer->iova`. |
 | `rga3/rga_dma_buf.c` | `dma_map_sg` / dma-buf attach + the fail-closed IOVA contract. |
@@ -222,8 +224,8 @@ fail-closed before RGA userptr-IOMMU fallback, but it made raw-malloc
 
 ## Related docs
 
-- [`mpp-ccu-iommu-plan.md`](mpp-ccu-iommu-plan.md) — the net-new CCU MMU/IOMMU
-  shared-domain plan.
+- [`mpp-ccu-iommu-plan.md`](mpp-ccu-iommu-plan.md) — the CCU MMU/IOMMU
+  shared-domain design, implemented.
 - [`rewrite-hard-ccu-finding.md`](rewrite-hard-ccu-finding.md) — the RKVDEC2
   SOFT/HARD CCU finding.
 - [`../../rga/docs/userptr-iommu.md`](../../rga/docs/userptr-iommu.md)

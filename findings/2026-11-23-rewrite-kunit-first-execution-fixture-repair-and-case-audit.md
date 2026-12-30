@@ -13,6 +13,9 @@
 > package and no hardware result. The compound board gate is still open, and
 > one lockdep report from production locking is recorded here and not fixed.
 
+> **Board gate run 2026-12-14:** all 263 cases pass on the board
+> ([finding](2026-12-14-rewrite-6-18-debug-kernel-first-board-boot.md)).
+
 > **Corrected 2026-11-24.** This finding first said the debug kernel has
 > `PROVE_RAW_LOCK_NESTING` and that the report below therefore blocks the board
 > gate. Both were wrong. The debug kernel turns that checker off on purpose

@@ -38,8 +38,9 @@ derives from it the **worktree path**
 (`linux-kernel-worktree/${KERNEL_MAJOR_MINOR}__${LINUXFAMILY}__${ARCH}`, `:284`),
 the **patch dir** (`archive/${LINUXFAMILY}-${KERNEL_MAJOR_MINOR}`,
 `config/sources/common.conf`), and the **package name**
-(`linux-image-${BRANCH}-${LINUXFAMILY}`). `rockchip64_common.inc:28-42` sets
-`LINUXFAMILY=rockchip64` only for `current`/`edge`/`bleedingedge`; the ysp flavors
+(`linux-image-${BRANCH}-${LINUXFAMILY}`). `rockchip64_common.inc` sets
+`LINUXFAMILY=rockchip64` only for `oldlts` (6.18 since 2026-12-24), `current`,
+`edge` and `bleedingedge`; the ysp flavors
 use custom `BRANCH` names as their install-slot mechanism, fall through that
 `case`, and inherit `BOARDFAMILY` — which Armbian moved to `rockchip-rk3588`. All
 three moved at once. `archive/rockchip-rk3588-6.18` **does not exist**, so both the
@@ -84,14 +85,15 @@ recover from a tmpfs fill; it just kills victims while the memory stays gone.
 (`No such file or directory`). The other-SoC bodies are `#ifdef`'d out on RK3588
 but must exist. Keep all six.
 
-**Armbian's Python patcher is last-write-wins, core-after-user.**
-`lib/tools/patching.py` indexes patches by basename; **core** patches are appended
-*after* userpatches, so for a same-name file **core wins**. A same-named empty
-userpatch will **not** shadow/disable a core patch (this is the opposite of the
-older bash `patching.sh`). To neutralize a core patch you must either edit it or
-work *around* its output (we chose **convert-in-place** — overriding Armbian's
-existing DT nodes where they sit instead of replacing them — see
-[Armbian packaging guide](../packaging/docs/armbian-packaging.md)).
+**Armbian's Python patcher keeps one patch per file name, and which one wins
+changed.** Since Armbian `0df33f93` (2026-10-05) a userpatch replaces the core
+patch of the same name, and an empty userpatch disables it. In older checkouts
+**core wins** and an empty userpatch does nothing. So look at the checkout first,
+and do not leave a userpatch with the name of a core patch behind.
+`build-kernel.sh` renames the core patches it does not want, which works in both.
+For the DT we chose **convert-in-place** — overriding Armbian's existing nodes
+where they sit instead of replacing them — see
+[Armbian packaging guide](../packaging/docs/armbian-packaging.md).
 
 **Two `base.dtsi` patches can collide on the same hunk.** Our encoder/`rkvdec_ccu`
 block and Armbian's `media-0001` `vdec` block both land in the
@@ -104,8 +106,10 @@ relaunch when Docker is usable and otherwise supports a sudo/native relaunch on
 Armbian or Ubuntu Noble. The Docker path only forwards parsed `KEY=VALUE`
 **cmdline** args (`ARMBIAN_CLI_RELAUNCH_PARAMS`, parsed in
 `lib/functions/cli/utils-cli.sh`); `USE_CCACHE=yes ./compile.sh` (env var) was
-observed being dropped → `Ccache result: hit=0 miss=0 (0%)`. Pass it as an
-**argument** in either mode: `./compile.sh kernel BOARD=rock-5b … USE_CCACHE=yes`
+observed being dropped → `Ccache result: hit=0 miss=0 (0%)`. **Since Armbian
+`34f53527` (2026-09-27) `USE_CCACHE` is ignored in any form.** ccache is an
+extension now, so pass that as an **argument**:
+`./compile.sh kernel BOARD=rock-5b … ENABLE_EXTENSIONS=ccache`
 (`kernel-drivers/scripts/build-kernel.sh` does this). First build is cold (~80–90 min,
 seeds ~5 GB); subsequent patch-only builds hit the cache (~10–15 min). Worktree
 re-patching churns mtimes and defeats Armbian's *worktree-incremental*, but

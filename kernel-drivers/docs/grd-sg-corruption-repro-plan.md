@@ -12,7 +12,7 @@ instrumentation.
 > in `drivers/dma-buf/dma-buf.c` (~:831), compiled in only when
 > `CONFIG_DMABUF_DEBUG=y`. It XORs every `page_link` with `~0xffUL` for the
 > interval an attachment is mapped, and the system heap's `end_cpu_access()`
-> syncs exactly those mangled tables. Production sets the option; the three
+> syncs exactly those mangled tables. Production set the option then; the three
 > other 6.18.40 kernels on this board do not, which is the whole of the
 > reproduce/don't-reproduce split.
 >
@@ -22,8 +22,8 @@ instrumentation.
 > [*Put the guard on the kernel that reproduces*](#2-put-the-guard-on-the-kernel-that-reproduces),
 > [*What the guard must capture*](#2b-what-the-guard-must-capture-and-what-is-already-excluded),
 > and [*Hardware watchpoint*](#3-hardware-watchpoint-the-instrument-that-names-the-writer)
-> are superseded — no instrument is needed. What remains is the one-line config
-> fix and its boot verification.
+> are superseded — no instrument is needed. The one-line config fix has
+> shipped: the production kernel has the option off and has booted.
 
 ## Why this run exists
 

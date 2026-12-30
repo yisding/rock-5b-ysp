@@ -1,4 +1,4 @@
-# Rewrite 6.18 tip with the librga clip fix builds as a KASAN debug package on Linux 6.18.68; not installed
+# Rewrite 6.18 tip with the librga clip fix builds as a KASAN debug package on Linux 6.18.68
 
 > Scope: clean-room rewrite drivers, local `rewrite-debug` flavor of
 > `build-kernel.sh` (slot `video-rewrite-kasan-rockchip64`)

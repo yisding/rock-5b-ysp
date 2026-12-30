@@ -11,9 +11,10 @@ WORK="$OUT/work"
 ARTIFACTS="$OUT/artifacts"
 
 MPP_REPO="${MPP_REPO:-$WORKSPACE_ROOT/rockchip-userspace/mpp-rockchip}"
-# Fork-branch model: MPP_COMMIT is the tip of branch ysp/main on yisding/mpp,
-# NOT a pristine upstream commit. debian/patches/ is gone; the delta is the
-# commits between upstream tag 1.0.12 (1375813c) and this tip. The working tree
+# Fork-branch model: MPP_COMMIT is a commit on branch ysp/main of yisding/mpp
+# (the branch may be ahead of it), NOT a pristine upstream commit.
+# debian/patches/ is gone; the delta is the
+# commits between upstream tag 1.0.12 (1375813c) and this commit. The working tree
 # above is the HermanChen/mpp vendor mirror with a `yisding` remote added --
 # push ysp work to `yisding`, never to `origin`.
 MPP_COMMIT="${MPP_COMMIT:-a8b19653}"
@@ -89,7 +90,7 @@ CODEC_UDEV_RULE="${CODEC_UDEV_RULE:-$ROOT/kernel-drivers/scripts/99-rockchip-cod
 
 usage() {
     cat <<'USAGE'
-Usage: build-source-packages.sh [mpp] [librga] [ffmpeg] [ffmpeg-rockchip] [gnome-remote-desktop|grd] [plymouth] [openssh] [codec-udev] [gdm-hwenc] [kernel] [kernel-sgguard] [kernel-alpha-6.18] [kernel-alpha-7.2-rc3] [kernel-alpha-7.2-rc5] [kernel-alpha-7.3-rc2]
+Usage: build-source-packages.sh [mpp] [librga] [ffmpeg] [ffmpeg-rockchip] [gnome-remote-desktop|grd] [plymouth] [openssh] [codec-udev] [gdm-hwenc] [kernel] [kernel-sgguard] [kernel-alpha-6.18] [kernel-alpha-7.2-rc3] [kernel-alpha-7.2-rc5] [kernel-alpha-7.3-rc2] [kernel-alpha-7.4]
 
 Build unsigned source packages for the Rock 5B PPAs.
 Artifacts are written under packaging/ppa/out/artifacts by default.
@@ -120,9 +121,9 @@ not the transient worktree .config. It is intentionally not part of the
 no-argument default set because the orig tarball is large.
 
 The alpha rewrite kernel targets archive the pinned Armbian-plus-rewrite kernel
-commits from KERNEL_ALPHA_618_REPO and KERNEL_ALPHA_72RC3_REPO, then
-overlay packaging/ppa/kernel-rewrite-alpha-6.18/debian and
-packaging/ppa/kernel-rewrite-alpha-7.2-rc3/debian respectively. They are also
+commit named by the matching KERNEL_ALPHA_*_COMMIT from KERNEL_ALPHA_*_REPO,
+then overlay the debian/ directory of the matching
+packaging/ppa/kernel-rewrite-alpha-*/ package. They are also
 large and intentionally excluded from the no-argument default set.
 
 The codec-udev and gdm-hwenc targets create small native source packages and

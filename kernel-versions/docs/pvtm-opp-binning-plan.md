@@ -25,7 +25,7 @@ conflating them is the main way this work goes wrong.
 
 | | **Track A — vendor straight port** | **Track B — mainline-ready series** |
 |---|---|---|
-| Goal | BSP-equivalent behavior on our 6.18/7.2 kernels | something a maintainer would merge |
+| Goal | BSP-equivalent behavior on our 6.18/7.4 kernels | something a maintainer would merge |
 | Audience | this repo's kernels and the PPA | linux-rockchip / linux-pm |
 | Auto-detects an arbitrary die | yes | series 2 only |
 | Success | undervolt observed and stable on-board | Reviewed-by, then merged |
@@ -164,7 +164,7 @@ These are where a "straight" port stops being straight. Budget for them up front
   `volt-mem-read-margin` table, `intermediate-threshold-freq`, and a low-temp
   voltage floor (§4.1, §4.2).
 - **A3 — package and gate.** Fold into the forward-port series as
-  `rk3588-fwport-0076..`, build a PPA kernel, run the full conformance set.
+  `rk3588-fwport-0110..`, build a PPA kernel, run the full conformance set.
 
 **Definition of done for Track A:** a booted 6.18 kernel prints the same
 `bin=`/`leakage=`/`pvtm=`/`pvtm-volt-sel=` values as the BSP for all three

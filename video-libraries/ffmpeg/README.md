@@ -23,7 +23,7 @@ Project vocabulary (including the canonical `main`, `ffmpeg-80`, and
 | Path | One-liner |
 |------|-----------|
 | [`docs/how-ffmpeg-works.md`](docs/how-ffmpeg-works.md) | FFmpeg's demux -> decode -> filter -> encode -> mux model and where MPP/RGA plug in. |
-| [`docs/implementation-comparison.md`](docs/implementation-comparison.md) | Upstream FFmpeg 8.1.2 (ABI-friendly codec bridge used by the GRD package) vs ffmpeg-rockchip (full Rockchip CLI pipeline: RKMPP hwcontext + RGA filters + richer encoder controls); hwframe model, option surface, AV1 paths. |
+| [`docs/implementation-comparison.md`](docs/implementation-comparison.md) | Upstream FFmpeg 8.1.2 (the thin codec bridge GRD used first) vs ffmpeg-rockchip (full Rockchip CLI pipeline: RKMPP hwcontext + RGA filters + richer encoder controls); hwframe model, option surface, AV1 paths. |
 | [`docs/fix-candidates.md`](docs/fix-candidates.md) | The 14 rebase-cleanup fix groups found by auditing `ffmpeg-rockchip-81` against NyanMisaka's fork and FFmpeg upstream: what each defect is, its mechanism, and the commit that fixes it. |
 | [`docs/review-learnings.md`](docs/review-learnings.md) | Reusable review traps from hardening the `ffmpeg-rockchip-81` rebase: V4L2 fallback, RKMPP AFBC/DRM, and RKRGA capability. |
 | [`docs/validation.md`](docs/validation.md) | Accumulated validation scorecard, evidence ladder, durable failure classifications, operations, and freshness routes. |
@@ -131,13 +131,13 @@ cp -P <mpp-build>/mpp/librockchip_mpp.so* $STAGE/lib/
 cp <librga>/include/*.h $STAGE/include/rga/
 cp <librga>/libs/Linux/gcc-aarch64/librga.so $STAGE/lib/
 
-# pkg-config: copy the *.pc.example here, set prefix=$STAGE
-cp rockchip_mpp.pc.example $STAGE/lib/pkgconfig/rockchip_mpp.pc
-cp librga.pc.example       $STAGE/lib/pkgconfig/librga.pc
+# pkg-config: copy the *.pc.example files, set prefix=$STAGE
+cp pkgconfig/rockchip_mpp.pc.example $STAGE/lib/pkgconfig/rockchip_mpp.pc
+cp pkgconfig/librga.pc.example       $STAGE/lib/pkgconfig/librga.pc
 sed -i "s#^prefix=.*#prefix=$STAGE#" $STAGE/lib/pkgconfig/*.pc
 ```
 
-The two `*.pc.example` files in this directory are the ones we used — they just
+The two `*.pc.example` files in `pkgconfig/` are the ones we used — they just
 point `prefix=` at the staging dir and advertise `-lrockchip_mpp -lm` / `-lrga`.
 
 ## Configure + build
@@ -174,9 +174,10 @@ make -j"$(nproc)"
 ```
 
 See [`kernel-drivers/tests/transcode-test.sh`](../../kernel-drivers/tests/transcode-test.sh) for the full
-two-way test. Note `scale_rkrga` keeps aspect ratio by default (add
-`:force_original_aspect_ratio=disable` for exact dimensions) — canonical
-statement in [`docs/implementation-comparison.md`](docs/implementation-comparison.md) §5.
+two-way test. In this `40c412d` build `scale_rkrga` keeps aspect ratio by default
+(add `:force_original_aspect_ratio=disable` for exact dimensions); the packaged
+FFmpeg does not. Canonical statement in
+[`docs/implementation-comparison.md`](docs/implementation-comparison.md) §5.
 
 **Player caveat:** the rkmpp decoders (both trees) are standalone `AVCodec`s,
 *not* `AVHWAccel`s, so generic "enable hwaccel" switches don't find them. mpv
@@ -211,6 +212,6 @@ ffmpeg-rockchip's `configure` probes for.
 
 Or drop RGA entirely: `rkrga` is optional — `h264_rkmpp` / `hevc_rkmpp`
 decode+encode work without it (you lose HW scale/CSC). The fully-mainline path is
-the **V4L2** RGA driver (RGA2 merged ~6.12; RGA3 under review) — subset features
+the **V4L2** RGA driver (RGA2 merged ~6.12; basic RGA3 in 7.2) — subset features
 only. See [gotchas](../../docs/gotchas.md) and
 [vanilla-kernel guide](../../kernel-versions/docs/vanilla-kernel.md).

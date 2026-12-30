@@ -4,14 +4,12 @@ This directory defines the co-installable ROCK 5B 7.2-rc5 rewrite kernel
 package. It applies Armbian's `rockchip64-bleedingedge` patch layer to official
 `v7.2-rc5`, then applies the clean-room rewrite series. It supersedes
 [`kernel-rewrite-alpha-7.2-rc3/`](../kernel-rewrite-alpha-7.2-rc3/README.md)
-as the intended successor package line; the rc3 package remains the last one
-with Published binaries.
+but was never uploaded; 7.3-rc2 and then
+[`kernel-rewrite-alpha-7.4/`](../kernel-rewrite-alpha-7.4/README.md) took its place.
 
-> **Deferred package boundary (2026-08-04):** this definition is pinned to an
-> older rewrite snapshot and has not been uploaded. Maintained mainline tip
-> `b296374b7520` on `v7.2-rc6` includes later AV1, ownership/recovery, and KUnit work. Rebase
-> and revalidate this package before treating it as the current package line;
-> its pins remain here only for reproducibility.
+> **Never uploaded (2026-08-04, updated 2026-12-30):** this definition is pinned
+> to an old rewrite snapshot. Its pins remain here only for reproducibility; do
+> not rebase it.
 
 ## Package shape
 
@@ -22,7 +20,7 @@ with Published binaries.
 | Binary packages | `linux-image-ysp-alpha-7.2-rc5-rockchip64`, `linux-dtb-ysp-alpha-7.2-rc5-rockchip64`, `linux-headers-ysp-alpha-7.2-rc5-rockchip64` |
 | Kernel release | `7.2.0-rc5-ysp-alpha-7.2-rc5-rockchip64` |
 | Debian version | `7.2.0~rc5+rk3588rewritealpha20260729-0ubuntu1` |
-| Publication state | Not yet uploaded; see [`status.md`](../../../status.md). |
+| Publication state | Never uploaded; replaced by 7.3-rc2 and then 7.4. |
 
 ## Source inputs
 

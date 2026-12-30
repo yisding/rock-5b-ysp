@@ -9,9 +9,9 @@ mattered, and how a new kernel-driver developer should work in the resulting
 code.
 
 It is not a runtime status claim. Phases 4 and 5 are source- and
-compile-complete at the pinned 2026-08-11 snapshots, but those exact tips still
-need boot, runtime KUnit, sanitizer, recovery, media, differential-output,
-performance, and soak qualification. The [rewrite status owner](../rewrite-drivers.md#6-status--citable-location)
+compile-complete at the pinned 2026-08-11 snapshots. Later tips passed boot,
+KUnit, KASAN, media and output comparison on the board in December 2026;
+injected recovery, performance, and soak qualification remain open. The [rewrite status owner](../rewrite-drivers.md#6-status--citable-location)
 and [validation plan](../rewrite-validation-plan.md) own that moving boundary.
 
 ## 14. The problem was duplicated ownership, not missing helper functions
@@ -336,8 +336,8 @@ those facts explicit before Phase 3 depended on them for retry and retirement.
 The first activation/execution objects were embedded. This changed ownership
 without immediately changing allocation lifetime. Distinct successor storage
 came only after every dereference-capable async edge carried a typed reference
-and generation. MPP can then reclaim a drained retry predecessor when external
-references vanish. RGA deliberately keeps its bounded successor allocations on
+and generation. MPP could then reclaim a drained retry predecessor when external
+references vanished (since 2026-12-22 it too waits for the job). RGA deliberately keeps its bounded successor allocations on
 the whole job until final release because several asynchronous final puts can be
 lockless. Correct identity is mandatory; eager freeing is a separate policy,
 not an automatic reward for refactoring.
@@ -401,7 +401,7 @@ Retaining resources until reboot is the safe result.
 Trace one normal and one failure path without reading the whole files:
 
 ```bash
-rg -n 'rk_mpp_job_walk_addresses|rk_mpp_activation_complete_claim|rk_mpp_activation_try_reclaim' \
+rg -n 'rk_mpp_job_walk_addresses|rk_mpp_activation_complete_claim|rk_mpp_job_release_activation_storage' \
   drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c
 
 rg -n 'rk_rga_task_plan_build|rk_rga_task_exec_retire_engine|rk_rga_hw_finish_job_locked' \

@@ -276,9 +276,10 @@ flowchart LR
   cap --> vk --> nv12 --> avc --> mpp --> rdp
 ```
 
-This is why upstream FFmpeg 8.1.2 is acceptable for GRD: GRD already provides a
-proper NV12 hardware frame. The trade-off is that upstream's encoder wrapper is
-thin. GRD must work around things ffmpeg-rockchip exposes directly:
+This is why upstream FFmpeg 8.1.2 is enough for GRD: GRD already provides a
+proper NV12 hardware frame. The packages now ship the ffmpeg-rockchip replay on
+FFmpeg 8.0.3 instead, so GRD can use fixed QP and forced IDR. On upstream's thin
+encoder wrapper, GRD has to work around:
 
 - no fixed-QP option;
 - no H.264 profile option;

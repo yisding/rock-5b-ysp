@@ -13,6 +13,10 @@
 > rewrite kernel was booted on the board itself, no package exists for these
 > tips, and no hardware path ran.
 
+> **Board gate run 2026-12-14:** the 6.18 tip booted on the board and passed all
+> 263 cases under KASAN and lockdep
+> ([finding](2026-12-14-rewrite-6-18-debug-kernel-first-board-boot.md)).
+
 ## Result
 
 Two preparations for the

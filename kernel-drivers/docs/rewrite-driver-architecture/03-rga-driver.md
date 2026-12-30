@@ -324,8 +324,8 @@ never `job->tasks`. Validation therefore produces
 the only representation from which command emission can proceed; a later raw
 request mutation cannot reinterpret geometry, formats, or flags.
 
-The scheduler then chooses the least-loaded eligible online core. Equal-load
-choices rotate. A forced public core mask narrows the candidates.
+The scheduler then chooses the least-loaded eligible online core. On equal load
+RGA3 wins over RGA2, and cores of one type take turns. A forced public core mask narrows the candidates.
 
 The selected `rk_rga_hw` is refcounted before `hw_lock` is released.
 

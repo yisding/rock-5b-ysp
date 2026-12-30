@@ -103,8 +103,8 @@ Each activation now owns one immutable attempt identity, selected core,
 generation/deadline, typed active/timeout/claim references, terminal evidence,
 and its CCU/link/DCHS/power/timing resources. A committed hard-CCU retry gets a
 distinct successor and transfers the complete resource record; it never
-rewrites the predecessor in place. Terminal reasons accumulate under a stable
-priority, then one completion owner drains resources, releases selected-core
+rewrites the predecessor in place. The highest-priority terminal reason is
+kept, then one completion owner drains resources, releases selected-core
 and session-dispatch ownership, and alone publishes `DONE`. Every attempt stays
 on its job's list and is freed with the job. Quarantine deliberately retains its exact references and resources through
 reboot. The [refactor case study](07-ownership-refactor-case-study.md) explains
@@ -148,8 +148,8 @@ coordinator's recovery lock it force-stops a chain that lists a job, aborts
 the online dependents on the resulting group proof, and retires the
 shutting-down core's own job on that same proof. A failed stop skips the
 per-core abort and feeds the existing retry loop, so a core-only proof never
-releases a job the coordinator may still be running on a peer. This is on the
-2026-11-22 tips, unbooted, and latent on ROCK 5B, which selects soft CCU.
+releases a job the coordinator may still be running on a peer. This is in
+every tip since 2026-11-22, and has not run on ROCK 5B, which selects soft CCU.
 
 A job has exactly one completer. It leaves the scheduler queue once, under
 `sched_lock`, and whoever unqueued it — the scheduler worker, a queue sweep, or
@@ -397,15 +397,16 @@ DMA-retirement proof.
 A hard-CCU retry allocates a distinct successor and atomically transfers the
 current, dispatch, active-slot, and complete attempt-resource ownership. The
 predecessor's address, generation, deadline, and closure evidence remain
-unchanged while stale callbacks drain. Terminal reasons are accumulated and a
-stable priority chooses the final public result, so arrival order between IRQ,
+unchanged while stale callbacks drain. Only the terminal
+reason with the highest priority is kept, so arrival order between IRQ,
 timeout, fault, and teardown does not change policy.
 
 `RETIRED` means the attempt has terminal proof; it does not by itself permit
 freeing. Reclaim additionally requires drained or handed-off resources, no
 typed external references beyond the list bias, no selected-core reference,
 and no dispatch identity. The embedded first activation remains part of the
-job; dynamically allocated retry predecessors may be freed at that boundary.
+job; dynamically allocated retry predecessors stay on the job's list and are freed
+with it.
 `QUARANTINED` is the fail-closed alternative: the driver retains exact
 references and DMA-visible resources rather than manufacturing safe cleanup.
 
@@ -541,7 +542,7 @@ Completion:
 4. releases the exact selected-core and RKVDEC dispatch identities;
 5. stores the chosen result and changes the logical job state to `DONE`;
 6. wakes the session waitqueue and schedules the next queued work;
-7. reclaims retired predecessor storage whose external owners have drained.
+7. drops its job reference; retired predecessor storage goes with the job's last one.
 
 Quarantine never enters this successful terminal tail. That exclusion is what
 makes `DONE` mean the driver completed the required cleanup rather than merely

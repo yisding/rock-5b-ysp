@@ -12,9 +12,14 @@
 > Trust: **CODE-INSPECTED** for confirmed defects, **INFERRED** where hardware
 > behavior or exploitability is not demonstrated.
 
+> **Later fixes (note added 2026-12-30).** This review describes the export of
+> 2026-07-20. AV1-R1, R2, R4 and R8 have been fixed in the forward port since
+> ([patch catalog](../../docs/patch-catalog.md), `0055` and `0070`; the bound on
+> translation-table indexes came with the later MPP hardening patches). The other rows were not re-checked for this note.
+
 ## Result
 
-The current AV1 forward port is a useful working oracle, but it is **not safe
+The AV1 forward port reviewed here is a useful working oracle, but it is **not safe
 against an adversarial `/dev/mpp_service` client**. The most urgent defect is a
 deterministic kernel-object overwrite: AV1 defines 103 address translations,
 the common task object has room for 80 attachment records, and its off-by-one

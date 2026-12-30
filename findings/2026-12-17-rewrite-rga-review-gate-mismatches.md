@@ -9,6 +9,10 @@
 > Date: 2026-12-17
 > Trust: SOURCE-INSPECTED, MEASURED (KUnit in a KVM guest only; not run on the board)
 
+> **Gate run 2026-12-17:** `P40a2-Cad24` booted with 111 + 154 KUnit, passed
+> conformance, and its P010 rotates are bit-exact on RGA3
+> ([finding](2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md)).
+
 ## Result
 
 The clip and direct-fd bugs that failed the December conformance runs both came

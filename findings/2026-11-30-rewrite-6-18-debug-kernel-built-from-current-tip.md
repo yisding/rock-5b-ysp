@@ -1,4 +1,4 @@
-# Rewrite 6.18 tip builds as a KASAN/lockdep debug package; not installed
+# Rewrite 6.18 tip builds as a KASAN/lockdep debug package
 
 > Scope: clean-room rewrite drivers, local `rewrite-debug` flavor of
 > `build-kernel.sh` (slot `video-rewrite-kasan-rockchip64`)

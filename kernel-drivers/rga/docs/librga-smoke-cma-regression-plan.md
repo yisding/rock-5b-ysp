@@ -25,9 +25,11 @@
 > initial imported-handle copy plus 11 following smoke operations. That closes
 > runtime proof for this handle-plane repair. The full smoke later failed on an
 > independent legacy fd-zero fence mismatch, and official userptr samples
-> exposed oversized SWIOTLB segments. Those defects are source-fixed and
-> compile-verified at 6.18 `df22eeef8757` / mainline `518f59c9f1f8`, but require
-> a new boot; see the [follow-up finding](../../../findings/2026-08-05-rewrite-rga-librga-swiotlb-fence-status.md).
+> exposed oversized SWIOTLB segments. Those defects were fixed at
+> 6.18 `df22eeef8757` / mainline `518f59c9f1f8`
+> ([follow-up finding](../../../findings/2026-08-05-rewrite-rga-librga-swiotlb-fence-status.md)).
+> The full librga suite passes on the board since
+> [2026-12-17](../../../findings/2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md).
 
 ## Result
 
@@ -97,9 +99,8 @@ an FBC RGBA single-buffer placeholder before exercising the genuine explicit
 plane case.
 
 Both affected `rga_rewrite.o` objects compile, and the source diffs pass the
-kernel `checkpatch.pl --strict` gate. Hardware closure still requires building,
-installing, and booting the patched kernel, then rerunning the KUnit manifest
-and librga suite.
+kernel `checkpatch.pl --strict` gate. Hardware closure came on 2026-08-05 for
+this repair and on 2026-12-17 for the whole librga suite.
 
 ## Suite result classification
 

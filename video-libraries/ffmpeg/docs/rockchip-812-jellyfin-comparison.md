@@ -279,8 +279,8 @@ rejection on hardware.
 
 ## 8. Integration recommendation
 
-Use published `ffmpeg-81@8d3ca020b6a2` as the maintained FFmpeg 8.1 Rockchip
-base. The generic Jellyfin correctness work is already integrated; port only
+Use the published `ffmpeg-81` branch (`8d3ca020b6a2` when this was written; W07 has
+the current tip) as the maintained FFmpeg 8.1 Rockchip base. The generic Jellyfin correctness work is already integrated; port only
 these remaining Jellyfin deltas first:
 
 1. HEVC Dolby Vision RPU parsing/side data, adapted to the replay's frame queue;

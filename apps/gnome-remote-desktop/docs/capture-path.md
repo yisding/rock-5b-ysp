@@ -15,11 +15,11 @@ rkmpp backend plugs in.
 > differ in `grd-rdp-render-context.c` (upstream commit `cf250ed` reverts the
 > AMD VA-API disable between them), so §3's `:634`/`:553`/… only line up on
 > `c14e09e`; the `grd-rdp-pipewire-stream.c` and `grd-hwaccel-vulkan.c`
-> anchors happen to be identical in both (verified 2026-07-01). Note the
-> full `0001`–`0013` series and its backend-only subset both use `c14e09e`:
-> `0003` needs `cf250ed`, and `0009` reverts `5230bf3`, both present there
-> ([`apps/gnome-remote-desktop/patches/README.md`](../patches/README.md)) — a *different* pin than this
-> doc's anchors. To re-derive on a newer GRD, grep for the function names
+> anchors happen to be identical in both (verified 2026-07-01). The portable
+> `0001`–`0016` series uses the same `c14e09e` base: `0003` needs `cf250ed`, and
+> `0009` reverts `5230bf3`, both present there
+> ([`apps/gnome-remote-desktop/patches/README.md`](../patches/README.md)).
+> To re-derive on a newer GRD, grep for the function names
 > given beside each anchor. Tree pins for the whole repo:
 > [`docs/source-trees.md`](../../../docs/source-trees.md) §5.
 
@@ -135,11 +135,10 @@ back to **gen-gl + software RFX** — the `glReadPixels` path. That fallback is
 what [`baseline.md`](baseline.md) measures.
 
 The baseline is historical, not a current universal claim. The maintained
-[`rockchip-vaapi` fork](../../../video-libraries/vaapi/README.md) now has
-opt-in H.264/HEVC encode evidence, but no GRD integration run. A future
-comparison must install that driver and prove that this exact VA session stays
-zero-copy and stable; it does not supersede the validated FFmpeg backend by
-existence alone.
+[`rockchip-vaapi` fork](../../../video-libraries/vaapi/README.md) now encodes
+H.264/HEVC for ordinary clients, but GRD cannot use it: GRD writes its own packed
+slice headers, and MPP cannot accept them. See
+[`design.md`](design.md#va-api-status-rechecked-2026-07-02).
 
 ### Where the rkmpp backend plugs in
 

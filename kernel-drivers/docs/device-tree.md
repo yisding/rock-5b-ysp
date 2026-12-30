@@ -147,7 +147,8 @@ in the
 [2026-07-26 rewrite failure finding](../../findings/2026-07-26-rewrite-kunit-poisons-runtime-and-rga3-probe-fails.md#independent-rga3-probe-failure).
 
 Each **decoder** core's `reg` is two windows: function/regs at core `+0x100`
-(size `0x400`, named `"regs"`, looked up as index 0 → the driver's `io_base`) and
+(size `0x400` in the forward port's board DTS, `0x600` in the rewrite's and in
+the listing below; named `"regs"`, looked up as index 0 → the driver's `io_base`) and
 the link-mode window at core `+0x000` (size `0x100`, named `"link"`,
 `platform_get_resource_byname`, `mpp_rkvdec2_link.c:824`). That `+0x100` is
 **load-bearing** — the decoder derives its IOMMU register window as

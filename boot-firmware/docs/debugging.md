@@ -232,6 +232,11 @@ The present evidence is:
 26.5.1 current: DDR v1.20, valid 12,752-byte control DTB, raw path untested
 ```
 
+First get the 26.5.1 `current` U-Boot package again and pass its directory with
+`--artifact-dir`. The installed package is 26.11.6 now, so the script's default
+input fails its hash check. (26.11.6 has the same U-Boot commit, DDR version and
+control DTB; using it needs `--allow-unpinned-artifacts` and a new record.)
+
 Use the maintained
 [`rock5b-sd-uboot-hypothesis-test.sh`](../../scripts/rock5b-sd-uboot-hypothesis-test.sh)
 runbook to preserve the brand-new 26.2.1 card and change one raw component at a

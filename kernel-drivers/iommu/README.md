@@ -1,7 +1,7 @@
 # kernel-drivers/iommu/ — CCU / IOMMU memory path
 
 The codec memory path: per-core IOMMUs, dma-buf mapping, and the decoder's
-Central Control Unit (CCU). Holds the net-new CCU MMU/IOMMU plan and the SOFT/HARD
+Central Control Unit (CCU). Holds the CCU MMU/IOMMU design (implemented) and the SOFT/HARD
 CCU finding from the rewrite track.
 
 ## Brief
@@ -32,7 +32,7 @@ new to it.
 
 | Doc | One-liner |
 |-----|-----------|
-| [`docs/mpp-ccu-iommu-plan.md`](docs/mpp-ccu-iommu-plan.md) | The net-new CCU MMU/IOMMU plan (shared-domain conversion, map/unmap count handling for large dma-buf mappings). |
+| [`docs/mpp-ccu-iommu-plan.md`](docs/mpp-ccu-iommu-plan.md) | The CCU MMU/IOMMU design, implemented in the forward port: why both cores share one domain, what was done, and the remaining inherited debt. |
 | [`docs/rewrite-hard-ccu-finding.md`](docs/rewrite-hard-ccu-finding.md) | The RKVDEC2 SOFT/HARD CCU rewrite finding and its validation gap — an exemplary self-describing finding (scope/provenance/date/MEASURED labeling). |
 
 Project vocabulary: [`keywords.md`](keywords.md).

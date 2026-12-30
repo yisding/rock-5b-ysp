@@ -33,13 +33,14 @@ index).
 ## The short answer
 
 We ported **the two accelerator paths this board actually uses for video** — the
-MPP service with the VEPU580 encoder, the VDPU381 decoder, and the AV1 decoder;
-and the multi-RGA 2D engine covering both RGA3 and RGA2 hardware. Everything
+MPP service with the VEPU580 encoder, the VDPU381 decoder, the AV1 decoder, and
+the IEP2 deinterlacer; and the multi-RGA 2D engine covering both RGA3 and RGA2
+hardware. Everything
 else in the BSP's `drivers/video/rockchip/` was deliberately left behind: the
-legacy pre-RK3588 codec blocks, the JPEG cores, the post-processors, and four
-subsystems that serve product categories this board is not.
+legacy pre-RK3588 codec blocks, the JPEG cores, the VDPP post-processor, and
+four subsystems that serve product categories this board is not.
 
-Structurally that is **7 of the BSP's 17 `mpp_*.c` files** and **2 of its 10
+Structurally that is **8 of the BSP's 17 `mpp_*.c` files** and **2 of its 10
 `drivers/video/rockchip/` subdirectories**. The omissions are dominated by
 hardware that either does not exist on RK3588 or has no consumer in our
 userspace stack — not by work left half-done.
@@ -48,8 +49,9 @@ Against the BSP we are **ahead** on correctness: the port carries 20 vendor RGA
 fixes from `develop-5.10` that the 6.1 BSP never received, plus defects we found
 ourselves under KASAN, DMA-debug, and hostile-ioctl replay on byte-identical BSP
 code — several of them unprivileged memory-corruption bugs. The
-[patch catalog](./patch-catalog.md) classes **12 patches as `BSP-BUG`**
-(explicit backport candidates) and **4 as `HARDEN`**; the separate 11-patch
+[patch catalog](./patch-catalog.md) classes **12 patches up to `0075` as
+`BSP-BUG`** (explicit backport candidates) and **4 as `HARDEN`**, and marks
+14 more `BSP-BUG` and 3 more `HARDEN` patches in `0076`-`0109`; the separate 11-patch
 BSP-audit HIGH port (`0058`–`0068`) is backport material by construction, since
 every one of those findings was still present in Rockchip's code.
 
@@ -63,6 +65,7 @@ every one of those findings was still present in Rockchip's code.
 | VEPU580 encoder | `mpp/mpp_rkvenc2.c` | 2× H.264/H.265 encoder cores + CCU/DCHS | `ROCKCHIP_MPP_RKVENC2` |
 | VDPU381 decoder | `mpp/mpp_rkvdec2.c`, `mpp_rkvdec2_link.c` | 2× H.264/H.265/VP9/AVS2 decoder cores, CCU, RCB SRAM, link mode | `ROCKCHIP_MPP_RKVDEC2` |
 | AV1 decoder | `mpp/mpp_av1dec.c` | the separate Verisilicon AV1 block | `ROCKCHIP_MPP_AV1DEC` |
+| IEP2 | `mpp/mpp_iep2.c` | the RK3588 deinterlacer (patches `0088`–`0089`) | `ROCKCHIP_MPP_IEP2` |
 | Multi-RGA | `rga3/` (12 `.c`) | **both** RGA3 cores *and* RGA2 | `ROCKCHIP_MULTI_RGA` |
 | MPP procfs | — | `/proc/mpp_service/*` | `ROCKCHIP_MPP_PROC_FS` |
 
@@ -99,7 +102,7 @@ them as 0% ours.
 
 ## 2. What we have NOT forward-ported
 
-### BSP `mpp_*.c` blocks left behind (10 of 17)
+### BSP `mpp_*.c` blocks left behind (9 of 17)
 
 | BSP file | Kconfig | Block | Why it is not ported |
 |---|---|---|---|
@@ -107,22 +110,21 @@ them as 0% ours.
 | `mpp_rkvenc.c` | `ROCKCHIP_MPP_RKVENC` | RKVENC **v1** encoder | Pre-RK3588; RK3588 has VEPU580 (v2). |
 | `mpp_vdpu1.c` | `ROCKCHIP_MPP_VDPU1` | VPU1 decoder | Legacy SoC block, absent on RK3588. |
 | `mpp_vepu1.c` | `ROCKCHIP_MPP_VEPU1` | VPU1 encoder | Legacy SoC block, absent on RK3588. |
-| `mpp_vdpu2.c` | `ROCKCHIP_MPP_VDPU2` | VPU2 decoder | Legacy SoC block, absent on RK3588. |
-| `mpp_vepu2.c` | `ROCKCHIP_MPP_VEPU2` | VPU2 encoder | Legacy SoC block, absent on RK3588. |
+| `mpp_vdpu2.c` | `ROCKCHIP_MPP_VDPU2` | VPU2 decoder | Present on RK3588 (`vdpu@fdb50400`) but not ported; mainline's Hantro driver covers it. |
+| `mpp_vepu2.c` | `ROCKCHIP_MPP_VEPU2` | VPU2 encoder and the four JPEG encoder cores | Present on RK3588 (`vepu@fdb50000`) but not ported. See the JPEG note below. |
 | `mpp_jpgdec.c` | `ROCKCHIP_MPP_JPGDEC` | JPEG decoder | Not ported. See the JPEG note below. |
-| `mpp_jpgenc.c` | `ROCKCHIP_MPP_JPGENC` | JPEG encoder | Not ported. See the JPEG note below. |
-| `mpp_iep2.c` | `ROCKCHIP_MPP_IEP2` | RK3588 IEP2 de-interlacer | **Real omitted RK3588 capability.** Installed libmpp probes client 28 for interlaced decoder output, but this kernel cannot create it. See the [IEP2 audit](../iep2/README.md). |
+| `mpp_jpgenc.c` | `ROCKCHIP_MPP_JPGENC` | RK3576 JPEG encoder | Absent on RK3588, whose JPEG encoders belong to `mpp_vepu2.c`. |
 | `mpp_vdpp.c` | `ROCKCHIP_MPP_VDPP` | Separate VDPP post-processor | Absent on RK3588. The BSP driver binds VDPP instances on RK3528/RK3576, not this SoC. |
 
-**JPEG and IEP2 are real capability gaps.** RK3588 has both JPEG codec hardware
-and the IEP2 de-interlacer, and we chose not to port them. The JPEG consequence
-is visible and recorded: the GStreamer suite's JPEG and VP8 encoder cases fail as
-*expected diagnostics* because this kernel registers no such cores, and libmpp
-logs benign `client N driver is not ready!` lines while probing for them. The
-IEP2 consequence is also visible: interlaced output makes libmpp request client
-28, receive `EINVAL`, disable deinterlacing, and continue decoding. Every other
-unported `mpp_*` block above is hardware this SoC does not have. JPEG and IEP2
-are deliberate scope decisions that can be revisited. (Mainline's own Hantro
+**JPEG and VP8 encoding are real capability gaps.** RK3588 has a JPEG decoder,
+four JPEG encoder cores, and an older VPU encoder/decoder pair, and we chose not
+to port them. The consequence is visible and recorded: the GStreamer suite's
+JPEG and VP8 encoder cases fail as *expected diagnostics* because this kernel
+registers no such cores, and libmpp logs benign `client N driver is not ready!`
+lines while probing for them. The other unported `mpp_*` blocks above are
+hardware this SoC does not have. IEP2 was on this list until patches
+`0088`–`0089` ported it. Leaving out JPEG and the VPU pair is a deliberate scope
+decision that can be revisited. (Mainline's own Hantro
 JPEG driver is a separate, coexisting path — see
 [coexistence](#coexistence-with-mainline-drivers).)
 
@@ -132,7 +134,7 @@ JPEG driver is a separate, coexisting path — see
 |---|---|---|
 | `rga/` | Legacy standalone RGA (v1) | Superseded by multi-RGA for RK3588. |
 | `rga2/` | Legacy standalone RGA2 | Superseded — RGA2 comes via multi-RGA. |
-| `iep/` | Legacy standalone Image Enhancement Processor | Separate from RK3588's MPP IEP2 path; the missing RK3588 capability is `mpp_iep2.c`, accounted for above. |
+| `iep/` | Legacy standalone Image Enhancement Processor | Separate from RK3588's MPP IEP2 path; that path, `mpp_iep2.c`, is ported. |
 | `rve/` | RVE vector engine | Not present/needed on this board's use cases. |
 | `dvbm/` | Direct Video Buffer Manager | Camera/ISP-to-encoder zero-copy plumbing; no consumer. |
 | `vtunnel/` | Video tunnel device | Android-style buffer tunnelling; not applicable to a desktop Linux stack. |
@@ -141,8 +143,10 @@ JPEG driver is a separate, coexisting path — see
 
 ### Other BSP subsystems out of scope
 
-- **RKNPU** (`drivers/rknpu`, 8,598 lines) — the NPU driver is **not ported**.
-  It is scoped, not abandoned: the
+- **RKNPU** (`drivers/rknpu`, 8,598 lines) — the NPU driver is **not ported**,
+  and the [2026-12-30 survey](../../findings/2026-12-30-rk3588-npu-drivers-ports-and-rocket.md)
+  advises against porting it from scratch, because others have published ports for
+  current kernels. The older
   [RKNPU scoping finding](../../findings/2026-07-24-rknpu-forward-port-scoping.md)
   estimates 2–4 days to probing and 1–2 weeks to validated inference, and
   identifies the three hard spots (`rknpu_iommu.c`'s dead `iova_cookie` cast,
@@ -301,8 +305,8 @@ grep -E '^CONFIG_ROCKCHIP_(MPP|RGA|MULTI_RGA)' /boot/config-$(uname -r)
   useless.
 - "Absent on RK3588" for the legacy VPU/VEPU/RKVDEC-v1 blocks reflects the SoC
   generation, not a per-register audit of the TRM.
-- The line counts and the ≈ 87%/90% vendor figures are current-tree measurements
-  (re-audited 2026-07-24 against donor `b4ef083dc0c3`). The older **1.7% ours**
+- The line counts and the ≈ 87%/90% vendor figures are of the 2026-07-24 tree
+  (`0001`-`0074`, against donor `b4ef083dc0c3`); with `0109` applied it has 43,424 lines. The older **1.7% ours**
   figure quoted in some docs and dated findings belongs to the pre-AV1 two-patch
   import, not to this tree; both are kept, clearly separated, in
   [vendor delta](./vendor-delta.md). Do not mix them.

@@ -83,7 +83,8 @@ needed. This is a *sleeping* hang (a probe blocked on a mutex/completion, or a
 stuck `deferred_probe_work_func` worker), not a CPU spin.
 
 **Key insight — the detectors are usually already armed; the output has nowhere to
-land.** On the dev box, `kernel.hung_task_timeout_secs=60` and
+land.** In the debug kernels (the production and alpha kernels have neither
+detector, so boot a debug kernel first), `kernel.hung_task_timeout_secs=60` and
 `workqueue.watchdog_thresh=30` are on, and deferred probe runs on a workqueue, so
 a stuck probe *does* print `BUG: workqueue lockup` (~30 s) and a hung-task
 backtrace (~60 s) into the ring buffer. You do not see them live because no
@@ -118,8 +119,8 @@ reboot instead of a manual wait.
 4. **Enable SysRq debug dumps** — the box ships `kernel.sysrq=176`
    (reboot/sync/remount-ro only; **not** the debug-dump bit 8). Set
    `kernel.sysrq=1`, then while hung trigger `SysRq-w` (blocked/D-state tasks —
-   the smoking gun), `SysRq-t` (all tasks), `SysRq-d` (held locks; works because
-   lockdep is on), `SysRq-l` (per-CPU backtraces). Output still needs a console
+   the smoking gun), `SysRq-t` (all tasks), `SysRq-d` (held locks; debug kernels
+   only, it needs lockdep), `SysRq-l` (per-CPU backtraces). Output still needs a console
    (serial or netconsole).
 5. **`initcall_debug ignore_loglevel`** — makes probe self-describing: every driver
    logs `calling <driver>…` / `probe of <dev> returned N after M usecs`. The last

@@ -131,8 +131,9 @@ Important properties:
 - Encoder cores coordinate through the VEPU580 DCHS channels. Decoder cores use
   the RKVDEC2 CCU and link-table machinery, normally in software-dispatch mode.
 - The current forward port and rewrite both include separate RKMPP AV1
-  backends. AV1 is not part of RKVDEC2. The rewrite's VPU981/VSI path is
-  source- and build-verified only; it has no board result.
+  backends. AV1 is not part of RKVDEC2. The rewrite's VPU981/VSI path
+  decodes bit-exactly on the board since 2026-12-14. Its AFBC output runs but
+  has not been compared, and fault recovery is untested.
 - Close may hand a live session to deferred cleanup while outstanding task
   owners drain. This preserves broad BSP behavior but makes retirement order a
   cross-subsystem concern.
@@ -186,8 +187,8 @@ Important properties:
   retry gets distinct successor storage, so delayed work cannot observe a
   replacement through a reused job pointer.
 - Terminal reasons use stable-priority arbitration; attempt resources drain or
-  transfer coherently before `DONE`, and predecessor storage is reclaimed only
-  after external activation references are gone.
+  transfer coherently before `DONE`, and predecessor storage is freed with
+  the job.
 - If reset cannot prove the engine stopped DMA, the rewrite quarantines the
   core—or the dependent decoder group—rather than returning it to scheduling.
 
@@ -581,19 +582,19 @@ BSP-derived RGA                   rewrite RGA
 |-----------------|--------------------------|---------|
 | MPP code/build lines | 18,442 at the forward-port comparison pin, including AV1, compatibility headers, and legacy-SoC helpers | 25,594 C lines at the Phase 4/5 snapshot, including the embedded KUnit block, activation refactor, sealed builder, and VPU981 AV1 backend |
 | RGA code/build lines | 21,160 at the forward-port comparison pin | 27,277 C lines at the Phase 4/5 snapshot, including the embedded KUnit block, task-execution owner, acquire set, and immutable plans |
-| ABI ledger | External project documentation and vendor headers | 395-line MPP and 345-line RGA in-tree `ABI.rst` files |
-| In-driver KUnit | None comparable | Exact source manifest: 111 MPP + 152 RGA cases |
+| ABI ledger | External project documentation and vendor headers | 452-line MPP and 376-line RGA in-tree `ABI.rst` files |
+| In-driver KUnit | None comparable | Exact source manifest: 112 MPP + 155 RGA cases |
 | Primary verification style | Board conformance, sanitizer builds, hostile reproducers, production runs | KUnit/build profiles first, then the same board suites and differential artifacts |
 
 The modular BSP layout is easier to browse file by file. The rewrite keeps an
 ownership transition close to the state it changes, but its single-file
 drivers are harder to review as diffs and more likely to create merge
 conflicts. Embedded KUnit explains much of their apparent size, but not all of
-it: on 2026-12-20 the production code alone is 17,402 MPP and 16,465 RGA lines,
-which puts MPP within 5% of the forward port's RK3588 core
-([size accounting](./rewrite-drivers.md#size-accounting-at-the-2026-12-20-tip)).
-KUnit also interleaves test and runtime code in unusually large translation
-units.
+it: the production code alone was 17,402 MPP and 16,465 RGA lines on 2026-12-20
+([size accounting](./rewrite-drivers.md#size-accounting-at-the-2026-12-20-tip))
+and is 16,423 and 12,889 after the
+[2026-12-23 reduction](../../findings/2026-12-23-rewrite-drivers-reduced-vm-checked.md).
+That work also moved the tests to the end of each file.
 
 ### 7.1 Ownership-refactor result and remaining boundary
 
@@ -603,10 +604,10 @@ the [ownership-refactor plan](rewrite-ownership-refactor-plan.md):
 | Responsibility | As built at the Phase 4/5 snapshots | Remaining boundary |
 |----------------|-----------------------------------------|--------------------|
 | Shared decoder CCU, reset, IOMMU, and power state | Cluster topology/group-reset validation, reset-domain epochs, typed single/group recovery, DMA-group refresh/isolation, and a refcounted member-core power lease | Cluster admission, coordinator power, and broader recovery policy remain divided authorities. |
-| One MPP hardware run | `rk_mpp_activation` owns typed async references, selected core, attempt resources, retry handoff, terminal arbitration/evidence, drain, quarantine, and reclaim | Exact-tip runtime recovery/sanitizer/media qualification remains open. |
+| One MPP hardware run | `rk_mpp_activation` owns typed async references, selected core, attempt resources, retry handoff, terminal arbitration/evidence, drain, quarantine, and reclaim | Sanitizer and media conformance pass since 2026-12-17; injected recovery remains open. |
 | One RGA task/core attempt | `rk_rga_task_exec` owns mappings/MMU/command/plan/power/copyback/IRQ state and one retirement engine; the job orchestrates successors and final fences | RGA2 large-segment staging and exact-tip runtime race/output qualification remain open. |
 | Acquire-fence callback retirement | `rk_rga_acquire_set` owns waiters, sentinel/zero crossing, cancellation, work, and result | Callback/close/cancel KCSAN and board stress remain open. |
-| Command representation | MPP backends consume const sealed images with separate results; RGA emitters consume immutable task plans | Real immediate-IRQ and byte-exact artifact differential remain open. |
+| Command representation | MPP backends consume const sealed images with separate results; RGA emitters consume immutable task plans | All 29 librga artifacts equalled the forward port's on 2026-12-28; no targeted immediate-IRQ test exists. |
 
 These are current source objects, not proposed names. The remaining distinction
 is evidence: source/compile gates establish that the ownership graph exists,
@@ -632,12 +633,12 @@ and [refactor case study](rewrite-driver-architecture/07-ownership-refactor-case
 
 | Pros | Cons |
 |------|------|
-| Public kernel APIs and near-identical driver sources across 6.18 and current mainline reduce forward-maintenance coupling. | Current scope includes a source-only RKMPP AV1 backend, but still omits JPEG/legacy VPU blocks, physical imports, and some historical RGA profiles; AV1 has no hardware evidence yet. |
+| Public kernel APIs and near-identical driver sources across 6.18 and current mainline reduce forward-maintenance coupling. | Current scope still omits JPEG/legacy VPU blocks, physical imports, and some historical RGA profiles; AV1 decodes on the board, but its AFBC output has not been compared and its recovery path is untested. |
 | Session/job plus activation/task-execution ownership makes asynchronous lifetime and close/remove order locally auditable. | Refcount, lock, generation, work-cancel, and quarantine state machines add substantial implementation complexity. |
 | Fail-closed ABI, address-provenance, topology, hardware-ID, and reset checks reduce silent unsafe behavior. | Strict rejection can expose compatibility gaps only when real userspace reaches them. |
 | Exact active-slot claims and generation-aware recovery directly address bug classes seen in the BSP architecture. | Clearer architecture has not prevented rewrite-specific recovery, fixture, DT-resource, and shared-IRQ defects. |
-| 263 named KUnit cases, ownership source audits, and explicit ABI ledgers make assumptions executable and reviewable. | Large single-file drivers and embedded tests are a review/merge burden; KUnit cannot prove real register recipes, IRQ wiring, or DMA reset behavior. |
-| Sealed MPP images, immutable RGA plans, and singular retirement owners mechanically reject several missed-twin classes. | No successful current-tip media-hardware, production-performance, fuzz, or soak record yet. |
+| 267 named KUnit cases, ownership source audits, and explicit ABI ledgers make assumptions executable and reviewable. | Large single-file drivers and embedded tests are a review/merge burden; KUnit cannot prove real register recipes, IRQ wiring, or DMA reset behavior. |
+| Sealed MPP images, immutable RGA plans, and singular retirement owners mechanically reject several missed-twin classes. | Media conformance and bounded fuzz runs passed in December 2026; no production-performance or soak record yet. |
 | Better long-term candidate if hardware parity is demonstrated. | Higher immediate qualification risk. |
 
 ## 9. Decision matrix
@@ -664,8 +665,8 @@ The rewrite optimizes for **containment and maintainability**. It narrows scope,
 ties logical results to copied jobs and physical resources to exact
 activations/task executions, uses public APIs, and treats unsupported or
 unprovable states as errors. Its main weakness is that the
-cleaner model has grown into two large implementations and has not yet earned
-the forward port's hardware evidence.
+cleaner model has grown into two large implementations; it passes the same
+conformance set since December 2026 but lacks the forward port's time in use.
 
 The sound transition strategy is therefore not an early winner-take-all choice:
 
@@ -692,6 +693,13 @@ port. Against mature upstream video drivers, it is unusually strong in explicit
 ownership, fail-closed validation, documentation, and KUnit coverage, but below
 the upstream bar in UAPI design, framework integration, source organization,
 independent review, and hardware maturity.
+
+> **Since then:** the dual-core decode sequence, AV1, KUnit and the whole
+> conformance set passed on the board in December 2026
+> ([KASAN](../../findings/2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md),
+> [release build](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
+> Read every "not booted" and "no hardware result" below as of 2026-08-11.
+> Injected recovery, performance and soak are still open.
 
 This quality judgment extends the architecture comparison above with later
 evidence:
@@ -1024,8 +1032,8 @@ material to the private `rock-5b-security` repository.
 | Maxline WIP integration | `rk3588-maxline-wip@74b24e96da6245ef951ec34de481b7b8a2b91d34` |
 | Maxline VDPU381 VP9 donor commit | `6f0159ae61a89d4e4eee2e4f0170c351bf7543fa` |
 
-The source was separated into the clean external worktree
-`/home/yi/Code/rock-5b/kernel/linux-maxline`, with the public integration
+The source was separated into a clean external worktree
+(`linux-maxline`, since removed), with the public integration
 checked out and the WIP state retained as a separate branch. The reconstruction
 recipe and all pins live in
 [`docs/source-trees.md`](../../docs/source-trees.md#13-current-mainline-media-and-maxline-codec-audit-trees).

@@ -7,7 +7,7 @@ files** — and getting there took three attempts.
 
 ## The conflict
 
-Armbian's `rockchip64-current` carries a backport patch:
+Armbian's 6.18 kernel (`oldlts`; `current` until 2026-12-24) carries a backport patch:
 
 ```
 patch/kernel/archive/rockchip64-6.18/media-0001-Add-rkvdec-Support-v5.patch
@@ -40,6 +40,10 @@ patch add the vendor nodes. **Functional** (this is how the `P8c75` build was
 made) but it's a fragile line-number edit to an Armbian file that breaks whenever
 Armbian updates `media-0001`. Rejected as the final form.
 
+> **Reversed in Armbian on 2026-10-05**
+> ([details](./armbian-patch-precedence.md)): a userpatch now replaces the core patch
+> of the same name. The rest of this note is about older checkouts.
+>
 > Side discovery: Armbian's **Python** patcher (`lib/tools/patching.py`) resolves
 > same-basename patches **last-write-wins with core appended *after*
 > userpatches** — so a same-name userpatch override does **not** shadow a core
@@ -139,8 +143,8 @@ it rather than declaring it.
 ## Variant — self-contained DT (the AV1 forward-port): disable, don't convert
 
 Convert-in-place above keeps `media-0001` **pristine** and rides on its nodes. The
-AV1-extended forward-port tree (`linux-6.18-rkvenc-av1-fwport`, 11 commits on
-`v6.18`) took the **opposite** stance: its DT is **self-contained**. The commit *"add
+AV1-extended forward-port tree (`linux-6.18-rkvenc-av1-fwport`, 109 commits on
+`v6.18.71`) took the **opposite** stance: its DT is **self-contained**. The commit *"add
 decoder/AV1 IOMMUs, SRAM and node wiring"* declares `vdec0`/`vdec1`, their
 `vdec*_mmu` IOMMUs, the `vdec*_sram` pools, and the `av1d`/`vsi-iommu` nodes
 **directly in `rk3588-base.dtsi`** (as `status = "disabled"`), and the board file
@@ -164,14 +168,16 @@ patches' own Kconfig `default y` (same as § below) — **no config edits**.
 
 **Trade-off:** convert-in-place = zero core-tree edits but Armbian-only and fragile to
 `media-0001` drift; self-contained = board-portable and media-independent but **requires
-editing Armbian's core patch set** (two renames). Pick per goal.
+editing Armbian's core patch set** (four renames). Pick per goal.
 
-Result of this path (build tooling lives in `linux-6.18-rkvenc-av1-fwport/packaging/armbian/`,
+First result of this path (the build tooling is now
+[`build-kernel.sh`](../../kernel-drivers/scripts/build-kernel.sh),
 reusing the `rock5b-kernel-build/armbian-build` kernel-build tree): a drop-in
 `6.18.37 / 26.08.0-trunk` kernel, hash **`P1c9d-Cb831`** — new patch hash vs the
 convert-in-place `Pb6ab-Cb831`, **same config hash** `Cb831`. DTB verified to carry
-`mpp-service` + encoder×2 + decoder + `rga3_core0/1` + `verisilicon,iommu`; **not yet
-boot-tested** ([`status.md`](../../status.md) watchlist).
+`mpp-service` + encoder×2 + decoder + `rga3_core0/1` + `verisilicon,iommu`; that
+build was not boot-tested, but every forward-port kernel since uses this method
+([`status.md` W16](../../status.md#watch-w16)).
 
 ### Patch-hunk collision — the `av1d` relocation
 Our encoder + `rkvdec_ccu` block and media's `vdec` block both naturally land in
@@ -184,7 +190,7 @@ generate `@@ -1353,6 …` hunks → they can't both apply. Fix: we **move our bl
 
 The drivers need `CONFIG_ROCKCHIP_MPP_SERVICE`, `…_RKVENC2`, `…_RKVDEC2`,
 `ROCKCHIP_MULTI_RGA` (+ `SYNC_FILE`). Instead of editing Armbian's
-`config/kernel/linux-rockchip64-current.config`, we put the enablement **in the
+`config/kernel/linux-rockchip64-oldlts.config`, we put the enablement **in the
 patch's Kconfig**:
 
 - the sub-options (`RKVENC2`, `RKVDEC2`, `RGA_ASYNC`, …) were already `default y`,

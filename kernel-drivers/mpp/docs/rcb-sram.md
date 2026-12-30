@@ -125,7 +125,7 @@ Relevant anchors:
 This model is safer and more idiomatic for mainline, but it is not byte-for-byte
 the BSP fixed-IOVA model.
 
-## How the 7.2 rewrite handles RCB
+## How the rewrite handles RCB
 
 The local `/dev/mpp_service` rewrite intentionally uses public DMA APIs instead
 of BSP fixed-IOVA SRAM reservation. If DT provides `rockchip,rcb-iova`, the
@@ -139,8 +139,8 @@ That means:
 - it can exercise RCB descriptor logic;
 - it does not prove that a path is using on-chip SRAM.
 
-The ABI doc says this directly in `drivers/video/rockchip/mpp-rewrite/ABI.rst`
-around lines 220-227.
+The ABI doc says this directly in `drivers/video/rockchip/mpp-rewrite/ABI.rst`,
+section "RCB scratch".
 
 ## What RCB is not
 
@@ -166,7 +166,7 @@ On the studied RK3588 trees:
   - core 1: `rockchip,sram = <&vdec1_sram>`,
     `rockchip,rcb-iova = <0xFFE00000 0x100000>`.
 - RKVENC2 has optional RCB descriptor plumbing but no SRAM-backed DT properties
-  in either the 6.1 BSP RK3588 DTS or the 7.2 rewrite RK3588 DTS. The plumbing is
+  in either the 6.1 BSP RK3588 DTS or the rewrite's RK3588 DTS. The plumbing is
   real end to end: H.264 VEPU580 userspace emits encoder RCB descriptors on
   >4096-wide encodes (`hal_h264e_vepu580.c` sends two `MPP_DEV_RCB_INFO` commands
   unless `disable_rcb_buf=1` — see [reachability](#how-often-the-encoder-path-is-reached-at-all)),

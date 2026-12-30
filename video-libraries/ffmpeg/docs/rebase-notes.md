@@ -17,7 +17,7 @@ They relate like this:
 | Pin | Commit | Date | What it is | Cited by |
 |-----|--------|------|------------|----------|
 | nyanmisaka fork tip (pre-rebase) | `40c412dacc` | 2026-04-23 | `github.com/nyanmisaka/ffmpeg-rockchip` as studied; preserved locally as branch `backup-pre-upgrade-master` | [`README.md`](../README.md) build recipe, [`implementation-comparison.md`](implementation-comparison.md) fork column |
-| upstream release tag `n8.1.2` | `38b88335f99e` | 2026-06-17 | FFmpeg 8.1.2 release (branch `release/8.1`) | [`implementation-comparison.md`](implementation-comparison.md) upstream column; the PPA/GRD package base ([`packaging/ppa/README.md`](../../../packaging/ppa/README.md)) |
+| upstream release tag `n8.1.2` | `38b88335f99e` | 2026-06-17 | FFmpeg 8.1.2 release (branch `release/8.1`) | [`implementation-comparison.md`](implementation-comparison.md) upstream column; the first PPA/GRD package base. The package now uses the 8.0.3 replay ([`packaging/ppa/README.md`](../../../packaging/ppa/README.md)) |
 | upstream master | `87bd15dc3c` | 2026-06-26 | FFmpeg master commit used as the rebase base; branch `upstream` of the rebased repo | [`fix-candidates.md`](fix-candidates.md) source-points table |
 | rebased tree | `6cf02ab253` | 2026-07-02 | **`github.com/yisding/ffmpeg-rockchip-81`**, branch `main` (branch `upstream` = `87bd15dc3c`); earlier states: `1c73bd8e65` = what the FIX-CANDIDATES write-up audited, `b59509b609` = the 2026-07-01 export point | [`fix-candidates.md`](fix-candidates.md), [`video-libraries/ffmpeg/patches/README.md`](../patches/README.md) |
 
@@ -93,8 +93,8 @@ Two consequences worth stating plainly:
 
 - **The exported review series (`6cf02ab253`) and the package-validation tree
   (`75638e7f0b17`) are different snapshots.** Treat `6cf02ab253` as the
-  patch-series baseline and `75638e7f0b17` as the latest local
-  package-validation baseline recorded in this repo.
+  patch-series baseline. `75638e7f0b17` was the July package-validation baseline;
+  the `FFMPEG_*` defaults in `build-source-packages.sh` name the current package.
 - **`--disable-vulkan` is a `40c412dacc`-era requirement only.** The old fork's
   `vulkan_av1.c` used provisional MESA Vulkan-AV1 types; the rebased tree
   inherits master's KHR types and builds with Vulkan on (verified in the
@@ -110,8 +110,8 @@ Mirrors the method in §2; run [`implementation-comparison.md`](implementation-c
 2. Recreate the removal commit: delete upstream's rkmpp files (mirror
    `6fb4d1cd37` — `libavcodec/rkmppdec.c`, `libavcodec/rkmppenc.c` and their
    Makefile/allcodecs registrations) so the fork's files can't collide.
-3. Replay the Rockchip stack: cherry-pick `6fb4d1cd37..6cf02ab253` from
-   `yisding/ffmpeg-rockchip-81` (removal commit excluded, fixes included), or
+3. Replay the Rockchip stack: cherry-pick `a91c4fa670..8b57e531d1fc` from `main` of
+   `yisding/ffmpeg-rockchip-81` (removal commit excluded, all fixes included), or
    replay the 31 fork commits and `git am` [`video-libraries/ffmpeg/patches/README.md`](../patches/README.md) on
    top.
 4. Expect the port-commit surface to need redoing by hand: codec/filter

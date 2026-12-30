@@ -43,7 +43,7 @@ The full prerequisite and mode chooser is canonical in
 | Field | Contents |
 |-------|----------|
 | User outcome | Build the combined Armbian kernel, install the exact intended debs, validate device probing, and install the canonical codec udev rule. |
-| Developer focus | Preserve the assumptions in the Armbian wrapper flow: userpatch location, `USE_CCACHE` handling, PHASH pinning, validation signals, and device-node policy. |
+| Developer focus | Preserve the assumptions in the Armbian wrapper flow: userpatch location, ccache extension handling, PHASH pinning, validation signals, and device-node policy. |
 | Owns | `build-kernel.sh` (the unified kernel-build entry point, see [`../docs/kernel-builds.md`](../docs/kernel-builds.md)), `prune-kernel-artifacts.py` (bounded external-output retention), `docker-clean-armbian-state.sh` (allowlisted removal of Docker-owned artifacts/worktrees), `install-kernel.sh` (+ the `install-combined-kernel.sh` shim), `install-kernel-hooks.sh` (installs the rewrite KUnit manifest-drift pre-commit guard into the shared kernel git dir), `validate-combined.sh`, `kernel-revert.sh`, `make-fallback-kernel-deb.sh`, `99-rockchip-codec.rules`, `bootstrap-workspaces.sh`, and the [`debug-kernel/`](debug-kernel/README.md) configs. |
 | Depends on | Kernel patches in [`../patches/`](../patches/README.md), Armbian build tree setup from [`install.md`](../../install.md), and validation expectations from [`../tests/`](../tests/README.md). |
 | Current state | The combined-kernel flow produced the hardware-validated board state recorded in [`status.md`](../../status.md). |
@@ -79,7 +79,7 @@ somewhere else.
 | Script | Runs as | What it does |
 |--------|---------|--------------|
 | `install-kernel.sh` | root | **The kernel installer** for every local flavor. You name one build with `PHASH=` and the **slot is inferred** from the deb filename (`SLOT=` only disambiguates). Refuses `current-rockchip64` (Armbian's) and `ysp-rockchip64` (the PPA). Runs the U-Boot load-address preflight, captures the current boot state, drops the obsolete rkvdec2 overlay, installs, and holds the packages. |
-| `install-combined-kernel.sh` | root | Shim → `install-kernel.sh` with `SLOT=video-port`. Kept because docs and dated findings cite it. |
+| `install-combined-kernel.sh` | root | Shim → `install-kernel.sh`, which infers the slot from `PHASH`. Kept because docs and dated findings cite it. |
 | `build-kernel.sh` | user | **Unified entry point for every ysp kernel build and source-package cut.** Local flavors build production or KASAN/lockdep kernels; `ppa-*` flavors cut source packages; `maxline-*` flavors delegate to the pinned maximum-mainline build. `ppa-forward-port` routes through `armbian-build-ppa`, stages and verifies production patches in its dedicated `KERNEL_EXTRA_DIR=ppa-forward-port` kernel lane, and can overlap a compile because each Armbian checkout owns its mutable patch state and lock. See the complete flavor, worktree, ccache, tmpfs, patch-only, and install behavior in [`../docs/kernel-builds.md`](../docs/kernel-builds.md). |
 | `prune-kernel-artifacts.py` | user | Applies the local kernel-artifact retention rule across `output/debs/` and `output/packages-hashed/`. It groups matching image/DTB/header/libc and hashed-cache files by slot plus exact build identity, keeps the two newest recoverable groups per slot, preserves installed matches, explicit `--protect` identities, and groups less than 24 hours old, and leaves unrecognized files untouched. It is a dry run unless host `--apply` or Docker-backed `--docker-apply` is supplied. |
 | `docker-clean-armbian-state.sh` | user + Docker | Deletes only explicitly selected artifacts, the two foreign rewrite-driver directories in one lane, or one complete named kernel worktree through the existing local Armbian Docker image. It uses narrow `cache/` or `output/` mounts, no network, a read-only container root, shared build/PPA locks, and a dry run unless `--apply` is supplied. |
@@ -187,7 +187,7 @@ bash docker-clean-armbian-state.sh \
 ```bash
 # build (on Docker-capable Linux, or native Armbian/Ubuntu Noble)
 nohup bash build-kernel.sh forward-port &        # ~80-90 min cold, ~10-15 warm
-# set install-combined-kernel.sh PHASH to the printed hash (or pass it), then:
+# pass the printed hash as PHASH:
 sudo RECOVERY_READY=1 PHASH='P####-C####' bash install-combined-kernel.sh
 sudo reboot
 sudo bash validate-combined.sh                   # expect 2+2 cores + /dev/rga, tainted 0

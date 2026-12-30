@@ -35,6 +35,14 @@ The inspected source pins are recorded in
 - `yisding/rockchip-vaapi` AV1 plan at
   `4d98eca2c76a007bc46523a26d39f3043d80ec52`.
 
+> **Correction, 2026-12-30: this design inspected the wrong libmpp HAL.**
+> `hal_av1d_vdpu383.c` serves RK3576. RK3588 AV1 uses
+> `mpp/hal/vpu/av1d/hal_av1d_vdpu.c` with `VPU_CLIENT_AV1DEC`, at the same pin.
+> Everything below about VDPU383 registers, per-slot CDF and motion buffers, and
+> disabled film grain has to be checked again in that file before any code is
+> written. The `/dev/mpp_service` contract, the kernel register classes, and the
+> split into layers do not depend on it.
+
 ## Fast re-entry
 
 | Question | Go to | Load-bearing fact |

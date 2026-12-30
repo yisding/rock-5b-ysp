@@ -106,8 +106,8 @@ verdicts.
 |------|------------------------|
 | [`kernel-forward-port/`](kernel-forward-port/README.md) | Package the production forward-port kernel line. |
 | [`kernel-rewrite-alpha-6.18/`](kernel-rewrite-alpha-6.18/README.md) | Package the co-installable 6.18 rewrite experiment. |
-| [`kernel-rewrite-alpha-7.2-rc3/`](kernel-rewrite-alpha-7.2-rc3/README.md) | Package the co-installable 7.2-rc3 rewrite experiment. |
-| [`kernel-rewrite-alpha-7.2-rc5/`](kernel-rewrite-alpha-7.2-rc5/README.md) | Preserve the deferred 7.2-rc5 rewrite package definition. |
+| [`kernel-rewrite-alpha-7.2-rc3/`](kernel-rewrite-alpha-7.2-rc3/README.md) | Preserve the 7.2-rc3 rewrite package definition, replaced by 7.3-rc2 and then 7.4. |
+| [`kernel-rewrite-alpha-7.2-rc5/`](kernel-rewrite-alpha-7.2-rc5/README.md) | Preserve the 7.2-rc5 rewrite package definition, which was never uploaded. |
 | [`kernel-rewrite-alpha-7.3-rc2/`](kernel-rewrite-alpha-7.3-rc2/README.md) | Preserve the 7.3-rc2 rewrite package definition, replaced by 7.4. |
 | [`kernel-rewrite-alpha-7.4/`](kernel-rewrite-alpha-7.4/README.md) | Package the co-installable 7.4 rewrite experiment, the current mainline rewrite package line. |
 | [`kernel-maxline/`](kernel-maxline/README.md) | Package maximum-mainline profiles owned by [`kernel-versions/maxline/`](../../kernel-versions/maxline/README.md); its source packages go to `ubuntu-rock-5b-experimental`. |

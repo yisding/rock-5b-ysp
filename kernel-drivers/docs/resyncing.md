@@ -140,7 +140,8 @@ checklist for API drift.
 
 ## 3. Reproduce the delta
 
-After bumping the donor, re-measure so the ~4,600-line / 12% headline stays
+After bumping the donor, re-measure so the ~4,600-line / 12% donor diff below and
+the 10% headline in vendor delta stay
 honest (full method + caveats in [vendor delta](./vendor-delta.md) § Method;
 prefer the whole-tree loop there over a hand-listed file subset, so a newly
 added file cannot escape the count):
@@ -175,8 +176,8 @@ first; they are the most likely to need re-application.
 
 The driver-code hazards above are only half the maintenance surface. The
 Armbian packaging ([Armbian packaging guide](../../packaging/docs/armbian-packaging.md)) leans on Armbian
-internals that drift on *their* schedule. **When Armbian bumps
-`rockchip64-current` (or you re-target a new Armbian release), check:**
+internals that drift on *their* schedule. **When Armbian bumps its 6.18 branch
+(`oldlts` since 2026-12-24) or you re-target a new Armbian release, check:**
 
 1. **Is `media-0001` still present, with the same nodes?**
    (`patch/kernel/archive/rockchip64-<ver>/media-0001-Add-rkvdec-Support-v5.patch`.)
@@ -202,11 +203,12 @@ internals that drift on *their* schedule. **When Armbian bumps
    Armbian running `make olddefconfig` over our patched Kconfig defaults
    ([Armbian packaging guide](../../packaging/docs/armbian-packaging.md)); confirm the tristate parents still
    land `=y` in the built config.
-5. **Python-patcher semantics unchanged?** The whole convert-in-place strategy
-   assumes `lib/tools/patching.py` stays last-write-wins with core patches
-   appended after userpatches ([gotchas](../../docs/gotchas.md)).
-6. **udev PR [armbian/build#10085](https://github.com/armbian/build/pull/10085)
-   status.** Once merged, new Armbian images grant `video`-group access to
+5. **No userpatch with the name of a core patch?** Armbian reversed the order on
+   2026-10-05: such a userpatch now replaces the core patch, where core used to win
+   ([gotchas](../../docs/gotchas.md)). Our builds rename the core patches they do
+   not want, which works either way.
+6. **udev rule, [armbian/build#10085](https://github.com/armbian/build/pull/10085).**
+   It is merged, so new Armbian images grant `video`-group access to
    `mpp_service`/`rga`/dma-heaps out of the box and the local
    `scripts/99-rockchip-codec.rules` install step becomes redundant there (it
    stays necessary for the DKMS-on-stock-Ubuntu path).
@@ -220,8 +222,9 @@ regressions. **The canonical W-tag table (W6, W15, iommu fault-mask,
 system-monitor) is [vendor delta § 6](./vendor-delta.md)** — one list, maintained
 there. Re-syncer-relevant addenda not in that table:
 
-- the iommu fault-mask no-op means **both** the pagefault-handler fault-storm
-  guard *and* the `mpp_iommu_refresh()` re-attach are inert;
+- in the frozen patch 01, and so in DKMS, the iommu fault-mask no-op means **both**
+  the pagefault-handler fault-storm guard *and* the `mpp_iommu_refresh()` re-attach
+  are inert; the maintained series has real provider helpers for both;
 - with W15 stubbed (`rockchip_init_opp_table()` → `-EOPNOTSUPP`) the cores run at
   fixed `assigned-clock-rates`, and the encoder's "without system monitor" boot
   log line is expected, not a regression ([gotchas](../../docs/gotchas.md) § benign
@@ -238,7 +241,7 @@ The repo's cross-cited facts drift unless edits propagate. The standing rules:
 
 | When you touch… | …also update |
 |-----------------|--------------|
-| `patches/rk3588-rkvenc2-01-…drivers.patch` (driver source) | re-derive `P####-C####` → `PHASH` in `scripts/install-combined-kernel.sh`; rebuild/retest [`packaging/dkms`](../../packaging/dkms) (same source, second consumer); re-run `tests/`; re-measure the § 3 delta and [vendor delta](./vendor-delta.md)'s headline; note that [BSP audit](./bsp-audit.md)'s line pins are against the *pre-cleanup* tree ([source-tree pins](../../docs/source-trees.md)) |
+| `patches/rk3588-rkvenc2-01-…drivers.patch` (driver source) | re-derive `P####-C####` and pass it as `PHASH=` to `scripts/install-kernel.sh`; rebuild/retest [`packaging/dkms`](../../packaging/dkms) (same source, second consumer); re-run `tests/`; re-measure the § 3 delta and [vendor delta](./vendor-delta.md)'s headline; note that [BSP audit](./bsp-audit.md)'s line pins are against the *pre-cleanup* tree ([source-tree pins](../../docs/source-trees.md)) |
 | `patches/rk3588-rkvenc2-02-…dt.patch` (DT) | [device-tree guide](./device-tree.md) tables + annotated node; [vanilla-kernel guide](../../kernel-versions/docs/vanilla-kernel.md)'s inline block; the DKMS overlay in [`packaging/dkms`](../../packaging/dkms) (encodes the same nodes as string-path aliases) |
 | the host kernel version (mainline or Armbian bump) | § 1 shim mechanisms + § 2 hazards here; [vendor delta § 1](./vendor-delta.md) API table; DKMS rebuild (the loud early warning); if it's an Armbian bump, the full § 4 checklist above |
 | the donor BSP | § 3 delta re-measurement; [vendor delta](./vendor-delta.md); re-check the [BSP audit](./bsp-audit.md) findings still map (they're latent BSP bugs — a donor bump may fix or move them) |

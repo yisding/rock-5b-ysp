@@ -5,8 +5,9 @@ code is Rockchip's, and precisely what our changes were and why.
 
 ## The answer: 90% Rockchip, 10% ours
 
-Of the 39,535 lines of MPP + RGA driver code in the shipping tree
-(`0001`–`0074`), **≈ 90% is Rockchip-authored and ≈ 10% is ours**:
+Of the 39,535 lines of MPP + RGA driver code in the tree of 2026-07-24
+(`0001`–`0074`), **≈ 90% is Rockchip-authored and ≈ 10% is ours**. The series has
+grown to `0001`–`0109` since then, and the split has not been measured again:
 
 | Provenance | Lines | Share |
 |---|---:|---:|
@@ -36,9 +37,10 @@ how the Rockchip branches differ from each other is
 [forward port vs BSP 6.1/6.6](./bsp-6.1-6.6-comparison.md).
 
 > We ported the **minimal subset** of the MPP framework needed for the codecs:
-> **7 of the BSP's 17 `mpp_*.c` files** (`mpp_common`, `mpp_iommu`,
-> `mpp_service`, `mpp_rkvenc2`, `mpp_rkvdec2`, `mpp_rkvdec2_link`, `mpp_av1dec`)
-> — **not** the legacy VPU1/2, VEPU1/2, RKVDEC-v1, RKVENC-v1, JPEG, IEP2, or
+> **8 of the BSP's 17 `mpp_*.c` files** (`mpp_common`, `mpp_iommu`,
+> `mpp_service`, `mpp_rkvenc2`, `mpp_rkvdec2`, `mpp_rkvdec2_link`, `mpp_av1dec`,
+> and since patches `0088`–`0089` `mpp_iep2`)
+> — **not** the legacy VPU1/2, VEPU1/2, RKVDEC-v1, RKVENC-v1, JPEG, or
 > VDPP blocks. The per-block rationale is in
 > [forward-port scope](./forward-port-scope.md). (`mpp_av1dec` joined the set
 > when AV1 was folded into the single line; older revisions of this doc list six
@@ -241,7 +243,7 @@ only — we do **not** cite commit SHAs, and `—` means "not version-pinned her
 | `MAX_ORDER` → `MAX_PAGE_ORDER` | `mpp_rkvdec2.c` | 6.8 | the constant was renamed |
 | `hrtimer_init()` + `.function=` → `hrtimer_setup()` | `rga_drv.c` | — | hrtimer init was consolidated into one call |
 | `__pte_offset_map_lock()` → `follow_pfnmap_start()/end()` | `rga_mm.c` | 6.12 | `__pte_offset_map_lock()` is no longer module-exported on 6.12+; `follow_pfnmap_*()` is the GPL-exported page-table walker (version-gated) |
-| `iommu_dma_cookie` shadow struct: `iovad` moved to offset 0 (+ `BUILD_BUG_ON`, `mpp_iommu.c:719`) | `mpp_iommu.h`, `mpp_iommu.c` | 6.18 | 6.18 deleted the leading `enum iommu_dma_cookie_type type` member; our shadow struct (used to reach `iovad` via `iommu_domain->iova_cookie`) must keep `iovad` first |
+| `iommu_dma_cookie` shadow struct: `iovad` moved to offset 0 (+ `BUILD_BUG_ON`, `mpp_iommu.c:719`) | `mpp_iommu.h`, `mpp_iommu.c` | 6.18 | 6.18 deleted the leading `enum iommu_dma_cookie_type type` member; our shadow struct (used to reach `iovad` via `iommu_domain->iova_cookie`) had to keep `iovad` first. **Removed by `0077`:** the code now calls `iommu_dma_get_iova_domain()` |
 | MPP IOMMU fault handler moved to Rockchip provider hook | `mpp_iommu.c`, `rockchip-iommu.c` | 6.18 | the IOMMU core now WARNs if the domain already owns a cookie; MPP uses DMA domains, so Rockchip faults are reported through a provider-local callback instead of `iommu_set_fault_handler()` |
 | `-DMPP_VERSION="6.18-rkvenc-fwport"` (`ccflags-y`) | `mpp/Makefile` | — | replaces the donor's `$(shell git …)` version string, which fails in this tree (no vendor git metadata) |
 
@@ -266,7 +268,7 @@ The devfreq islands are `#ifdef`-gated off (`default n`), the `init_opp_table` /
 `NULL`-guarded. Narrated in [forward-port guide](../../kernel-versions/docs/vendor-forward-port.md) (§ B — OPP /
 devfreq de-noised).
 
-### 4. The `compat/` shim layer — *stand in for BSP-only SoC headers* (338 lines, all new)
+### 4. The `compat/` shim layer — *stand in for BSP-only SoC headers* (297 lines, all new)
 
 Thin headers under `mpp/compat/` so the vendor `.c` files keep their original
 `#include`s and call sites. Mostly no-op stubs:

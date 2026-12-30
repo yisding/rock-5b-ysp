@@ -65,9 +65,8 @@ that these symbols still delimit the same responsibilities.
 9. Follow hard IRQ -> typed `irq_ref` -> exact claim ->
    `rk_rga_task_exec_retire_engine()` -> `rk_rga_hw_finish_job_locked()`.
 10. Follow one next-task successor and one same-task fallback to see why they
-    allocate new execution storage, then follow `rk_rga_task_exec_try_reclaim()`
-    and final job release to see why RGA retains that bounded storage after its
-    hardware resources are reclaimable.
+    allocate new execution storage, then follow final job release to see that
+    RGA keeps that bounded storage until then.
 11. Finish with timeout/fault recovery, quarantine, close, and hardware remove.
 
 After tracing the current types, read the

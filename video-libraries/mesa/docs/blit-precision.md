@@ -31,7 +31,7 @@ lifecycle live in [`README.md` § Status](../README.md).
 ## Fast re-entry
 
 This page owns the causal mechanism and durable option analysis. Live MR state
-belongs to [`README.md` § Status](../README.md#mr-status);
+belongs to [W06](../../../status.md#watch-w06);
 exact result identities and trust live in the validation owner.
 
 | Question to recover | Read | Load-bearing fact |
@@ -57,7 +57,7 @@ dEQP precision failure
   -> maintainer identifies Mali erratum; zero depth bias repairs raw varying/TEX
   -> geometry matrix rejects simple aspect/size predicates
   -> forced all-blit A/B closes a bounded correctness subset
-  -> corrected timing boundary + fixed clocks still needed for cost
+  -> corrected timing + fixed clocks measure a cost of about 0.5% at 12288x1
 ```
 
 ### Similar results that support different claims
@@ -790,10 +790,9 @@ repairs the measured raw-varying and ordinary-TEX cases and is the basis of MR
 !43161's internal-blitter workaround.
 
 The 2026-07-27 forced-policy A/B closes only its named R32UI functional subset.
-It does **not** quantify recurring cost or validate every format, scaling,
-flipping, scissor, layer, or MSAA path. The next decision-grade performance
-result needs the corrected work-owning timer/counters, descriptor trace, fixed
-GPU/CPU clocks, and an unsanitized kernel. See
+It does not validate every format, scaling, flipping, scissor, layer, or MSAA
+path. A later fixed-clock benchmark measured the cost for `12288x1`: +0.50% to
+completion and +0.62% wall time. See
 [`README.md` § Status](../README.md#mr-status)
 for the upstream shape and the
 [validation scorecard](validation.md#depth-bias-workaround-validation)

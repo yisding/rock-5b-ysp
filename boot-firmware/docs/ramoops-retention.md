@@ -31,7 +31,7 @@ and the
 
 ## The tested layout
 
-The DTB (all repo kernel flavors, and the still-installed
+The DTB (all repo kernel flavors, and the former
 `6.18.38-current-rockchip64` debug DTB — byte-identical nodes) reserves:
 
 ```text
@@ -122,12 +122,13 @@ For any validation gate that can oops, panic, reset, or hard-lock the kernel:
 
 The priority experiment is the kernel A/B — it replaces the SPL-entry
 witness, because the target is no longer firmware instrumentation. The failing
-kernel is still installed; four reboots settle the scoping:
+kernel is **no longer installed** (checked 2026-12-30), so a 6.18.38-era image
+has to be rebuilt or found first. Then four reboots settle the scoping:
 
-1. `6.18.40-ysp`: `ramoops-persistence-probe.sh write` → warm reboot → `read`
-   (expected INTACT).
-2. Repoint `/boot/Image`/`uInitrd`/`dtb` at `6.18.38-current-rockchip64`,
-   boot, `write` → warm reboot → `read`.
+1. A current YSP kernel: `ramoops-persistence-probe.sh write` → warm reboot →
+   `read` (expected INTACT).
+2. Repoint `/boot/Image`/`uInitrd`/`dtb` at the 6.18.38 kernel, boot, `write`
+   → warm reboot → `read`.
 
 ZEROED-on-38 + INTACT-on-40 confirms the kernel-side actor; then split
 upstream-stable vs patchset (6.18.38 base + new patches, or 6.18.40 base +

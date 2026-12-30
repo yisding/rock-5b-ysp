@@ -2,13 +2,16 @@
 
 Design and implementation record for the Rockchip RGA changes that landed on
 the vendor `develop-5.10` branch after the 6.1/6.6 RGA lineages diverged. The
-adaptation is implemented and clean-build validated; booted RK3588 validation
-is still required.
+adaptation is implemented and has run on the board since December 2026; three
+narrow checks are still open
+([list](#implemented-order-and-remaining-acceptance-gate)).
 
-> **Current-source update (2026-08-04):** the adapted changes remain ancestors
-> of maintained tips `19634f4eebba` / `b296374b7520`. The current normal
-> focused build passes, but this document's 2026-07-17 build result and source
-> pins remain historical; no current-tip RGA hardware result exists.
+> **Board update (2026-12-30):** kernels with these changes passed all
+> conformance stages on
+> [2026-12-17](../../../findings/2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md)
+> and
+> [2026-12-28](../../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md).
+> The 2026-07-17 build result and source pins below are historical.
 
 > **Conclusion.** Five 5.10 change groups were adapted to the rewrite:
 > the two RK3588 low-voltage workarounds, RGA2 config/parse-error interrupt
@@ -53,8 +56,8 @@ This note narrows that comparison to changes that affect the clean-room rewrite.
 
 The P0/P1 labels record implementation order, not evidence that an observed
 rewrite failure already existed. Both rewrite tips pass the normal, memory, and
-race clean-source build profiles. No rewrite kernel containing these commits
-has completed the board hardware-validation gate yet.
+race clean-source build profiles. Board runs since December 2026 cover part of
+the hardware gate; the end of this document lists what is left.
 
 ## Implementation and host validation record
 
@@ -387,7 +390,7 @@ new implementation transplant.
 |-------------|-------------------------------|
 | Acquire fence already signaled (`f7643d9a9d22`) | The rewrite checks fence status before registration, handles `dma_fence_add_callback()` returning `-ENOENT`, rechecks status, and balances its pending count. |
 | Failed multi-task submit leak (`3727985456c1`) | Requests, jobs, imports, acquire fences, and release-fence reservations have explicit owners and rollback paths; retain allocation-failure KUnit coverage. |
-| Reject discontinuous DMA IOVAs (`f2f903866ece`) | dma-bufs fail closed unless they form one safe span; driver-owned userptr pages use contiguous-IOMMU Route B when normal DMA mapping fragments the IOVA. |
+| Reject discontinuous DMA IOVAs (`f2f903866ece`) | on RGA3, dma-bufs fail closed unless they form one safe span (RGA2 can use its page table); driver-owned userptr pages use contiguous-IOMMU Route B when normal DMA mapping fragments the IOVA. |
 | Bilinear scale-down guard (`864c7565ca65`) | `rk_rga2_scale_down_bilinear_protect()` independently reduces the coefficient until the final sample lies strictly inside the source limit and derives the active source width/height. |
 | Correct R2Y bit shift (`e519206d10d9`) | The rewrite decodes R2Y from `yuv2rgb_mode >> 2` and has emission tests for that representation. |
 | LUT/update-palette validation (`56de3c1ee427`) | The rewrite has separate update-palette validation and emission instead of applying generic source/destination checks to that command. |
@@ -442,14 +445,16 @@ across both rewrite branches, in this order:
 
 The complete change passes the rewrite normal/memory/race clean-source build
 profiles on both kernel lines. Device-free conformance validates the extended
-fuzzer and counter wiring. It remains
-**unvalidated** until a booted RK3588 run proves:
+fuzzer and counter wiring. Board runs
+have proven two of the five points:
 
-- both RGA3 cores and RGA2 execute ordinary jobs without new errors/timeouts;
-- low-voltage/suspend-resume stress does not strand a job;
-- injected RGA2 parse errors complete and recover immediately;
-- unaligned userptr sentinels survive on Route A and forced Route B; and
-- the forced-RGA3 BT.709-limited librga request is pixel-correct.
+- **done (2026-12-28):** RGA3 and RGA2 execute ordinary jobs without new
+  errors/timeouts;
+- **done (2026-12-20):** unaligned userptr sentinels survive on Route A and forced
+  Route B;
+- open: low-voltage/suspend-resume stress does not strand a job;
+- open: injected RGA2 parse errors complete and recover immediately; and
+- open: the forced-RGA3 BT.709-limited librga request is pixel-correct.
 
 The source reconciliation is implemented. Only after those gates should the
 maintained rewrite evidence and public status describe it as hardware validated

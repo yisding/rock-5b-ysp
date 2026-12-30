@@ -106,7 +106,7 @@ shows an 8 → 20 ms jump between `RGBA` and `BGRA`.
 > the benchmark's linear FBO never triggers. Profiling that on the real path is
 > the highest-value open measurement — no verified procedure exists yet; the
 > open item (and an untested candidate approach) is
-> [`profiling.md`](profiling.md) §8. Forcing a
+> [`profiling.md`](profiling.md) §11. Forcing a
 > **LINEAR** capture surface would sidestep the detile entirely — the one
 > in-process lever that attacks the mechanism rather than relocating it.
 
@@ -118,13 +118,13 @@ advertises a GPU texture-transfer capability: `texture_transfer_modes` is left a
 `0`, inherited unchanged from the original 2019 driver skeleton with no rationale
 comment — **not** an intentional disable.
 
-Wiring that capability up is Mesa MR **!42563**. The GRD-relevant conclusion: the
-tempting sampled **BLIT** transfer path is not bit-exact on Mali-G610 for integer
-readback / format-conversion, and on **2026-07-01** maintainer review rejected a
-**COMPUTE-only** fix (compute shaders cannot write AFBC-compressed resources), so
-the fix shape is being reworked (a `gl_FragCoord`-based blit fix, or BLIT plus a
-targeted integer route). The MR also fixes a real Panfrost shader-image unbind
-crash exposed along the way. The asm-level reproduction (the varying-interpolator
+Wiring that capability up is a stack of four Mesa MRs. The GRD-relevant conclusion:
+the tempting sampled **BLIT** transfer path is not bit-exact on Mali-G610 for
+integer readback / format-conversion, and on **2026-07-01** maintainer review
+rejected a **COMPUTE-only** fix (compute shaders cannot write AFBC-compressed
+resources). So !42679 takes blit coordinates from `gl_FragCoord`, !42613 then
+enables BLIT transfers, and !42614 adds a test. **!42563** fixes a Panfrost
+shader-image unbind crash found along the way. The asm-level reproduction (the varying-interpolator
 drift, the disassembly, the sample counts) and the live MR lifecycle are **not
 duplicated here** — the GRD-facing summary is
 [`mesa-panfrost-transfer.md`](mesa-panfrost-transfer.md), and the canonical
@@ -142,7 +142,7 @@ investigation (reproducers, `blit-precision.md`, dEQP validation) lives in
 > why there is essentially no documentation for it and why it can't be relied on
 > as a shipping configuration.
 
-If a GPU transfer mode ships in Mesa (!42563, whatever final shape it takes),
+If a GPU transfer mode ships in Mesa (!42613, on top of !42679),
 this debug override should no longer be needed for Panfrost texture transfers:
 the driver would advertise the transfer path directly.
 

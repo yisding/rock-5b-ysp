@@ -1,10 +1,10 @@
 # MPP CCU IOMMU/MMU plan
 
-This is the design note for the net-new MMU work needed after the 6.18
-forward-port. The current forward-port keeps the BSP's multicore CCU idea mostly
-intact, but its IOMMU implementation is still too implicit: secondary cores borrow
-the main core's domain by rewriting per-core `mpp_iommu_info` fields. That mirrors
-the BSP, but it is not a clean ownership model for mainline IOMMU semantics.
+This is the design note for the MMU work that followed the first 6.18 forward-port.
+**It is implemented**; see [Current forward-port state](#current-forward-port-state).
+The first version kept the BSP's multicore CCU idea, but its IOMMU handling was too
+implicit: secondary cores borrowed the main core's domain by rewriting per-core
+`mpp_iommu_info` fields, which is not a clean ownership model for mainline.
 
 The goal is to keep the useful part of the BSP design while making the address
 space explicit and auditable.
@@ -114,7 +114,8 @@ Implemented forward-port fixes:
 - RCB/SRAM allocation errors unwind maps, pages, IOVA reservations, and fixed
   window records through the same free path used by remove.
 - MPP and RGA dma-buf imports now require the DMA API to return one nonzero,
-  non-wrapping 32-bit IOVA segment; unsafe mappings are rejected with a log
+  non-wrapping 32-bit IOVA span (MPP: one entry; RGA: adjacent entries are
+  accepted too); unsafe mappings are rejected with a log
   instead of passing a truncated first segment to hardware.
 - MPP task and RKVDEC CCU/link power-on paths now fail cleanly if runtime PM or
   clock enable fails instead of touching registers after a failed resume. The MPP
@@ -180,15 +181,17 @@ set because they are BSP-inherited or require a separate design decision:
 - The generic non-Rockchip RGA fault-handler fallback still has one handler token
   per domain. The RK3588 Rockchip provider path uses per-device provider hooks,
   so this is not a blocker for this branch.
-- The RKVDEC2/RKVENC2 RCB free path still has BSP-style ordering debt around
-  freeing backing pages versus unmapping the fixed IOVA. The forward-port fixes
-  made this path unwindable and auditable, but a full ordering cleanup belongs in
-  the BSP-cleanup series unless testing shows a new 6.18 regression.
+- The RKVDEC2/RKVENC2 RCB free path had BSP-style ordering debt around freeing
+  backing pages versus unmapping the fixed IOVA. That is fixed since: the IOVA is
+  unmapped first ([patch catalog](../../docs/patch-catalog.md), `0056`).
 - RGA and MPP cache-sync/import behavior that predates the 6.18 port should be
   handled as separate BSP cleanup unless hardware testing shows a new forward
   regression.
 
 ## Proposed implementation layout
+
+This was the proposal. The forward port implements it with
+`struct mpp_iommu_shared_domain` in `mpp_iommu.c`.
 
 ### 1. Add an explicit shared-domain helper in MPP
 

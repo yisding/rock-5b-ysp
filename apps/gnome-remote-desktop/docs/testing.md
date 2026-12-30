@@ -11,7 +11,7 @@ ROCK 5B. Most of these cost us a broken session, a killed shell, or an hour of
 daemon; the surfaceless micro-benchmark ([`apps/gnome-remote-desktop/bench`](../bench)) is the only thing
 here that is unconditionally safe.
 
-## 0. The box
+## 0. The box (as measured in mid-2026)
 
 | | |
 |---|---|
@@ -27,7 +27,7 @@ here that is unconditionally safe.
 > Mesa/Panfrost texture-transfer investigation
 > ([`mesa-panfrost-transfer.md`](mesa-panfrost-transfer.md),
 > [`video-libraries/mesa`](../../../video-libraries/mesa)) used a **26.2-devel local
-> build** (that's where the MR !42563 patches live). Don't compare timings
+> build** (that's where the four-MR patch stack lives). Don't compare timings
 > across the two without noting the build.
 
 ## 1. ⚠️ The cardinal rule: never run a second GRD against the same mutter
@@ -206,8 +206,8 @@ rather than silently falling back to software RFX:
   `[RDP] Did not initialize FFmpeg/rkmpp: …` and (`g_debug`)
   `[HWAccel.FFmpeg] Could not create rkmpp encode session: …`. Full signal
   table with exact strings: [`profiling.md`](profiling.md) §7. (The
-  `[ACKDBG]`-style tags in [`README.md`](../README.md)'s methodology section were
-  throwaway instrumentation — in no committed patch, don't grep for them.)
+  `[ACKDBG]`-style tags in old notes were throwaway instrumentation — in no
+  committed patch, don't grep for them.)
 - **Multiple frames.** `Created … encode session` alone proves only the smoke
   encode, not the view-creator — run several frames and re-check the
   thread/fds ([`design.md`](design.md) §lesson).
@@ -222,7 +222,7 @@ rather than silently falling back to software RFX:
 
 (The related open measurement — which DRM modifier mutter's screencast dma-buf
 actually carries — still has no verified procedure; the open item lives at
-[`profiling.md`](profiling.md) §8.)
+[`profiling.md`](profiling.md) §11.)
 
 ## 8. Verifying the *greeter* is on hardware (gdm-hwenc)
 
@@ -255,6 +255,9 @@ negotiate); this section is the daemon-side confirmation.
 
 ## 9. `~exp3` Firefox freeze regression gate
 
+> **2026-12-30:** written for the `~exp3` package. The release has no
+> `RDP.PIPELINE` lines and no pipeline watchdog, so skip those two checks.
+
 Install the matching pair. The hardening is internal to `rkmppenc`, so there is
 intentionally no new FFmpeg option to probe; verify the package versions:
 
@@ -284,6 +287,11 @@ pipeline watchdog must keep logging if submission stops, and the RDP socket's
 `bytes_sent` must continue increasing during visible motion.
 
 ## 10. exp6/exp7 macOS focus/resume gate
+
+> **2026-12-30:** this gate was written for the `exp7` package. The release has no
+> `RDP.PIPELINE`, ACK suspend/resume, or pipeline-starvation log lines; only the
+> `No frame-ack progress` recovery warning remains. Status track 7 owns the
+> current gate.
 
 Patches `0018` and `0019` target two separate focus-return failures. Windows
 App can suspend RDPGFX frame acknowledgements while it is in another macOS

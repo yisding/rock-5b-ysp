@@ -18,7 +18,7 @@ Both bit the FFmpeg build and will bite Kodi's cmake the same way:
   cmake/configure "can't find" libdrm/gbm/ffmpeg. Prepend `/usr/bin`:
   `export PATH=/usr/bin:/usr/sbin:/bin:/sbin:$PATH`.
 - **Don't build under `/tmp`** — it is a 7.8 GiB tmpfs. Build under the nvme,
-  e.g. `/home/yi/rock5b-build/kodi-build`, and set `TMPDIR` there.
+  in `~/Code/rock-5b/build/kodi`, and set `TMPDIR` there.
 
 ## 1. Prerequisites (from the PPA)
 
@@ -27,16 +27,16 @@ Both bit the FFmpeg build and will bite Kodi's cmake the same way:
 sudo add-apt-repository -y ppa:yi-ding/ubuntu-rock-5b
 sudo add-apt-repository -y ppa:yi-ding/rock5b-ffmpeg81-rockchip
 sudo apt update
-# good MPP (1375813c) + RGA + the fork FFmpeg dev/runtime (libavcodec63)
+# MPP + RGA + the fork FFmpeg dev/runtime (libavcodec63)
 sudo apt install -y librockchip-mpp-dev librga-dev \
   libavcodec-dev libavformat-dev libavutil-dev libavfilter-dev \
   libswscale-dev libswresample-dev
 ```
 
 `pkg-config --modversion libavcodec` must report **63.x** (the fork), and
-`ffmpeg -hide_banner -decoders | grep rkmpp` must list `h264_rkmpp` etc. The
-board's stock `librockchip-mpp1 1.5.0-1+rk1` (`750e76e`) does **not** register
-the MPP parsers — the PPA `1375813c` build is required.
+`ffmpeg -hide_banner -decoders | grep rkmpp` must list `h264_rkmpp` etc. The old
+`librockchip-mpp1 1.5.0-1+rk1` (`750e76e`) does **not** register the MPP parsers;
+use the current PPA build (`1.5.0+git20260805.a8b19653` or later).
 
 The dedicated FFmpeg archive intentionally supersedes the normal system PPA's
 FFmpeg 8.0.3 packages with the ABI-63/61 fork. It is an application test stack,
@@ -64,15 +64,15 @@ coexists with the distro `libavcodec62` (different SONAME package), so
 
 ```bash
 export PATH=/usr/bin:/usr/sbin:/bin:/sbin:$PATH
-export TMPDIR=/home/yi/rock5b-build/tmp; mkdir -p "$TMPDIR"
-cmake -S ~/Code/rock-5b/media/xbmc -B /home/yi/rock5b-build/kodi-build -GNinja \
+export TMPDIR=~/Code/rock-5b/build/kodi/tmp; mkdir -p "$TMPDIR"
+cmake -S ~/Code/rock-5b/media/xbmc -B ~/Code/rock-5b/build/kodi/build -GNinja \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX=/usr/local \
   -DCORE_PLATFORM_NAME=gbm \
   -DAPP_RENDER_SYSTEM=gles \
   -DENABLE_INTERNAL_FFMPEG=OFF \
   -DENABLE_TESTING=OFF
-cmake --build /home/yi/rock5b-build/kodi-build -j$(nproc)   # long (~1–3 h on 8× A76/A55)
+cmake --build ~/Code/rock-5b/build/kodi/build -j$(nproc)   # long (~1–3 h on 8× A76/A55)
 ```
 
 `-DENABLE_INTERNAL_FFMPEG=OFF` makes `FindFFMPEG.cmake` use the system (fork)
@@ -100,7 +100,7 @@ VT. The user needs to be in the `video` and `input` groups.
 ```bash
 sudo systemctl stop gdm         # release DRM master
 # from tty1:
-/home/yi/rock5b-build/kodi-build/kodi-gbm
+~/Code/rock-5b/build/kodi/build/kodi-gbm
 # ... play an H.264/HEVC file, confirm hardware decode ...
 sudo systemctl start gdm        # restore the desktop
 ```

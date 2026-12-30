@@ -11,10 +11,10 @@ FFmpeg-on-RK3588 terms. Cross-cutting vocabulary is in
 - **main** — rolling canonical branch `8b57e531d1fc` over
   `FFmpeg/master@ceabc9b306f5`, described as `n8.2-dev-2444-g8b57e531d1`.
   The repository name does not mean this branch is based on FFmpeg 8.1.
-- **ffmpeg-80** — canonical FFmpeg 8.0 branch `be753f3bbb2c` over
-  `release/8.0@435ae0581deb`, described as `n8.0.3-100-gbe753f3bbb`.
-- **ffmpeg-81** — canonical FFmpeg 8.1 branch `8d3ca020b6a2` over
-  `release/8.1@94138f6973dd`, described as `n8.1.2-93-g8d3ca020b6`; it
+- **ffmpeg-80** — canonical FFmpeg 8.0 branch `ab675f19cf17` over
+  `release/8.0@435ae0581deb`, described as `n8.0.3-101-gab675f19cf`.
+- **ffmpeg-81** — canonical FFmpeg 8.1 branch `629f4968d226` over
+  `release/8.1@94138f6973dd`, described as `n8.1.2-94-g629f4968d2`; it
   supersedes local comparison branch `rockchip-8.1.2@53b3551b9176`. See
   [`docs/rockchip-812-jellyfin-comparison.md`](docs/rockchip-812-jellyfin-comparison.md).
 - **h264_rkmpp / hevc_rkmpp** — the MPP-backed hardware encoder/decoder codecs.

@@ -21,7 +21,7 @@ questions exposed while carrying that backend.
 |-----|-----------|
 | [`docs/av1-rk3588.md`](docs/av1-rk3588.md) | The RK3588 AV1 decode path and why it is separate from RKVDEC2. |
 | [`docs/av1-bsp-audit.md`](docs/av1-bsp-audit.md) | BSP bugs the experimental RKMPP AV1 port exposed. |
-| [`docs/av1-bsp-forward-port-review-2026-07-20.md`](docs/av1-bsp-forward-port-review-2026-07-20.md) | Adversarial review of the pinned BSP and current 6.18 export: unresolved memory safety, session lifetime, DMA provenance, IOMMU, recovery, and maintenance findings. |
+| [`docs/av1-bsp-forward-port-review-2026-07-20.md`](docs/av1-bsp-forward-port-review-2026-07-20.md) | Adversarial review of the pinned BSP and the 42-patch 6.18 export of 2026-07-20: memory safety, session lifetime, DMA provenance, IOMMU, recovery, and maintenance findings. Some were fixed later; see the note at its top. |
 | [`docs/av1-rewrite-assessment.md`](docs/av1-rewrite-assessment.md) | Historical implementation assessment, what landed, and the still-open hardware validation gates for the clean-room `/dev/mpp_service` backend. |
 
 Project vocabulary: [`keywords.md`](keywords.md).

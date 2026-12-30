@@ -1,6 +1,6 @@
 # BSP audit — findings & draft cleanup patches
 
-A multi-agent ("ultracode") audit of the forward-ported Rockchip MPP + RGA driver code, and a **draft** cleanup patch series derived from it. This is *separate* from the conservative forward-port — none of it is applied to the validated kernel.
+A multi-agent ("ultracode") audit of the forward-ported Rockchip MPP + RGA driver code, and a **draft** cleanup patch series derived from it. The draft series is *separate* from the conservative forward-port, which carries only the HIGH fixes (`0058`-`0068`) and the later fixes the [patch catalog](./patch-catalog.md) lists.
 
 > **AV1 note:** this document covers the validated RKVENC2/RKVDEC2/RGA
 > forward-port. The experimental RKMPP AV1 decoder work has its own tracker:
@@ -18,8 +18,9 @@ A multi-agent ("ultracode") audit of the forward-ported Rockchip MPP + RGA drive
 > artifacts plus packaged config, ramoops DTB, and compiled-source comparison
 > checks. It was **installed and booted 2026-07-22** (fingerprint-verified),
 > with clean boot health, a bit-exact four-codec decode differential, and a
-> clean KASAN MPP suite; the targeted hostile-ioctl gates and the full
-> codec/RGA regression sweep on that boot are **still open** — see the
+> clean KASAN MPP suite. The full codec/RGA regression sweep has passed on
+> later kernels with these patches, last on 6.18.68 (2026-12-16); the targeted
+> hostile-ioctl gates of that boot were not recorded — see the
 > [port record](../../findings/2026-07-22-bsp-high-current-tip-port.md).
 > Thus the source tip has no remaining HIGH row from this audit, and the
 > booted kernel now carries all 11 fixes.

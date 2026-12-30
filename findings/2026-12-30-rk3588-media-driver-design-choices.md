@@ -107,7 +107,7 @@ assumptions are wrong.
 | Both decoder cores | yes, also for one stream | yes, but one stream has one job in flight for now | one core | separate streams only |
 | RGA | full vendor set | [most of it](2026-12-30-rewrite-rga-scope-against-the-bsp.md) | basic scaling and conversion | adds RGA3 multicore |
 | Reviewed by kernel maintainers | no | no | yes | partly; some series are proposals |
-| Run on this board | broadly | one conformance pass | no | builds, not booted |
+| Run on this board | broadly | four conformance passes, three of them under KASAN | no | builds, not booted |
 
 - **Mainline** has the best interface: a program never sends register values, so
   whole classes of checks are not needed. Its decoder driver covers five chips

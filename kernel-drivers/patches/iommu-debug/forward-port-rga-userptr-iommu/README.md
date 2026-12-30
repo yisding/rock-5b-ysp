@@ -7,7 +7,8 @@ Apply base:
 
 ```sh
 cd /home/yi/Code/rock-5b/kernel/linux-6.18-rkvenc-av1-fwport
-git switch -c rkvenc-fwport-6.18-debug-work rkvenc-fwport-6.18
+# this old base only; the patches do not apply to the current rk3588-video-6.18
+git switch -c rkvenc-fwport-6.18-debug-work linux-rock5b/rkvenc-fwport-6.18
 git am /home/yi/Code/rock-5b-ysp/kernel-drivers/patches/iommu-debug/forward-port-rga-userptr-iommu/*.patch
 ```
 

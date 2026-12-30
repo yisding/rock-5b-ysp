@@ -12,6 +12,13 @@
 > or uploaded. The ids above are the reference for this record; it does not
 > track what the `linux-rock5b` fork holds (see [Result](#result)).
 
+> **Later results:** KUnit ran and its fixtures were repaired on
+> [2026-11-23](2026-11-23-rewrite-kunit-first-execution-fixture-repair-and-case-audit.md),
+> and the 6.18 line booted on the board on
+> [2026-12-14](2026-12-14-rewrite-6-18-debug-kernel-first-board-boot.md). The MMU
+> register reads, reset contention, close under load and suspend with work in
+> flight are still open.
+
 ## Result
 
 Both rewrite lines moved to their current upstream and then took twenty fix

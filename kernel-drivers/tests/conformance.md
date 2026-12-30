@@ -39,7 +39,7 @@ next rung below. Passing a lower rung never licenses a claim from a higher one.
 | Rung | Entry point | What a clean result proves | What it still does not prove |
 |------|-------------|----------------------------|------------------------------|
 | 1. Clean-source build | [Rewrite clean build gate](#rewrite-clean-build-gate) | Both rewrite objects, the IOMMU provider, and the ROCK 5B DTB compile from committed source under the selected warning/sanitizer profile. | That the kernel boots, probes the devices, or survives real DMA/IRQ traffic. |
-| 2. Boot lifecycle and KUnit | [Post-reboot preflight](#post-reboot-identity-and-ownership-preflight) | The exact expected 111 MPP + 155 RGA cases ran; their complete boot interval is fatal-free, lockdep is still live (debug builds; a release configuration has none), and production services/cores were restored after test isolation. | Media correctness, userspace compatibility, or hardware scheduling beyond the paths the fixtures model. |
+| 2. Boot lifecycle and KUnit | [Post-reboot preflight](#post-reboot-identity-and-ownership-preflight) | Exactly the cases in [`rewrite-kunit-manifest.tsv`](./rewrite-kunit-manifest.tsv) ran (112 MPP + 155 RGA since 2026-12-30); their complete boot interval is fatal-free, lockdep is still live (debug builds; a release configuration has none), and production services/cores were restored after test isolation. | Media correctness, userspace compatibility, or hardware scheduling beyond the paths the fixtures model. |
 | 3. ABI boundary | [Raw ABI replay](#raw-abi-replay-comparisons) | On forward-port and rewrite profiles, safe query/import/release/parser behavior and explicit negative contracts match the selected profile after normalization. The stateful replay is excluded from the vendor BSP. | Correct registers, pixels, bitstreams, interrupts, or recovery under active work. |
 | 4. Real consumer workloads | [What each suite proves](#what-each-suite-proves) | Official MPP, librga, GStreamer, and FFmpeg paths reach the devices with clean dmesg windows, expected counter deltas, and persisted output artifacts where required. | Parity with the forward port, untested feature combinations, or production-duration stability. |
 | 5. Paired differential | [Suites and comparators](#running-the-suites-and-comparators) | Identical assets and commands under forward-port and rewrite profiles meet required-case, artifact, and configured performance-ratio checks. | Correctness outside the compared cases or meaningful performance conclusions from sanitizer builds. |
@@ -52,7 +52,7 @@ Keep this chain intact for every booted qualification run:
 
 ```text
 exact boot/package/source identity
-  -> correlated 257-case KUnit report + full fatal/lockdep interval
+  -> correlated KUnit report (every manifest case) + full fatal/lockdep interval
   -> post-KUnit service and core inventory
   -> per-suite command + environment + summary
   -> output artifact sizes/checksums
@@ -143,8 +143,8 @@ gate.
 For exact Phase 3I heads 6.18 `395644689db8f` and mainline
 `38768c5cff419`, focused KUnit-enabled MPP objects and all eight warning-fatal
 clean-archive profiles above (`normal`, `test-disabled`, `memory`, and `race`
-on both lines) compile. Every booted sanitizer, race, and runtime result remains
-pending. Strict full-series checkpatch is 0/0/0 over 1,076 lines, ownership is
+on both lines) compile. At that time every booted result was pending; KASAN and runtime
+results exist since December 2026, race results do not. Strict full-series checkpatch is 0/0/0 over 1,076 lines, ownership is
 2,180 signals/tree, fixture debt is 306/tree, and the exact source manifest is
 104 MPP + 152 RGA = 256.
 The exact boundary is recorded in the
@@ -195,9 +195,14 @@ same 310 KUnit signals, 2,326 ownership signals, and 118 writer signals. On
 `v6.18.68`) and mainline `c51f2e7c0a91`, which add the librga clip-window fix,
 at the same signal counts. On 2026-12-16 they were re-pinned to 6.18
 `3ea94dbd2e72` and mainline `a7a0bc318c43`, which add the direct-fd rotate
-preflight fix and one KUnit case (265 cases), again at the same signal counts;
+preflight fix and one KUnit case (265 cases), again at the same signal counts.
+The last full gate is that of 2026-12-23: all four profiles passed without a warning on
+both lines, and KUnit passed in the guest with and without KASAN
+([finding](../../findings/2026-12-23-rewrite-drivers-reduced-vm-checked.md)). On
+2026-12-30 the baselines were re-pinned to 6.18 `41f06bffdc94` and mainline
+`e396a4eaa55f`, at 229 KUnit, 2,196 ownership and 109 writer signals. For the 2026-12-16 heads
 see the [direct-fd preflight finding](../../findings/2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md). On
-those heads the gate's default profiles passed on both lines: `normal`
+the 2026-11-24 heads the gate's default profiles passed on both lines: `normal`
 warning-free, and `kunit-run` with 263/263 in a KVM guest with four CPUs, a
 quiet console, and lockdep alive at the end. The `test-disabled`, `memory` and
 `race` profiles are 2026-11-23 evidence. Run by hand through
@@ -216,14 +221,12 @@ same device-free counter-default validation with
 passed, including the forced RGA userptr-IOMMU fallback counter-default wiring
 and the cache-line boundary-fuzzer build check.
 
-The dedicated PPAs now publish replacement sources `18623665` and `18623666`,
-exporting the Armbian-based composites `8daf5e9513b8` (6.18.38
-current/forward-port base) and `24f7424fb958` (`v7.2-rc3` plus bleedingedge)
-with the July 15 rewrite hardening applied last. Their arm64 builds `33406491`
-and `33406492` succeeded, and exact replacement binaries are Published. Install
-and boot one before treating a packaged board run as validation of those
-composites; the newer July 17 source tips described above still require a fresh
-package before package testing can stand in for current-source validation.
+The rewrite PPAs publish `6.18.71+rk3588rewritealpha20261230-0ubuntu1` (source
+`19271121`) and `7.4.0+rk3588rewritealpha20261230-0ubuntu1` (source `19271335`),
+built from the current tips ([status W05](../../status.md#watch-w05)). Neither has
+booted. The package before them, on 6.18.68, passed conformance on
+[2026-12-28](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md);
+that result does not carry over to the new ones.
 
 ## Expanded conformance bundle
 
@@ -393,9 +396,9 @@ Suggested expanded matrix:
   `c_RkRgaBlit` resize
   paths, and records NV12 raster-to-AFBC16x16-to-raster plus
   raster-to-tile8x8-to-raster round-trip artifacts;
-  it records a no-submit physical-address import probe by default and
-  can turn that probe into a rewrite-only negative check with
-  `LIBRGA_SMOKE_EXPECT_PHYSICAL_REJECT=1`. It also records public-API
+  its no-submit physical-address import probe is off by default, because the call can
+  crash a vendor-derived driver; `LIBRGA_SMOKE_EXPECT_PHYSICAL_REJECT=1` turns it on
+  as a rewrite-only negative check. It also records public-API
   raster-to-AFBC32x8/RFBC64x4 destination-mode probes by default and can turn
   those into rewrite-only negative checks with
   `LIBRGA_SMOKE_EXPECT_FBC_TAIL_REJECT=1`. `librga-suite.sh` enables both
@@ -456,7 +459,8 @@ Suggested expanded matrix:
   pass/fail, elapsed-time ratios, and encoded bitstream byte-count/SHA parity
   against the forward-port.
 
-The expected rewrite result is not universal pass today. For implemented paths,
+Every required case is expected to pass on the rewrite, as it has since 2026-12-17.
+Diagnostic cases may fail. For implemented paths,
 it should match the forward-port. For documented unsupported RGA profiles, it
 should fail cleanly, preferably with `-EOPNOTSUPP`, without kernel warnings,
 hangs, leaked fences, IOMMU fault storms, or stale async completions.
@@ -519,8 +523,8 @@ sample also declares success without comparing output pixels to its LUT. The
 [palette finding](../../findings/2026-08-06-librga-palette-demo-is-not-kernel-conformance.md)
 records the request differential and the deferred userspace/same-core fix;
 strict rewrite rejection remains the default contract.
-The direct smoke logs the physical-address import probe without submitting a
-physical-address job; set `LIBRGA_SMOKE_EXPECT_PHYSICAL_REJECT=1` only on a
+The direct smoke skips the physical-address import probe unless asked; set
+`LIBRGA_SMOKE_EXPECT_PHYSICAL_REJECT=1` only on a
 rewrite-negative run where accepting that import should be a failure. It also
 submits raster-to-AFBC32x8/RFBC64x4 destination-mode probes through public
 `librga`; set `LIBRGA_SMOKE_EXPECT_FBC_TAIL_REJECT=1` only on rewrite-negative
@@ -552,9 +556,9 @@ Those tables include the rewrite's aggregate and per-core `hw_total_ns*` /
 Set `MPP_BIN_DIR` and `MPP_LIBDIR` only for an explicit staged or legacy
 comparison. `build-mpp-tests.sh` remains the mechanism for constructing that
 optional source-built comparison prefix.
-The default required set is intentionally asset-free: `mpp_info_test` only.
-Select real codec/performance cases with `MPP_REQUIRED_CASES` so both kernel
-profiles run the same matrix against the same media:
+By default the suite generates its inputs and requires 12 cases: `mpp_info_test`,
+five decodes (H.264, H.265, VP9), five encodes and `mpi_rc2_h264`. Set
+`MPP_REQUIRED_CASES` for another matrix, with the same media on both kernel profiles:
 
 ```bash
 PROFILE=rewrite \
@@ -694,7 +698,8 @@ same-pipeline roundtrips do not hit. VP9 cases are enabled and required by
 default; set `GST_ENABLE_VP9_CASES=0` to remove them or
 `GST_REQUIRE_VP9_CASES=0` to keep them diagnostic-only on images missing
 `vp9enc`, `ivfmux`, or `ivfparse`. The maintained rewrite source has a separate
-VPU981 AV1 backend, but it has no hardware baseline; set
+VPU981 AV1 backend, bit-exact on the board through FFmpeg since 2026-12-14 but not yet
+run through GStreamer; set
 `GST_ENABLE_AV1_CASES=1` to add generated AV1 fakesink/DMABuf decode plus
 RGA-scale and AV1-to-H.264 transcode diagnostics, or
 `GST_REQUIRE_AV1_CASES=1` for full current-tip qualification. Set
@@ -1064,7 +1069,7 @@ logs.
 | `build-mpp-tests.sh` | optional legacy-comparison builder; no device access and writes staged MPP library/tests under `../rock-5b/build/rockchip-conformance/out/mpp` |
 | `build-gstreamer-rockchip.sh` | no device access; needs a Git source checkout plus installed MPP, librga, and GStreamer development `.pc` files by default. It archives the pinned source into a content-keyed disposable directory beside `BUILD_DIR`, applies [`patches/gstreamer-rockchip/`](./patches/gstreamer-rockchip/README.md), and leaves the checkout untouched; `GST_ROCKCHIP_PATCH_DIR=` selects an intentional unpatched comparison. Explicit `MPP_PREFIX`/`PKG_SHIM` values select staged dependencies. It also builds `gstreamer-event-harness` into the GStreamer prefix. `GST_EVENT_HARNESS_VALIDATE_BUILD=1` compiles only the event harness and returns `77` when the GStreamer development `.pc` files are absent. |
 | `run-conformance.sh` | same device and dependency access as the selected catalog rows. `--target` selects BSP, forward-port, or rewrite drivers; `--configuration` independently selects production, KASAN, or KCSAN. The standard set is system-info, ABI, MPP, librga, GStreamer, and FFmpeg on every target. Rewrite adds KUnit and counter gates automatically. `--include` adds compatible focused tests, `--only` narrows by ID, `--plan` is board-free, and `--validate` checks catalog, parser, builder, comparator, and audit wiring. |
-| `rewrite-kunit-log-check.sh` | runtime mode reads `/sys/kernel/debug/kunit/{rk_mpp_rewrite,rockchip-rga-rewrite}/results`, requires exactly the manifest's 111 + 155 cases with no fail/skip, extracts and scans the complete boot KUnit interval with the shared fatal regex, requires live lockdep when the booted config has it, accepts a PPA kernel by its installed package's source pin, and optionally writes the correlated `KUNIT_REPORT` artifact set; `--selftest` is device-free. |
+| `rewrite-kunit-log-check.sh` | runtime mode reads `/sys/kernel/debug/kunit/{rk_mpp_rewrite,rockchip-rga-rewrite}/results`, requires exactly the manifest's cases (112 + 155 since 2026-12-30) with no fail/skip, extracts and scans the complete boot KUnit interval with the shared fatal regex, requires live lockdep when the booted config has it, accepts a PPA kernel by its installed package's source pin, and optionally writes the correlated `KUNIT_REPORT` artifact set; `--selftest` is device-free. |
 | `rewrite-kunit-source-audit.py` | device-free lexical audit of both embedded KUnit regions; the checked TSV baselines existing singleton, FD/raw-allocation, stack-async, manual-list, and fatal-before-cleanup signals, while any new signal or cross-tree mismatch fails. `rewrite-build-gate.sh` runs it before every profile. |
 | `rewrite-kunit-qemu.sh` | no device access and no root; needs read/write access to `/dev/kvm` (the `kvm` group) by default and `qemu-system-aarch64` on `PATH` or unpacked under `../rock-5b/build/qemu-userland` (`--install-qemu` does that without root). The argument is a git checkout of a rewrite line; the script exports its committed `HEAD` into a persistent scratch tree, so uncommitted changes are ignored and the checkout is not touched. It builds a minimal kernel with the tree's own `kunit.py` and runs both suites on an arm64 `virt` guest under KVM, pinned to the largest-capacity CPU cluster (the A76 cores 4–7, four guest CPUs), with lockdep, debug objects, atomic-sleep, and list debugging. By default it builds like the debug kernel (locknest prompt patch applied, `PROVE_RAW_LOCK_NESTING` off) so lockdep stays alive for the whole run; `KUNIT_QEMU_RAW_NESTING=1` leaves the checker on, `KUNIT_QEMU_KASAN=1` adds generic KASAN as a separate slower build, and `KUNIT_QEMU_ACCEL=tcg` selects software emulation (`kvm` fails rather than fall back). Output goes to `KUNIT_QEMU_BUILD_DIR` (default `../rock-5b/build/rewrite-kunit-qemu/<label>`). Exit status: `0` clean; `1` when a case fails or no suite reports, read from the TAP stream because `kunit.py --raw_output=all` exits 0 on failed cases (runs before 2026-12-17 printed the right totals but could end in `PASS` regardless); `kunit.py`'s status when the build or boot fails; `3` when every case passes but the console contains a kernel report; `4` when lockdep was turned off during the run. `rewrite-build-gate.sh` calls it as the default `kunit-run` profile. A `virt` guest only: no RK3588 device probes, and a pass does not replace the booted compound KUnit gate. See [the KUnit guide](../docs/rewrite-kunit.md#executing-the-suites-in-a-kvm-guest). |
 | `rewrite-ownership-source-audit.py` | device-free, source-pinned inventory of the production ownership seams targeted by the refactor: reset/cluster/DMA ownership; IRQ/register leases; typed activation and RGA task-execution references and slot/claim/retry/quarantine transfers; the list of functions that can write an MPP register image, and const-backend contracts; immutable RGA task-plan publication; activation storage, closure, reason, outcome, resource, reclaim, and dispatch schemas; power/IOMMU transitions; lifecycle/outcome publication; and the corresponding RGA active/IRQ/timeout, execution-map, command, watchdog, sole task-advance, outcome, terminal, and start owners. Hard contracts reject schema/type/enum/priority drift, mutable MPP backend images, raw-task RGA emitters, unauthorized field writers, duplicate terminal tails, non-central `DONE` publication, incomplete resource drain or retry handoff, unsafe reclaim order, unpinned backend dispatch, obsolete helpers, an unpinned source HEAD, and cross-tree drift even if the TSV is regenerated. `rewrite-build-gate.sh` runs it before every profile. The 2026-11-22 review-fix heads pass at exactly 2,326 signals/tree with zero drift; that pass added two reviewed accessors to the script's hard-coded owner allowlists, which `--update-baseline` cannot change. |
@@ -1095,7 +1100,7 @@ logs.
 | `rewrite-evidence-audit.sh` | **paired forward-port/rewrite evidence gate** | Requires paired required-case passes, artifacts, counter deltas, clean dmesg evidence, the rewrite candidate's exact green KUnit report, a representative official-MPP core set including AVS2 and low-delay slice polling, and comparator-clean timing/artifact results. Named diagnostic promotion remains available. Normal mode is the final “enough evidence to claim parity?” check and is expected to fail before board logs exist; `--selftest` only proves rejection logic. |
 | `ioctl-fuzz-smoke.sh` | **non-submit ioctl parser/import fault smoke** | Mutates safe MPP/RGA parser, query, import/release, and request-lifetime ioctls without submitting register jobs or RGA blits. Raw physical generation is opt-in. Fail-nth mode targets syscall-local allocation/usercopy unwind paths; persisted runs can bracket dmesg and fail on fatal signatures. |
 | `abi-replay.sh` | **non-submit kernel ABI replay** | Saves raw/normalized/comparable/contract logs for safe MPP/RGA ABI behavior. Raw physical import is disabled on ordinary/forward profiles; `PROFILE=*rewrite*` explicitly enables it and requires `EOPNOTSUPP`. Comparable and contract logs prune both the result and disabled marker. See [the 2026-07-16 crash note](../rga/docs/raw-physical-import-crash.md). |
-| `mpp-suite.sh` | **official MPP test conformance** using installed `/usr/bin` tools and system libraries | Runs selected info, H.264/H.265/VP9/AVS2 decode, multi-thread/multi-instance, H.264/H.265 encode, low-delay slice-poll, RC, and legacy API cases. `MPP_BIN_DIR`/`MPP_LIBDIR` opt into a staged or legacy comparison. VP9 can be generated; AVS2 needs an explicit asset. Slice cases record the `split_*` environment in their command and exercise `MPP_CMD_POLL_HW_IRQ`. The asset-free direct default remains `mpp_info_test`, but the normal evidence audit refuses that alone. Every runtime records artifacts, counters, and a clean before/after dmesg report. |
+| `mpp-suite.sh` | **official MPP test conformance** using installed `/usr/bin` tools and system libraries | Runs selected info, H.264/H.265/VP9/AVS2 decode, multi-thread/multi-instance, H.264/H.265 encode, low-delay slice-poll, RC, and legacy API cases. `MPP_BIN_DIR`/`MPP_LIBDIR` opt into a staged or legacy comparison. VP9 can be generated; AVS2 needs an explicit asset. Slice cases record the `split_*` environment in their command and exercise `MPP_CMD_POLL_HW_IRQ`. The direct default is the 12-case matrix with generated inputs; `mpp_info_test` alone is refused by the normal evidence audit. Every runtime records artifacts, counters, and a clean before/after dmesg report. |
 | `mpp-debug-capture.sh` | **one-reproduction MPP debug bundle** | Captures before/after live state, the bounded event journal, counters and deltas, procfs discovery, full/new dmesg, workload output/status, and a failure-focused event summary. It clears unrelated old events by default, can temporarily set `trace_mask`, restores that mask even when the workload fails, and exits with the wrapped command's status after preserving the after-state. |
 | `mpp-suite-compare.sh` | **rewrite-vs-forward-port MPP comparator** | Compares the latest or explicitly provided `summary.tsv` files and, when `artifacts.tsv` manifests are present, compares official-test output byte counts and SHA-256s. A required baseline pass that is not a candidate pass, a required case failing on **both** sides (`required-fail-both` — not a regression, but not evidence either), a comparison sharing **no** required case at all, a required artifact mismatch, or a required pass/pass slowdown above `PERF_MAX_RATIO` exits nonzero; diagnostic differences and slowdowns remain informational. Set `PERF_MAX_RATIO` to fail required pass/pass slowdowns above that ratio, and set `REQUIRE_ARTIFACTS=1` for full media gates that must reject missing/empty artifact manifests. |
 | `librga-suite.sh` | **official librga sample conformance plus direct artifact smoke** using sample binaries under `../rock-5b/build/rockchip-conformance/out/librga-samples/bin` with the installed librga, plus `librga-smoke.cpp` | Runs the broad sample set plus deterministic maintained-path artifacts and debugfs counter deltas. Fatal official-sample diagnostics override any process status, preventing failed `IM_STATUS` value zero from false-passing; status one is accepted only with the sample's explicit terminal success message, preventing `IM_STATUS_SUCCESS` value one from false-failing. `LIBRGA_LIBDIR` opts into a staged or legacy runtime. The raw physical probe is disabled on forward profiles and explicitly enabled as a hard rejection assertion on rewrite profiles; the FBC-tail negative assertion remains rewrite-profile automatic. |
@@ -1145,7 +1150,7 @@ bash rkmppenc-suite-compare.sh        # compare latest opt-in forward-port/rewri
 bash suite-compare-selftest.sh        # device-free comparator regression selftest
 bash abi-replay.sh --selftest         # device-free ABI replay normalization/filter regression selftest
 bash rewrite-evidence-audit.sh --selftest  # device-free paired-evidence audit regression selftest
-bash rewrite-evidence-audit.sh        # audit latest paired forward-port/rewrite evidence; expected to fail until full booted logs exist
+bash rewrite-evidence-audit.sh        # audit latest paired forward-port/rewrite evidence; a PPA kernel cannot pass yet (needs live lockdep and a commit in uname)
 SUITES="mpp librga gstreamer ffmpeg rkmppenc" bash rewrite-evidence-audit.sh  # include optional rkmppenc once both profiles have logs
 SUITES="gstreamer rkmppenc" REQUIRE_DIAGNOSTIC_PASS=1 AUDIT_REQUIRED_CASES="gstreamer:rgaconvert_bgrx_to_nv12 gstreamer:videoflip_rga_nv12_clockwise rkmppenc:rkmppenc_avhw_h264_to_hevc_rga_resize" bash rewrite-evidence-audit.sh  # hard-audit selected optional librga consumer tails
 PERF_MAX_RATIO=0 bash rewrite-evidence-audit.sh  # exploratory paired audit without the default 1.25x slowdown ceiling
@@ -1196,7 +1201,7 @@ therefore never used as a zero-after leak assertion. Use
 
 The same audit requires each paired suite directory to contain a clean
 `dmesg-scan.tsv`, requires each selected rewrite suite's run-matched
-`*-kunit.tsv` to report exactly 111 MPP plus 155 RGA cases with no fail/skip,
+`*-kunit.tsv` to report exactly the manifest's cases (112 MPP plus 155 RGA) with no fail/skip,
 and requires the matching `*-kunit-dmesg-scan.tsv` to record a complete,
 fatal-free interval with live lockdep. It also requires the named official-MPP
 core matrix. `REQUIRE_DMESG_EVIDENCE=0`,
@@ -1218,8 +1223,8 @@ timer path. `run-conformance.sh` can run those checks automatically with
 counter files are unambiguous. For `PROFILE=*rewrite*`, the profile runner also
 defaults to requiring the counter files plus positive librga/GStreamer/FFmpeg
 hardware-start and busy-time counters; it adds positive MPP counters only when
-`MPP_REQUIRED_CASES` explicitly selects media cases because the direct default
-`mpp_info_test` does not submit hardware. It also requires the MPP queue/import
+`MPP_REQUIRED_CASES` explicitly selects media cases, a rule from the time when the
+default was `mpp_info_test` alone. It also requires the MPP queue/import
 and RGA import/boundary-shadow/userptr-IOMMU gauges to settle to zero. Set
 `CONFORMANCE_COUNTER_DEFAULTS=0` to disable those automatic requirements for a
 narrow diagnostic pass. The checker defaults to failing positive
@@ -1367,9 +1372,8 @@ encoder/decoder RGA rotation cases were extended to cover the remaining
 `suite-compare-selftest.sh` covers the comparator pass, functional regression,
 slowdown, MPP/GStreamer/FFmpeg artifact mismatch, debugfs counter-check pass
 and failure paths, and librga latest-summary filtering paths. `build-mpp-tests.sh`
-staged the official MPP binaries locally; `build-gstreamer-rockchip.sh`
-currently stops at its dependency preflight on this host because the GStreamer
-development `.pc` files are missing.
+staged the official MPP binaries locally. `build-gstreamer-rockchip.sh` needs the
+GStreamer development `.pc` files, which are installed on this host now.
 
 ## Rewrite acceptance (one command)
 
@@ -1485,9 +1489,8 @@ stable without requiring device nodes.
 The GStreamer suite generates a short VP9 IVF stream with `vp9enc ! ivfmux`
 and requires `generated_dec_vp9_fakesink` plus `generated_dec_vp9_dmabuf` by
 default, matching JeffyCN `mppvideodec`'s advertised `video/x-vp9` sink caps.
-This is still not a recorded hardware pass; run it under both
-`PROFILE=forward-port` and `PROFILE=rewrite`, then compare with
-`gstreamer-suite-compare.sh`.
+Both pass on the forward port and on the rewrite since December 2026. To compare
+two runs, use `gstreamer-suite-compare.sh`.
 
 The direct MPP suite path is:
 
@@ -1611,16 +1614,19 @@ the shared work reference while the submit path can still register another
 callback. Booted close/unbind stress should produce exactly one release-fence
 completion with no hang or KASAN report for jobs blocked on acquire fences.
 
-**UNVERIFIED:** neither the generated GStreamer VP9 cases nor the direct MPP
-VP9 suite case has a forward-port/rewrite hardware log yet. If you run either,
-record the result in status.md.
+**Verified in December 2026:** the generated GStreamer VP9 cases and the direct MPP
+VP9 case pass on the
+[forward port](../../findings/2026-12-16-forward-port-6-18-68-production-conformance-run.md)
+and on the
+[rewrite](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md).
 
 <a id="av1-diagnostics-via-the-gstreamer-suite"></a>
 
 ## AV1 qualification via the GStreamer suite
 
 The maintained rewrite source exposes a separate VPU981 RKMPP AV1 backend and
-VSI-IOMMU path. Neither has hardware evidence. The GStreamer plugin advertises
+VSI-IOMMU path. Both work on the board since 2026-12-14 (FFmpeg and libmpp), but these
+GStreamer cases have not run on the rewrite. The GStreamer plugin advertises
 `video/x-av1`, so the suite has opt-in bring-up cases that generate a small AV1
 IVF stream with
 `GST_GENERATOR`/`libaom-av1` and feed it through the same

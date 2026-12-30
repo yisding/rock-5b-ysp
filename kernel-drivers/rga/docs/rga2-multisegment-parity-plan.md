@@ -38,7 +38,9 @@ byte-adjacent mapped entries are a valid direct span, and RGA2 PTEs are built
 from mapped DMA entries and lengths rather than mixing mapped addresses with
 the original SG shape.
 
-This is **source-fixed and build-verified, not runtime-verified**. The changed
+The USERPTR half is **runtime-verified** since
+[2026-12-20](../../../findings/2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md);
+the fragmented DMA-BUF half is still only build-verified. The changed
 forward objects compile cleanly. Both rewrite commits pass the clean-archive
 rewrite build gate in its normal and test-disabled profiles, covering both
 IOMMU providers, the MPP and RGA rewrite objects, and the Rock 5B DTB with
@@ -346,8 +348,9 @@ remain separately bisectable:
    counters, cleanup assertions, and paired forward/rewrite evidence before
    calling RGA2 mapping parity complete.
 
-Steps 2 through 6 are present in the source-alignment commits. Steps 1, 7, and
-8 remain open; the hardware gate must also review the page-table walker,
+Steps 2 through 6 are present in the source-alignment commits. Step 7 is in place
+for a failed RGA2 DMA map: the job moves to RGA3 (seen on the board on 2026-12-17).
+Steps 1 and 8 remain open; the hardware gate must also review the page-table walker,
 resource ownership, command encoding, and SWIOTLB copyback as independent
 failure domains even though they share the initial source commit.
 

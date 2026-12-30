@@ -122,5 +122,5 @@ removing hard CCU does not remove it.
 ## Verification gate
 
 Boot a build of these tips on the board, then run the
-[third-review gate](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md#verification-gate),
-which has not been run either.
+[third-review gate](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md#verification-gate).
+*Updated 2026-12-28: both were done, except the KASAN build and unbind under load.*

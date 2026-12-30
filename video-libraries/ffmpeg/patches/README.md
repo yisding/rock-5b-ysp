@@ -71,20 +71,21 @@ behavior onto a different tree:
 
 ## Applying
 
-Onto the exact base (full reconstruction of `yisding/ffmpeg-rockchip-81`
-`main` without network access to it):
+Onto the exact base (full reconstruction of the 2026-07-02 state of
+`yisding/ffmpeg-rockchip-81` without network access to it):
 
 ```bash
 git clone https://github.com/FFmpeg/FFmpeg.git && cd FFmpeg
 git checkout -b rkmpp 87bd15dc3c
 # reconstruct def08a047f: removal commit + 31-commit fork replay + port commit
-# (see ../rebase-notes.md §2; or just clone yisding/ffmpeg-rockchip-81)
-git am /path/to/rock-5b-ysp/ffmpeg/patches/00*.patch
+# (see ../docs/rebase-notes.md §2; or just clone yisding/ffmpeg-rockchip-81)
+git am /path/to/rock-5b-ysp/video-libraries/ffmpeg/patches/00*.patch
 ```
 
-In practice the simpler path is `git clone
-https://github.com/yisding/ffmpeg-rockchip-81 && git checkout main` — the
-series is already applied there (`def08a047f..6cf02ab253`). Use `git am`
+In practice the simpler path is to clone
+`https://github.com/yisding/ffmpeg-rockchip-81` and check out
+`refactor/section-c`, which contains the series (`def08a047f..6cf02ab253`).
+`main` carries the same fixes, replayed under new hashes. Use `git am`
 against `def08a047f` only when rebuilding from upstream FFmpeg plus this
 archive, or `git am -3` when porting to a nearby base.
 

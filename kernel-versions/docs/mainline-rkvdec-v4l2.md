@@ -11,7 +11,7 @@ mainline, and understanding it is what makes the multi-core design work in
 > **Anchors — different tree from the rest of this repo.** The `file:line`
 > references here resolve against the **mainline kernel tree** on the
 > `rk3588-rewrite-mainline` branch (local checkout `/home/yi/Code/rock-5b/kernel/linux`,
-> `v6.18`-based), i.e. `drivers/media/platform/rockchip/rkvdec/` and
+> `v7.4`-based), i.e. `drivers/media/platform/rockchip/rkvdec/` and
 > `drivers/media/v4l2-core/`. This is **not** the forward-port MPP tree that
 > [how-the-drivers-work.md](../../kernel-drivers/docs/how-the-drivers-work.md) and
 > [source-trees.md](../../docs/source-trees.md) pin. Two different drivers for the
@@ -34,8 +34,8 @@ driven two completely different ways:
 
 Same cores, same CCU, same IOMMUs — a different contract with userspace. The
 vendor stack is what gives full H.264/H.265/VP9 decode today; the mainline stack
-is the upstream trajectory (H.264 + HEVC + VP9 landed for VDPU381/VDPU383 in the
-7.0 cycle). The glossary's [V4L2 entry](../../glossary.md) captures why the port
+is the upstream trajectory (H.264 + HEVC landed for VDPU381/VDPU383 in the 7.0
+cycle; VP9 for VDPU381 is still an unmerged series at 7.4). The glossary's [V4L2 entry](../../glossary.md) captures why the port
 ships vendor MPP instead.
 
 **Under the hood.** The mainline driver is a **stateless, mem2mem** decoder built

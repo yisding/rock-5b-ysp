@@ -99,13 +99,15 @@ Two more gotchas the script encodes:
 
 ## Local test tooling (better than the state BUG.md recorded)
 
-- dEQP is built at `/tmp/deqp-gles-ci/modules/gles3/deqp-gles3` (+ gles31, glcts).
+- dEQP was built at `/tmp/deqp-gles-ci/modules/gles3/deqp-gles3` (+ gles31, glcts).
+  That build is gone; rebuild it under `~/Code/rock-5b/build/` and set `DEQP`.
   Plaintext mustpass for building explicit lists:
   `/tmp/deqp-gles-ci/external/openglcts/modules/gl_cts/data/mustpass/gles/aosp_mustpass/main/gles3-main.txt`.
   Gotchas: run from a writable cwd (module dir is root-owned); `--deqp-caselist`
   wildcards are rejected; full `txt-caselist` enumeration OOM-killed — use
   explicit lists.
-- **piglit: now built** at `/home/yi/Code/rock-5b/fdo/piglit` (2026-07-03). The earlier
+- **piglit:** checkout at `/home/yi/Code/rock-5b/fdo/piglit`, built on 2026-07-03. The
+  build output is gone (checked 2026-12-30), so build it again first. The earlier
   `build-codex-piglit` was a Mesa drm-shim build, not the suite. The suite needs
   a glvnd-enabled Mesa *install* (not an `LD_LIBRARY_PATH` override) — see the
   piglit section below for the full recipe and the SIGSEGV gotcha.

@@ -14,7 +14,7 @@
 > `P8081-Cad24`, the refusal run on `Pac0b-Cad24`, and the conformance run on
 > `P974c-Cad24`; SOURCE-INSPECTED for the driver comparison; INFERRED for how
 > the stray writes reached kernel memory before the guard. ROOT-CAUSED,
-> BOOT-VERIFIED, PARTIAL (RGB565 and the stress stages open)
+> BOOT-VERIFIED, PARTIAL (`rkmppenc` open)
 
 ## Result
 
@@ -134,8 +134,8 @@ config identical to `P40a2-Cad24`. Its `uname -v` ends `g21a9346b0b55`, and the
 image contains the `guard written` report string. The `linux-image` deb
 sha256 is `32ccf08c370a9b46ae5cbf8d861f840cb79227b5642fefa99f33b4aa8e17cb44`.
 It took 48 minutes. The 130-minute build before it had compiled without ccache,
-because Armbian now ignores `USE_CCACHE` (fixed in `af9fe0c`). The package is
-not installed yet.
+because Armbian now ignores `USE_CCACHE` (fixed in `af9fe0c`). It was installed
+on 2026-12-18; see the next section.
 
 ## Guard run
 
@@ -242,7 +242,8 @@ Fix `3e378a24c358` (6.18) / `87922e4fd61d` (mainline) accepts bit 5 alone
 on an RGB565 or BGR565 destination and sets `RK_RGA2_DST_DITHER_DOWN_EN` for
 it, as the vendor driver does. Every other flag on a 565 destination is still
 refused. The new KUnit case `rk_rga2_librga_565_dither_emit_kunit` passes, with
-111 + 156 in the KVM guest on both lines. It has not run on the board.
+111 + 156 in the KVM guest on both lines. The board result is in the
+[next section](#conformance-on-p974c-cad24).
 
 ## Conformance on `P974c-Cad24`
 
@@ -384,8 +385,8 @@ failure, and no kernel report.
 
 - The alignment rule is measured for RGBA 8888, RGB888, NV12 and Y8 copies
   only. Other formats, rotation, scaling and blending follow the same
-  bytes-per-pixel rule but were not probed one by one. RGB565 could not be
-  probed (see [Refusal run](#refusal-run)).
+  bytes-per-pixel rule but were not probed one by one. RGB565 follows it
+  too ([P974c-Cad24](#conformance-on-p974c-cad24)).
 - The guard run's tail reports were not isolated to a single job.
 - That the pre-guard crashes came from these writes is inferred. Both crashes
   ran the same fuzz, but neither left a record of the job that faulted.

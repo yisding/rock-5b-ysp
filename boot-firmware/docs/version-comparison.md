@@ -143,10 +143,12 @@ If `mkimage` reads after `cp` opens/truncates the destination but before the
 copy completes, the FIT is structurally valid while its FDT data is empty. The
 26.5 current build captured the completed file; the two vendor builds did not.
 
-**INFERRED:** this race is the leading immediate explanation for the silent
-post-BL31 vendor failure. It fits the packaged bytes and code, but has not been
-proven with a repeated controlled build or the pending 26.5-current hardware
-test. The older claim that zero length was intentional is superseded.
+A controlled build has proven the race: delaying the `u-boot.dtb` copy made
+`mkimage` package an empty FDT, and adding the dependency fixed the same build
+([finding](../../findings/2026-07-13-rock5b-u-boot-fit-dtb-race.md)).
+**INFERRED:** that this is why the vendor images go silent after BL31; the
+26.5-current hardware test is still pending. The older claim that zero length
+was intentional is superseded.
 
 The minimal correction is to make `u-boot.itb` depend on `u-boot.dtb` (or make
 the generator include its declared `dts/dt.dtb` input). A packaging gate should
@@ -236,8 +238,9 @@ needs qualification.
 
 1. Write the captured 26.5.1 current raw artifacts to disposable/recoverable SD
    media and capture UART plus HDMI behavior.
-2. Add the explicit control-DTB dependency and repeatedly build in a normal
-   workspace to prove the FDT never becomes empty.
+2. Mostly done: Armbian carries the explicit control-DTB dependency since
+   `183f15b6` (2026-07-17), and its 26.11.6 `current` package has the full
+   12,752-byte DTB. Repeated builds in a normal workspace were not recorded.
 3. Enable the serial console during vendor qualification.
 4. Add a package check that parses every FIT and rejects missing/zero required
    components.
@@ -246,11 +249,11 @@ needs qualification.
 
 ## Evidence and reproduction
 
-Local sibling trees:
+Local sibling trees. The two reconstructed Armbian trees under
+`../rock-5b/build/u-boot/` were cleaned up; their commits `6c807ac5` and
+`39cd993e` are in the Radxa checkout:
 
 ```text
-../rock-5b/build/u-boot/rock-5b-armbian-26.2.1-trixie-vendor-u-boot
-../rock-5b/build/u-boot/rock-5b-armbian-26.5.1-u-boot
 ../rock-5b/u-boot/radxa-u-boot
 ../rock-5b/u-boot/u-boot
 ```

@@ -1,7 +1,7 @@
 # forward-port-rk3588/
 
 The **single** RK3588 MPP/RGA/AV1 forward-port patch series for Armbian
-`rockchip64-current` / Linux 6.18, exported from branch **`rk3588-video-6.18`**
+`rockchip64` / Linux 6.18 (`BRANCH=oldlts`), exported from branch **`rk3588-video-6.18`**
 (the one canonical forward-port branch).
 
 > **Provenance and BSP-backport verdicts** — per-patch class (`PORT` / `VENDOR` /
@@ -275,7 +275,7 @@ the byte offsets stay exact. An overflowing frame is therefore still complete
 and decodable — only the reported slice boundaries are coarser — so the
 condition is counted and logged as a ratelimited warning and deliberately
 **not** turned into an error return. Compile-verified (`W=1`) +
-checkpatch-clean; **the split_arg=4 hardware gate is still owed**
+checkpatch-clean; the split_arg=4 hardware gate was met on 2026-07-25
 ([slice-FIFO finding](../../../findings/2026-07-20-rkvenc2-slice-fifo-terminal-drop.md)).
 
 | # | Title | Commit | Was |
@@ -481,7 +481,7 @@ raw high physical imports stay rejected; and high DMA-BUFs retain `0095`
 staging. Strict checkpatch and a complete production-config RGA directory
 build with `W=1 WERROR=1` pass. Exact Linux 6.18.44 source is signed,
 extraction/source/config verified, and accepted as Pending source publication
-`18669946`; build and runtime replay remain pending.
+`18669946`. The runtime replay passed on 6.18.68 on 2026-12-16.
 The [dated finding](../../../findings/2026-08-11-forward-port-rga2-contiguous-userptr-rejection.md)
 owns the measured `0096` failure, root cause, and verification gate.
 
@@ -496,7 +496,7 @@ found no high-severity kernel memory-safety defect reachable from an
 unprivileged device user. It did find these ten. `0106`–`0107` close a
 plausible fail-open path: after a failed post-reset refresh, the codec MMU could
 be left in bypass while tasks still ran. All ten are strict-checkpatch and
-production-config `W=1` compile verified, and none is booted. The
+production-config `W=1` compile verified, and all booted with 6.18.64 on 2026-11-22. The
 [dated finding](../../../findings/2026-11-22-forward-port-6-18-64-rebase-and-driver-review.md)
 owns the defects, their reach, and what was reported but deliberately not
 changed.
@@ -532,7 +532,8 @@ One rejected RGA request logs eight or nine error lines, and the GStreamer
 encoder plugin retries a rejected unaligned-userptr blit on every frame, so
 two 60-frame streams wrote 2,160 kernel-log lines. The four RGA error macros
 now use `pr_err_ratelimited()`, limited per call site.
-Strict-checkpatch and production-config `W=1` compile verified; not booted.
+Strict-checkpatch and production-config `W=1` compile verified; booted on 2026-12-01,
+and on 2026-12-16 the GStreamer suite logged 90 lines instead of 2,160.
 
 | # | Title | Commit | Was |
 |---|-------|--------|-----|

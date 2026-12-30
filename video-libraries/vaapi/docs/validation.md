@@ -45,8 +45,9 @@ current fork or archive payload.
 The ysp8 run's optional IEP2 initialization warning was once harmless because
 MPP fell back and the vector stayed exact. After IEP2 became available, the
 separate [live interlaced finding](../../../findings/2026-08-04-vaapi-interlaced-decode-broken-by-iep2-enablement.md)
-proved a real 1:N-versus-1:1 contract failure; it remains intake until that
-current regression is resolved.
+proved a real 1:N-versus-1:1 contract failure. Since ysp12 the driver turns off
+MPP's internal deinterlacer, and all 17 pinned vectors pass again. Only one of
+them is interlaced.
 
 ## Decode and conversion conclusions
 

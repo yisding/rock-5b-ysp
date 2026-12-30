@@ -1,4 +1,12 @@
-# Armbian patch precedence — why you can't disable a core patch from userpatches
+# Armbian patch precedence — why you couldn't disable a core patch from userpatches
+
+> **Changed in Armbian on 2026-10-05.** Commit `0df33f93` ("let a userpatch override
+> the same-named core patch") does what the last section here proposes: core
+> directories come first and user ones last, so a userpatch now **replaces** the core
+> patch of the same name, and an **empty** one disables it. Checked at `a4a89b8a`.
+> Everything below describes older checkouts. `build-kernel.sh` still renames the core
+> patches it does not want, which works in both. One new trap: a leftover userpatch
+> with the name of a core patch now silently replaces it.
 
 > Scope: Armbian `build` framework, `lib/tools/patching.py` + `lib/tools/common/patching_utils.py`.
 > Source pin: `armbian/build` master @ `82b6430` (the tree that built our validated

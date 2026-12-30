@@ -68,6 +68,8 @@ This mirrors the co-installable pattern used by
 ## Build
 
 ```bash
+# Historical: needs a 6.18.40 worktree. The lane is at 6.18.71 now, and the
+# exporter rejects the version mismatch.
 bash packaging/ppa/build-source-packages.sh kernel-sgguard
 ```
 

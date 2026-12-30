@@ -3,7 +3,7 @@
 This records the fixes found while comparing the `ffmpeg-rockchip-81` working
 branch against both `origin/nyanmisaka` and the local `upstream` FFmpeg
 branch. The rebased tree is public — every commit hash cited below resolves
-in **`https://github.com/yisding/ffmpeg-rockchip-81`** (branch `main`; branch
+in **`https://github.com/yisding/ffmpeg-rockchip-81`** (branch `refactor/section-c`; branch
 `upstream` = the FFmpeg base) — and the fix commits themselves are archived
 in-repo as [`video-libraries/ffmpeg/patches/README.md`](../patches/README.md) (`git format-patch` export with a
 patch↔group map). Tree topology and replay method:
@@ -13,7 +13,7 @@ Source points from the audit:
 
 | Tree | Commit | Meaning |
 |------|--------|---------|
-| `ffmpeg-rockchip-81/main` | `1c73bd8e65` | Rebased Rockchip stack with post-review cleanups — the state this write-up audited. Tip has since moved to `6cf02ab253` (2026-07-02; the full series is exported as [`video-libraries/ffmpeg/patches/README.md`](../patches/README.md)). Commits after `1c73bd8e65` are **not** folded into the groups below. |
+| `ffmpeg-rockchip-81/main` | `1c73bd8e65` | Rebased Rockchip stack with post-review cleanups — the state this write-up audited. The series ended at `6cf02ab253`, and `main` was replayed under new hashes on 2026-07-16 (now `8b57e531d1fc`; the full series is exported as [`video-libraries/ffmpeg/patches/README.md`](../patches/README.md)). Commits after `1c73bd8e65` are **not** folded into the groups below. |
 | `origin/nyanmisaka` | `40c412dacc` | Older ffmpeg-rockchip fork point used by this repo's build notes. |
 | `upstream` | `87bd15dc3c` | FFmpeg **master** commit (2026-06-26) used as the rebase base. |
 

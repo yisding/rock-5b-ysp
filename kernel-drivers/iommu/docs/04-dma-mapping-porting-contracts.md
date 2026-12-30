@@ -9,8 +9,8 @@
 >
 > Source anchors: forward port `rk3588-video-6.18@7d53bc7a3adc`, rewrite 6.18
 > `rk3588-rewrite-6.18@67f323aebdf39`, and rewrite mainline
-> `rk3588-rewrite-mainline@7a6d4cb075a67`. The latest rewrite RGA changes are
-> compile-verified but not yet boot-verified; that boundary is preserved below.
+> `rk3588-rewrite-mainline@7a6d4cb075a67`. The rewrite RGA
+> changes described here have run on the board since December 2026.
 
 ## The rule that prevents most porting mistakes
 
@@ -200,8 +200,8 @@ must use the same device, direction, lifetime, and SG ownership model.
 | Stack | Mapping assumption | Hardened behavior |
 |---|---|---|
 | Rockchip 5.10/6.1 BSP | RGA3 relies on a pinned combination of whole-list IOMMU-DMA allocation and a 4 GiB maximum segment; the driver consumes first address plus total length without validating adjacency. BSP RGA2 builds an internal page table from below-4-GiB pages. | Works for the intended stack, but the contract is implicit and tied to those DMA/IOMMU implementations. |
-| RK3588 6.18 forward port | Generic IOMMU-DMA and SWIOTLB behavior differs; RGA3 USERPTR mappings were measured with real IOVA gaps and wrap. High RGA2 pages require device-specific bounce mappings. | Restores large-segment support, guards the top of the 32-bit IOVA aperture, validates mapped geometry, gives driver-owned USERPTR a contiguous-IOVA fallback, maps RGA2 data/page tables through the DMA API, preserves page offsets, and caps RGA2 USERPTR SG entries at `dma_max_mapping_size()`. Exporter-owned DMA-BUF tables cannot be split by the importer, so compatible work prefers RGA3 and every high-address RGA2 DMA-BUF uses bounded, job-shared DMA32 staging with success-only copy-back; this all-high rule is required because successful per-use SWIOTLB mappings do not share alias state. Exact `0096` is booted and removes the former oversized-SG failure, but exposed a high-contiguous-USERPTR admission gap fixed by source `0097`. The [0097 runtime](../../../findings/2026-08-11-forward-port-rga2-contiguous-userptr-rejection.md#verification-gate) and [0095–0096 ownership/staging](../../../findings/2026-08-08-forward-port-rga-mpp-ownership-audit-fixes.md#verification-gate) hardware gates remain open. |
-| Clean-room rewrite | Per-core mapping makes the selected RGA2/RGA3 device explicit and validates the result instead of inheriting the BSP shortcut. | RGA3 has driver-owned USERPTR Route B; RGA2 has an internal page-table path over selected-device DMA entries; USERPTR SG construction consumes `dma_max_mapping_size()` and preserves bounce offsets; exact RGA2 DMA-BUF map failure can reroute compatible work to RGA3. The newest RGA2 behavior is compile-verified and awaits an exact-tip board boot. |
+| RK3588 6.18 forward port | Generic IOMMU-DMA and SWIOTLB behavior differs; RGA3 USERPTR mappings were measured with real IOVA gaps and wrap. High RGA2 pages require device-specific bounce mappings. | Restores large-segment support, guards the top of the 32-bit IOVA aperture, validates mapped geometry, gives driver-owned USERPTR a contiguous-IOVA fallback, maps RGA2 data/page tables through the DMA API, preserves page offsets, and caps RGA2 USERPTR SG entries at `dma_max_mapping_size()`. Exporter-owned DMA-BUF tables cannot be split by the importer, so compatible work prefers RGA3 and every high-address RGA2 DMA-BUF uses bounded, job-shared DMA32 staging with success-only copy-back; this all-high rule is required because successful per-use SWIOTLB mappings do not share alias state. `0096` removed the former oversized-SG failure but exposed a high-contiguous-USERPTR admission gap, which `0097` fixed; that gate [closed on 2026-12-16](../../../findings/2026-12-16-forward-port-6-18-68-production-conformance-run.md). The [0095–0096 ownership/staging](../../../findings/2026-08-08-forward-port-rga-mpp-ownership-audit-fixes.md#verification-gate) hardware gate remains open. |
+| Clean-room rewrite | Per-core mapping makes the selected RGA2/RGA3 device explicit and validates the result instead of inheriting the BSP shortcut. | RGA3 has driver-owned USERPTR Route B; RGA2 has an internal page-table path over selected-device DMA entries; USERPTR SG construction consumes `dma_max_mapping_size()` and preserves bounce offsets; exact RGA2 DMA-BUF map failure can reroute compatible work to RGA3. All of this has run on the board since December 2026. |
 
 The lesson is broader than RGA: an unchanged client driver may become wrong
 when generic DMA/IOMMU code changes which mapping path is selected, how SG
@@ -277,9 +277,9 @@ For every buffer path and every selectable core:
 
 The 2026-08-05 RGA2 fixes at `571e261b26f79` / `5db5ddf046825` and the
 2026-08-06 selected-core USERPTR mapping fix at `67f323aebdf39` /
-`7a6d4cb075a67` pass source-identity audit and warning-fatal normal plus
-KASAN/fault-injection clean-archive builds. They are not yet runtime-proven.
-The next exact-tip 6.18 boot must show:
+`7a6d4cb075a67` are proven on the board. The
+[2026-12-17](../../../findings/2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md)
+and later conformance runs showed all of the following:
 
 - the plain-system-heap demo succeeds after matched RGA2 DMA-BUF map-failure and
   RGA3 reroute counters;

@@ -43,8 +43,8 @@ Its README owns the version rule, the upgrade evidence, and the re-cut trigger.
 ## Codec device access
 
 `rk3588-codec-udev` installs the canonical rule for `/dev/mpp_service`,
-`/dev/rga`, and `/dev/dma_heap/*`, grants the `video` group and active local
-seat access, and reloads/retriggers udev. DMA-heap permission is required in
+`/dev/rga`, and `/dev/dma_heap/*`, grants access to the `video` group, and
+reloads/retriggers udev. DMA-heap permission is required in
 addition to codec-node permission for unprivileged RKMPP allocation.
 
 ## MPP

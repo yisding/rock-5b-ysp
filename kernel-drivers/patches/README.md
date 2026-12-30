@@ -76,7 +76,7 @@ Armbian's `media-0001` nodes in place ([Armbian packaging guide](../../packaging
 cp rk3588-rkvenc2-0*.patch \
    <armbian-build>/userpatches/kernel/archive/rockchip64-6.18/
 cd <armbian-build>
-./compile.sh kernel BOARD=rock-5b BRANCH=current KERNEL_CONFIGURE=no USE_CCACHE=yes
+./compile.sh kernel BOARD=rock-5b BRANCH=oldlts KERNEL_CONFIGURE=no ENABLE_EXTENSIONS=ccache
 ```
 
 > Patch **02** assumes Armbian's `media-0001-Add-rkvdec-Support-v5.patch` is

@@ -4,8 +4,8 @@ Follow-up patches for scattered RGA3 `virt_addr` / userptr buffers. Patch 0001
 is the forward-port RGA userptr-IOMMU fallback implementation that now has RK3588 behavioral smoke
 coverage; patch 0002 is the same design ported to the rewrite trees; patch 0003
 adds rewrite-side debugfs counters and a `force_remap` knob so a booted rewrite
-kernel can directly attribute fallback execution. The rewrite path remains
-build-verified until a rewrite kernel is booted.
+kernel can directly attribute fallback execution. The rewrite path is
+proven at run time since 2026-12-20.
 
 ## Patches
 
@@ -167,6 +167,6 @@ non-contiguous `orig_nents == nents` userptr mappings. It is not direct fallback
 attribution: the clean image did not include a RGA userptr-IOMMU fallback success breadcrumb. To
 claim the forward-port fallback itself is runtime-proven, rebuild the debug-tip
 profile or add a temporary counter/print in `rga_dma_map_sgt_iommu()` and
-capture at least one passing case that entered the fallback. For the rewrite,
-boot a kernel carrying patch 0003 and capture `userptr_iommu/attempt`, `userptr_iommu/ok`,
-and `userptr_iommu/active` around the selected cases.
+capture at least one passing case that entered the fallback. The rewrite
+closed this on 2026-12-20, through its `route_b` counters
+([finding](../../../findings/2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md)).

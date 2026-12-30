@@ -9,7 +9,8 @@ copies the 10-bit layout flags into the kernel request. The older source tree
 did not. Jellyfin's packaged Rockchip path relies on a patched librga branch that
 does copy those fields for the blit path; we extended the local fix to the other
 legacy request builders too. The fixed source tree is published at
-`https://github.com/yisding/librga`, branch `main`, currently at tip `26a50ef`.
+`https://github.com/yisding/librga`, branch `main`; the package is built from
+`26a50ef`, and the one commit after it (`58064e3`) changes only samples.
 The P010/P210 work described below landed as `a6322179c944aced42e326519cd89483bf9da26b`;
 **do not stage that commit against a current kernel** — see the shipping-pair
 warning under "Safe options".
@@ -22,7 +23,7 @@ The investigation used these local sibling trees:
 |------|---------------------|
 | `../rock-5b/ffmpeg/ffmpeg-rockchip-81` | Current RKRGA filter implementation under review. |
 | `../rock-5b/rockchip-userspace/librga-fork` | Reconstructed local checkout of `github.com/yisding/librga`, branch `main`, now containing the latest released source plus the fix series. |
-| `../librga` | airockchip-style prebuilt/header distro, version `1.10.6_[3]`. |
+| `../rock-5b/rockchip-userspace/librga-rockchip-github` | airockchip-style prebuilt/header distro, version `1.10.6_[3]`. |
 | `../rock-5b/kernel/rockchip-kernel` | BSP RGA3/RGA2 kernel UAPI and driver behavior. |
 | `/tmp/jellyfin-server` | Jellyfin server FFmpeg command generation. |
 | `/tmp/jellyfin-ffmpeg` | Jellyfin FFmpeg patch set for Rockchip. |
@@ -419,7 +420,7 @@ Still not proven or not fixed by this source patch:
 | Case | Reason |
 |------|--------|
 | Exact BSP-image P010 behavior independent of userspace flags | Jellyfin carries an `nv15` first-pass workaround for one RGA P010 corruption case, but that does not isolate kernel arithmetic from the shipped librga/request translation. This patch does not change kernel behavior. |
-| im2d hardware behavior | The source now emits the BSP kernel request shape we traced, but real RK3588 hardware validation is still required. |
+| im2d hardware behavior | Validated on RK3588 since 2026-07-25 with librga `26a50ef` and a matching kernel: P010 copy bit-exact, P010→NV12 and P210→NV16 pass ([finding](../../../findings/2026-07-24-rga-10bit-uv-plane-offset-still-pixel-scaled.md)). Not covered: rotating NV15 or tile layouts. |
 | RGA2 compatibility request | The old `RGA_BLIT_SYNC` ABI has no RGA3 `rd_mode`/`compact_mode`/`is_10b_endian` fields. Compact 10-bit may work through the legacy implicit format behavior, but padded P010/P210 and non-raster modes are now rejected locally. |
 | Android-only `NormalRgaPaletteTable()` | It does not receive caller-level `rga_info_t` 10-bit layout fields, so there is no equivalent state to propagate. |
 | Unknown prebuilt librga binaries | The local source is fixed; an external `.so` must be tested or audited separately. |
@@ -435,8 +436,8 @@ Safe options:
 
 | Option | Risk profile |
 |--------|--------------|
-| Build and stage `github.com/yisding/librga` `main` at the tip (`26a50ef`), **paired with a matching kernel** | Best match for Jellyfin-style legacy RKRGA P010 use; covers blit, color fill, and palette legacy builders. **Not `a632217`:** since that commit the 10-bit stride convention moved across three commits — `c80eea7` submits `vir_w` as a byte stride, `b8def3e` limits that to raster, `4c26ddf` extends it to tile — to match kernel `0072`/`0074`. Staging `a632217` against a `0072`-or-later kernel produces **silent wrong chroma**, not an error. Kernel and librga must ship together for 10-bit. |
-| Migrate RKRGA to im2d P010/P210 and validate on hardware | Now source-supported locally for multicore/RGA3, but still needs proof against the deployed kernel/librga pair. |
+| Build and stage `github.com/yisding/librga` `main` (`26a50ef` or later), **paired with a matching kernel** | Best match for Jellyfin-style legacy RKRGA P010 use; covers blit, color fill, and palette legacy builders. **Not `a632217`:** since that commit the 10-bit stride convention moved across three commits — `c80eea7` submits `vir_w` as a byte stride, `b8def3e` limits that to raster, `4c26ddf` extends it to tile — to match kernel `0072`/`0074`. Staging `a632217` against a `0072`-or-later kernel produces **silent wrong chroma**, not an error. Kernel and librga must ship together for 10-bit. |
+| Migrate RKRGA to im2d P010/P210 and validate on hardware | Supported for multicore/RGA3 and proven on the board for the packaged kernel/librga pair. |
 | Disable padded P010/P210 in RKRGA | Conservative if the deployed librga is unknown or unpatched. |
 | Keep compact NV15/NV20 handling | Lower risk because compact is the default/implicit 10-bit interpretation, though RGA2/RGA3 restrictions still apply. |
 
@@ -444,10 +445,10 @@ If the packaged stack uses airockchip's prebuilt 1.10.6 library, do not assume
 the legacy P010/P210 path is fixed. Either test the exact binary on hardware or
 ship a known patched source-built librga.
 
-**Export status.** This fix series is now exported in
-[`../patches/`](../patches/) as a source patch series from `2cffdf6` to
-`a632217`. Before that export it existed only in the dev-box `../rock-5b/rockchip-userspace/librga-fork`
-tree; the delta is now recoverable from this repo.
+**Export status.** [`../patches/`](../patches/) holds this fix series only from
+`2cffdf6` to `a632217`. The later commits that current kernels need (`c80eea7`,
+`b8def3e`, `4c26ddf`, `26a50ef`) are not in it; take them from
+`github.com/yisding/librga` `main`.
 
 ## Test cases to keep
 

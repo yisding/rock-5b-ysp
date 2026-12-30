@@ -10,8 +10,9 @@ covers the userspace libraries.
 > `mpp_common.h ~:389`, …) resolve against the **forward-port source tree**,
 > which lives in this repo only inside
 > [`kernel-drivers/patches`](../patches). To browse
-> it, reconstruct the tree per [source-tree pins](../../docs/source-trees.md) (apply the patch
-> to mainline v6.18).
+> it, reconstruct the tree per [source-tree pins](../../docs/source-trees.md) (apply
+> `rk3588-rkvenc2-01-vcodec-rga-drivers.patch` to mainline v6.18). In the
+> maintained `0001`-`0109` series the same functions sit further down.
 
 ## Fast re-entry
 
@@ -322,8 +323,9 @@ has **no** fence path — its completion is the poll/wake of §3a):
   [vendor delta §5](./vendor-delta.md).
 - **Audit note.** The [BSP audit](./bsp-audit.md) audit found real bugs on
   exactly this path: an acquire-fence `dma_fence` reference leaked on every path
-  (HIGH, `rga_job.c`) and an unlocked seqno increment (`rga_fence.c`) — fixes
-  staged in [`kernel-drivers/patches/cleanup-split`](../patches/cleanup-split).
+  (HIGH, `rga_job.c`), fixed in the maintained series, and an unlocked seqno
+  increment (`rga_fence.c`), whose fix is only staged in
+  [`kernel-drivers/patches/cleanup-split`](../patches/cleanup-split).
 
 ---
 
@@ -349,7 +351,8 @@ corrupting memory. Two RK3588-specific details:
   slot of the register image, so the recipe the hardware executes contains only
   IOVAs.
 - The forward-port had to guard `iommu_set_fault_handler()` for a 6.18 cookie-type
-  change and shadow `iommu_dma_cookie` for the `iovad`-offset change (`vendor-forward-port.md`).
+  change and, until patch `0077` replaced it with `iommu_dma_get_iova_domain()`, to
+  shadow `iommu_dma_cookie` for the `iovad`-offset change (`vendor-forward-port.md`).
 
 ```mermaid
 flowchart LR
@@ -527,8 +530,8 @@ result registers back ("how many bytes did you produce? any error?").
 - This user→register path is the **security boundary**: it's where attacker-
   controlled offsets/indices meet a fixed-size kernel buffer. The cleanest example
   the [BSP audit](./bsp-audit.md) audit flagged is the overflow clamp in
-  `mpp_check_req()` (`mpp_common.c` ~:1943): when a request runs past the window the
-  kernel sets `req->size = req_off + req->size - max_size` — i.e. the **overflow
+  `mpp_check_req()` (`mpp_common.c` ~:1943, fixed by patch `0076`): when a request
+  ran past the window the BSP code set `req->size = req_off + req->size - max_size` — i.e. the **overflow
   amount**, when the safe value is the **remaining space** `max_size - req_off`. A
   one-character class of bug, on exactly the edge userspace controls — which is why
   [BSP audit](./bsp-audit.md) scrutinises this path and you should treat anything

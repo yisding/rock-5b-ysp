@@ -5,6 +5,11 @@ Instrumentation to attribute the corruption behind
 Apply it only when building a diagnostic kernel; the clean forward-port and the
 production `.deb` path must not carry it.
 
+> **Closed 2026-07-28:** the writer is `mangle_sg_table()` under
+> `CONFIG_DMABUF_DEBUG=y`
+> ([finding](../../../findings/2026-07-28-dmabuf-debug-mangle-sg-table-is-the-sg-writer.md)).
+> The patch is kept as a record.
+
 | # | File | Adds | Runner signal |
 |---|------|------|---------------|
 | 1 | `drivers/dma-buf/heaps/system_heap.c` | per-attachment `page_link` snapshot + validation at attach/map/sync/unmap/detach/release, `sg_guard` + `sg_guard_panic` knobs | `SGGUARD:` dmesg lines |
@@ -46,7 +51,7 @@ comparison cannot false-positive.
 
 > **Corrected 2026-07-28.** That last clause is false when
 > `CONFIG_DMABUF_DEBUG=y`, which is exactly the configuration the production
-> kernel ships. `dma_map_sgtable()` is indeed innocent, but the dma-buf *core*
+> kernel shipped then (it is off now). `dma_map_sgtable()` is indeed innocent, but the dma-buf *core*
 > XORs every `page_link` with `~0xffUL` in `mangle_sg_table()`
 > (`drivers/dma-buf/dma-buf.c` ~:831) immediately after the exporter's map
 > callback returns, and unmangles only around the unmap callback. See

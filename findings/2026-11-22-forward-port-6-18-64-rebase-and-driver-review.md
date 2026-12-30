@@ -201,8 +201,12 @@ evidence; the boundary below still holds for everything else.
 
 ## Boundary
 
+- *Updated 2026-11-30: this package
+  [passed production conformance](2026-11-27-forward-port-6-18-64-production-conformance-run.md)
+  except for the encode corruption, whose cause was the cached encoder input
+  suspected above; `0108` fixes it. The paths below are still unexercised.*
 - Apart from the 2026-11-27 boot evidence above, `0098`–`0107` and the
-  6.18.64 base have no runtime result. The compat fix needs a 32-bit libmpp client to exercise
+  6.18.64 base had no runtime result when this was written. The compat fix needs a 32-bit libmpp client to exercise
   it, and the timeout fix needs a hung task.
 - The review was code reading only. PLAUSIBLE items were not reproduced, and
   "no high-severity finding" covers what six readers traced, not a proof.

@@ -13,5 +13,6 @@
 - **buffer import** — wrapping a dma-buf fd or a virtual-address buffer into an RGA
   handle.
 - **core profile** — librga's per-request choice of RGA core/format path.
-- **librga-src** — the dev-box patched tree (`github.com/yisding/librga` @ `a632217`);
-  its P010/P210 fix is exported in [`patches/`](patches/).
+- **librga-fork** — the dev-box patched tree (`github.com/yisding/librga`, packaged
+  at `26a50ef`); the first part of its P010/P210 fix is exported in
+  [`patches/`](patches/). `librga-src` is an unpatched study copy.

@@ -18,7 +18,18 @@ The priority is **ownership before convention**:
 4. postpone broad file moves, naming cleanup, and test rationalization until
    the ownership graph has stopped changing.
 
-> **Tip update — 2026-12-16:** the maintained tips are
+> **Tip update — 2026-12-30:** the maintained tips are
+> `rk3588-rewrite-6.18@41f06bffdc94` on `v6.18.71` and
+> `rk3588-rewrite-mainline@e396a4eaa55f` on `v7.4`. Since 2026-12-22 there is no early
+> reclaim and no `RECLAIMABLE` state: attempts are freed with their job. The audits
+> stand at 2,196 ownership and 109 writer signals. KUnit and conformance passed on
+> the board ([KASAN](../../findings/2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md),
+> [release build](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
+> The Phase 6 file split exists only on
+> [unpublished branches](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md).
+> The [consolidation plan](rewrite-consolidation-plan.md) sets the order now.
+
+> **Tip update — 2026-12-16:** the maintained tips were
 > `rk3588-rewrite-6.18@3ea94dbd2e7294bd20a0dbe5124610c8a3a10b6b` on `v6.18.68`
 > and `rk3588-rewrite-mainline@a7a0bc318c437c7f145f22e41b3d06be40d97a8c` on
 > `v7.4-rc3`. Both lines took one request-preflight fix that un-swaps librga's
@@ -1236,7 +1247,9 @@ Preserve these invariants:
 ### Exact-tip checkpoint before Phase 6
 
 Before code motion or another ownership change, package, install, and boot the
-exact current tips. Require all 263 KUnit cases, a fatal-free lockdep
+exact current tips. (On 2026-12-17 and 2026-12-28 the then current tips passed KUnit,
+lockdep under KASAN, conformance and the librga comparison; the rest is open.)
+Require every KUnit case in the manifest, a fatal-free lockdep
 interval, terminal-reason and old-generation event permutations, acquisition
 failpoints, fallback/copyback, retirement/quarantine balance, and the byte-exact
 MPP/RGA artifact differential. Record source/package identity, counters, logs,
@@ -1290,9 +1303,9 @@ and quarantine matrices remain green.
 Both drivers embed the first physical attempt in the logical job and allocate
 successors separately. That made the ownership migration incremental, but it
 also leaves two storage policies. Typed references retain both an attempt and
-its containing job; MPP uses a base-reference bias plus custom reclaim under
-the session and scheduler locks, while RGA retains every bounded successor
-until whole-job release to avoid eager-free races among lockless final puts.
+its containing job. Both drivers keep every attempt until whole-job release, which
+avoids eager-free races among lockless final puts; until 2026-12-22 MPP reclaimed
+earlier, under the session and scheduler locks.
 
 After the source split and cluster work, evaluate allocating every activation
 and task execution independently:

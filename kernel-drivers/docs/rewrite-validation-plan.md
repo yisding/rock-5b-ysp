@@ -1,7 +1,7 @@
 # Rewrite drivers — path to production readiness (validation & fuzzing plan)
 
-What it would take to move `mpp-rewrite` / `rga-rewrite` from source/build and
-partial older-tip boot evidence to a shippable replacement for the forward-port. This is
+What it would take to move `mpp-rewrite` / `rga-rewrite` from passing conformance on
+the board (December 2026) to a shippable replacement for the forward-port. This is
 the strategic companion to the operational
 [rewrite-conformance runbook](../tests/conformance.md). The current
 qualification verdict and next proof belong to
@@ -9,7 +9,7 @@ qualification verdict and next proof belong to
 and definition of done.
 
 > **Framing.** The targeted userspace surface is code-complete and has MPP
-> **111 KUnit cases** plus RGA **152 KUnit cases** (**263 total**). Exact green
+> **112 KUnit cases** plus RGA **155 KUnit cases** (**267 total**). Exact green
 > booted KTAP is the first qualification rung, not the finish line. These tests
 > are primarily **logic/lifecycle evidence**:
 > the in-tree `ABI.rst` ledgers are explicit that they *"do not drive MMIO, DMA,
@@ -21,12 +21,23 @@ and definition of done.
 > counts into this plan; follow the status row into the dated finding and
 > correlated run artifacts.
 
-> **Current source boundary (2026-12-16):** the tips are
+> **Current source boundary (2026-12-30):** the tips are
+> `rk3588-rewrite-6.18@41f06bffdc94` (`v6.18.71`) and
+> `rk3588-rewrite-mainline@e396a4eaa55f` (`v7.4`), with 112 MPP plus 155 RGA cases.
+> Neither has booted. The board has run KUnit and the whole conformance set on
+> `697cb614a8ef` under KASAN
+> ([2026-12-17](../../findings/2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md))
+> and on `f83a72ab6867` in a release configuration
+> ([2026-12-28](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
+> Open: injected faults, unbind under load, KCSAN, soak, performance, and any board
+> run of the mainline line.
+
+> **Source boundary (2026-12-16):** the tips were
 > `rk3588-rewrite-6.18@3ea94dbd2e7294bd20a0dbe5124610c8a3a10b6b` (`v6.18.68`) and
 > `rk3588-rewrite-mainline@a7a0bc318c437c7f145f22e41b3d06be40d97a8c` (`v7.4-rc3`).
 > Both add the direct-fd preflight fix for librga's pre-swapped 90/270-degree
-> destination, which the board's clip-fix conformance run still needed; no
-> board kernel contains it yet. See the
+> destination, which the board's clip-fix conformance run still needed; it
+> booted and passed on 2026-12-17. See the
 > [direct-fd preflight finding](../../findings/2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md).
 
 > **Source boundary (2026-12-15):** the tips were
@@ -185,16 +196,16 @@ rebuild it — extend it. The columns below are honest about the boundary.
 
 | Capability | Status in repo | This plan |
 |---|---|---|
-| Clean cross-kernel build gate | ✅ [`kernel-drivers/tests/rewrite-build-gate.sh`](../tests/rewrite-build-gate.sh) passes warning-fatal `normal`, `test-disabled`, `memory` (KASAN/fault-injection), and `race` (KCSAN/lockdep) on both exact Phase 3 heads, including both IOMMU providers, both rewrite objects, and the Rock 5B DTB. The dedicated policy/ABI gate also passes on both heads: both KUnit options resolve disabled and the deliberate MPP ABI mutation fails at compile time. | sanitizer profiles are compile coverage only; booted KASAN/KCSAN evidence is still required |
+| Clean cross-kernel build gate | ✅ [`kernel-drivers/tests/rewrite-build-gate.sh`](../tests/rewrite-build-gate.sh) passes warning-fatal `normal`, `test-disabled`, `memory` (KASAN/fault-injection), and `race` (KCSAN/lockdep) on both exact Phase 3 heads, including both IOMMU providers, both rewrite objects, and the Rock 5B DTB. The dedicated policy/ABI gate also passes on both heads: both KUnit options resolve disabled and the deliberate MPP ABI mutation fails at compile time. | sanitizer profiles are compile coverage only; KASAN has booted and passed conformance since 2026-12-17, KCSAN has not booted |
 | Non-submit ABI probe + log diff | ✅ [`kernel-drivers/tests/abi-probe.sh`](../tests/abi-probe.sh), [`kernel-drivers/tests/abi-replay.sh`](../tests/abi-replay.sh), including optional dma-heap-backed MPP translate/release, RGA dma-buf import/release, and raw RGA physical-address import observation with an opt-in rewrite reject assertion | reuse; extend to bit-exact output (below) |
 | Consumer conformance (MPP / librga / GStreamer / FFmpeg) | ✅ `*-suite.sh` + external [`kernel-drivers/tests/conformance.md`](../tests/conformance.md), including the target × configuration catalog and opt-in GStreamer display/KMS-capture, AV1, legacy advertised-decode, sanitizer, and race cases; `run-conformance.sh --validate` also validates MPP/GStreamer case builders, FFmpeg case-list wiring, the direct `librga-smoke.cpp` source, comparators, and evidence-audit rejection paths | reuse; wire the pass/fail gate |
 | Differential rewrite-vs-forward-port | ⚠️ GStreamer generated decode/transcode, FFmpeg transcode, MPP official-test media outputs, and the maintained direct RGA smoke paths, including RKNN/RKNPU-style preprocessing plus AFBC16x16 and tile8x8 round-trips, now have `artifacts.tsv` byte-count/SHA-256 comparison paths; broad official librga sample binaries still mostly report pass/fail/timing | extend artifact capture only where official sample outputs matter for remaining gaps |
-| Paired evidence audit | ⚠️ [`kernel-drivers/tests/rewrite-evidence-audit.sh`](../tests/rewrite-evidence-audit.sh) now has a device-free selftest and a normal mode that requires paired forward-port/rewrite required-case passes, artifact manifests, counter deltas, and comparator-clean results | use as the §7 evidence gate; normal mode should fail until booted rewrite logs exist |
+| Paired evidence audit | ⚠️ [`kernel-drivers/tests/rewrite-evidence-audit.sh`](../tests/rewrite-evidence-audit.sh) now has a device-free selftest and a normal mode that requires paired forward-port/rewrite required-case passes, artifact manifests, counter deltas, and comparator-clean results | use as the §7 evidence gate; booted logs exist since December 2026, but a PPA kernel cannot pass yet, because the audit wants live lockdep and a commit in `uname` |
 | Per-core scheduler / timing counters and MPP job diagnostics | ✅ debugfs `rk_mpp_rewrite/`, `rk_rga_rewrite/` plus [`debugfs-counter-check.sh`](../tests/debugfs-counter-check.sh); MPP additionally exposes a correlated live `state`, 64-entry `events` journal, opt-in `trace_mask`, completion/failure/IRQ counters, and [`mpp-debug-capture.sh`](../tests/mpp-debug-capture.sh) for one-reproduction bundles | reuse as assertion hooks throughout; attach the focused bundle to every MPP failure |
 | KASAN + lockdep + ramoops debug kernel | ✅ [`debug-kernel.md`](./debug-kernel.md) | reuse for every phase |
 | **KCSAN race kernel** | ⚠️ compile-only `race` profile exists in [`rewrite-build-gate.sh`](../tests/rewrite-build-gate.sh); KCSAN is deliberately **off** in `debug-kernel.md` | **add** — a separate booted build (§3) |
 | **Fault injection & recovery** | ⚠️ [`../tests/rewrite-recovery-stress.sh`](../tests/rewrite-recovery-stress.sh) now orchestrates kill/close, reset-opener, and opt-in unbind/rebind loops around real workloads, and `run-conformance.sh --validate` checks its config; [`../tests/ioctl-fuzz-smoke.sh`](../tests/ioctl-fuzz-smoke.sh) now has an opt-in `/proc/self/fail-nth` mode for syscall-local allocation/usercopy failures in non-submit ioctls; synthetic hardware timeout/IOMMU fault injection has not run | finish the recovery matrix (§4) |
-| **Fuzzing (syzkaller / structure-aware)** | ⚠️ bounded non-submit ioctl mutator added as [`../tests/ioctl-fuzz-smoke.sh`](../tests/ioctl-fuzz-smoke.sh), including debug-kernel `IOCTL_FUZZ_FAIL_NTH_MAX` sweeps; a draft syzlang description plus its ABI-constant and `make descriptions` compile checks exist for parser/import/version paths but are kept in the private `rock-5b-security` repository; the RGA3 userptr-IOMMU fuzzer now sweeps all 64 cache-line offsets, protects inactive bytes with guards, and checks shadow-copy/leak/failure counters when the rewrite exports them; `run-conformance.sh --validate` checks its build, but neither fuzzer has been run under KCOV/KASAN | finish §5 |
+| **Fuzzing (syzkaller / structure-aware)** | ⚠️ bounded non-submit ioctl mutator added as [`../tests/ioctl-fuzz-smoke.sh`](../tests/ioctl-fuzz-smoke.sh), including debug-kernel `IOCTL_FUZZ_FAIL_NTH_MAX` sweeps; a draft syzlang description plus its ABI-constant and `make descriptions` compile checks exist for parser/import/version paths but are kept in the private `rock-5b-security` repository; the RGA3 userptr-IOMMU fuzzer now sweeps all 64 cache-line offsets, protects inactive bytes with guards, and checks shadow-copy/leak/failure counters when the rewrite exports them; `run-conformance.sh --validate` checks its build. Both fuzzers passed under KASAN on 2026-12-20; neither has run under KCOV | finish §5 |
 | **Rewrite-specific security/ABI audit** | ⚠️ focused MPP/RGA hardening through 2026-07-17 fixed the RK3588 VDPU381/VDPU383 CCU mismatch plus broad topology, DMA/IOMMU, reset, fd/fence, watchdog, fault-attribution, and removal races; the follow-up also adapted the five applicable RGA 5.10 reliability/cache-safety lessons and audited the forward-port MPP/RGA lifetime findings for structural equivalents | run the remaining booted hardware/KASAN matrix (§4/§6) |
 | Production-readiness gate / definition of done | ❌ | **add** (§7) |
 
@@ -208,7 +219,7 @@ Three builds; the sanitizers do not usefully coexist.
   build *is* this: KASAN(inline) + UBSAN + `DMA_API_DEBUG(_SG)` + `DEBUG_SG` +
   `DEBUG_LIST` + lockdep (`PROVE_LOCKING`) + `DEBUG_ATOMIC_SLEEP` +
   `PAGE_OWNER`/`PAGE_POISONING`, with ramoops so an IOMMU-fault oops survives the
-  reboot. Add `CONFIG_KUNIT=y` + both `*_REWRITE_KUNIT_TEST=y` so the 260 unit
+  reboot. Add `CONFIG_KUNIT=y` + both `*_REWRITE_KUNIT_TEST=y` so the 267 unit
   cases run under KASAN as the very first gate. Add `FAULT_INJECTION` +
   `FAILSLAB` + `FAIL_PAGE_ALLOC` + `FAULT_INJECTION_USERCOPY` +
   `FUNCTION_ERROR_INJECTION` for §4. The device-free preflight is
@@ -255,7 +266,8 @@ sample binaries are still mostly pass/fail/timing because many samples hard-code
 `/data`-style input/output conventions. The GStreamer generated
 decode/transcode wrapper now caches shared H.264/H.265 inputs plus generated
 VP9 IVF input, and can opt into generated AV1 IVF diagnostics for the
-source-implemented but hardware-unproven VPU981 backend plus generated
+VPU981 backend (bit-exact through FFmpeg since 2026-12-14, not yet run through
+GStreamer) plus generated
 VP8/H.263/MPEG diagnostics for advertised legacy
 decoder caps, then compares `artifacts.tsv` byte counts plus SHA-256s, with
 the comparator requiring manifests by default. The FFmpeg suite does the same for
@@ -269,8 +281,8 @@ remaining userspace-visible gap needs it:
 The direct `librga-smoke.cpp` source is also part of the device-free
 maintenance gate through `LIBRGA_SMOKE_VALIDATE_BUILD=1`, so API/header drift in
 the maintained direct RGA artifact path fails before a board run. That build
-check is not runtime proof; the full `ysp_librga_smoke` case still needs a
-booted `/dev/rga` owner and artifact comparison against the forward-port.
+check is not runtime proof. The runtime comparison passed on 2026-12-28: all 29
+librga artifacts were byte-identical to the forward port's.
 The MPP suite has a matching device-free case-builder check through
 `MPP_VALIDATE_CASES=1`, so selected official-test case names and required
 environment variables fail early instead of being discovered only after a board
@@ -349,14 +361,15 @@ net-new work.
 | **P7 Security/ABI audit** | human review of the copy/overflow/lifetime surface | `bsp-audit.md` method | §6 checklist |
 
 **P2 coverage note.** Run the consumer suites under KCOV and diff a `gcov` map:
-the rewrite is ~26k lines and the "Recognized But Unsupported" / recovery
+the rewrite is about 29,300 production lines and the "Recognized But Unsupported" / recovery
 branches will be *cold*. Those cold lines are precisely the P4/P5/P6 targets —
 don't fuzz uniformly, fuzz what conformance didn't reach.
 
 ## 4. Fault injection & recovery matrix (net-new, highest value)
 
 The ABI ledgers advertise a large body of recovery machinery. On real hardware
-**none of it has run** — these are the branches most likely to deadlock, leak, or
+only closing after a killed client has run (three times, 2026-12-20), and **no
+injected fault** — these are the branches most likely to deadlock, leak, or
 UAF. Drive each trigger deliberately (Kernel A, KASAN on) and assert the outcome
 via the debugfs counters that were added for exactly this purpose.
 
@@ -367,7 +380,8 @@ around a busy MPP/RGA workload, then run a liveness probe, scan fresh dmesg
 lines for fatal signatures, and snapshot MPP/RGA debugfs counter deltas.
 `RECOVERY_VALIDATE_ONLY=1` is part of the device-free
 `run-conformance.sh` validation gate, but it only proves the harness
-configuration. It still needs a booted RK3588 rewrite run, and it does not yet
+configuration. Its `kill` case passed on the board on 2026-12-20; `reset` and
+`unbind` have not run. It does not yet
 induce synthetic hardware timeout or synthetic IOMMU faults. Submit-path
 allocation failures remain open beyond the non-submit fail-nth smoke below.
 
@@ -441,12 +455,11 @@ require at least one consumed injected fault with
 `IOCTL_FUZZ_FAIL_NTH_REQUIRE_HIT=1`. `IOCTL_FUZZ_OUT=<dir>` persists per-run
 logs; `IOCTL_FUZZ_DMESG_SCAN=1` brackets each run with dmesg fatal-signature
 checks, and `IOCTL_FUZZ_REQUIRE_DMESG=1` makes unreadable dmesg a failure.
-It still needs to be run on a booted rewrite kernel, ideally under Kernel A
-with KASAN/KCOV. Device-free validation
+It passed on a booted KASAN rewrite kernel on 2026-12-20, with fail-nth rounds 1–4;
+it has not run with KCOV. Device-free validation
 now compiles the mutator through `IOCTL_FUZZ_VALIDATE_BUILD=1` in
 `../tests/run-conformance.sh --validate`, but that only catches
-build rot; it still needs real booted rewrite runs, including fail-nth sweeps,
-and should later be replaced or augmented by a proper libFuzzer/AFL in-process
+build rot. It should later be replaced or augmented by a proper libFuzzer/AFL in-process
 harness plus syzkaller.
 
 The RGA userptr-IOMMU-specific first pass is
@@ -460,10 +473,10 @@ offset, and verifies guard bytes before and after every active range. When a
 rewrite exposes boundary-shadow counters, the harness requires positive
 copy-to/copy-from deltas, zero active head/tail views after the run, and no
 shadow setup failures. Device-free validation now compiles the RGA scatter fuzzer object
-through `IOMMU_FUZZ_VALIDATE_BUILD=1`; that is only a source/build gate. The
-remaining production evidence is still a booted rewrite run on RK3588 with
-RGA userptr-IOMMU fallback `attempt`/`ok` deltas, `active` returning to baseline, clean IOMMU fault
-counters, and correct output under the debug kernel.
+through `IOMMU_FUZZ_VALIDATE_BUILD=1`; that is only a source/build gate. A booted
+run under the debug kernel met all of this on 2026-12-20: 1040 of 1040 forced maps, none
+left active, bit-exact output and no IOMMU fault
+([finding](../../findings/2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md)).
 
 ## 6. Security / ABI hardening review (in progress, human)
 
@@ -769,8 +782,8 @@ acquire-fence work, its IRQ remains masked across runtime suspend, and
 `recovery_failure_count` makes the permanent degradation visible. KUnit pins
 error precedence, the admission race, queue drain, and
 faulted-core selection.
-The remaining checklist still requires an equally adversarial RGA pass and
-booted sanitizer/fault-injection evidence.
+The reviews of 2026-11-22, 2026-12-22 and 2026-12-23 covered RGA as well, and KASAN
+conformance passed on 2026-12-17. Fault-injection evidence is still required.
 
 - Every `copy_from_user`/`copy_to_user`: size validated before use; no **TOCTOU**
   on a user pointer read twice (the V1 `data_ptr`, task arrays).
@@ -791,7 +804,7 @@ booted sanitizer/fault-injection evidence.
 Ship only when **all** hold, each with a dated record in
 [`../../status.md`](../../status.md) / [`status.md`](./forward-port-status.md):
 
-1. 263 KUnit cases green **under KASAN** (111 MPP + 152 RGA), persisted from the
+1. 267 KUnit cases green **under KASAN** (112 MPP + 155 RGA), persisted from the
    booted suites by `tests/rewrite-kunit-log-check.sh`; hardware-in-the-loop
    kselftests added (the KUnit cases themselves never open the device).
 2. **Byte-exact** differential parity vs forward-port across the full P2 matrix —

@@ -1,14 +1,14 @@
 # debug-kernel
 
-A heavy-debug Armbian `current` Rock 5B kernel for crash reproduction and driver
+A heavy-debug Armbian 6.18 Rock 5B kernel for crash reproduction and driver
 debugging — KASAN + UBSAN (bounds/shift/div-zero, report mode) + lockdep/
 prove-locking + DMA-API checks + DEBUG_OBJECTS (work/timer/RCU/free) +
 DEBUG_SHIRQ + kmemleak + DEBUG_VM + IOMMU_DEBUGFS + fault injection +
 lockup/hung-task detectors + built-in ramoops dmesg/console/pmsg + DRM
 memory/modeset debug. Built through Armbian's Docker path by default against the
 external Armbian build tree (`WORKSPACE`, default
-`../../../../rock-5b/build/kernel/rock5b-kernel-build`), with the config seeded from the
-running `/boot/config-$(uname -r)`.
+`../../../../rock-5b/build/kernel/rock5b-kernel-build`), with the config seeded once per
+slot from the running `/boot/config-$(uname -r)` (`RESEED_CONFIG=1` takes it again).
 
 Both debug kernels are built through the unified entry point
 [`../build-kernel.sh`](../build-kernel.sh) (see the
@@ -28,7 +28,7 @@ whichever flavor it is asked to build, so each one needs its own file:
 
 Each config's `declare -g` block is load-bearing: Armbian's
 `rockchip64_common.inc` derives `KERNEL_MAJOR_MINOR`/`LINUXFAMILY`/`LINUXCONFIG`
-from a `case $BRANCH in current|edge|bleedingedge`, so a custom slot name falls
+from a `case $BRANCH in oldlts|current|edge|bleedingedge`, so a custom slot name falls
 through and aborts the build with "BAD config, missing KERNEL_MAJOR_MINOR"
 unless the config declares them itself.
 
@@ -46,10 +46,10 @@ complete patch series from its automatically selected newest reachable
 `v6.18.x` stable tag (or `v6.18` fallback), then installs the config, the
 shared fragment, and the debug-only ROCK 5B ramoops DT patch into
 `$WORKSPACE/armbian-build/userpatches/` before invoking `compile.sh`. All four
-local flavors follow Armbian's rolling `linux-6.18.y` stable branch (6.18.42 at
-the 2026-08-05 tips; no `KERNELBRANCH` pin). Thus the forward-port's `v6.18`
-patch-export boundary does not make it a 6.18.0 build: those patches are
-applied on Armbian's 6.18.42 source. Pass
+local flavors follow Armbian's rolling `linux-6.18.y` stable branch (no
+`KERNELBRANCH` pin). Thus the patch-export boundary, `v6.18.71` on 2026-12-30, does
+not fix the version that is built: the patches are applied on whatever 6.18.y
+Armbian has. Pass
 `ARMBIAN_KERNELBRANCH=commit:<sha>` for a reproducible build base;
 `BASE_TAG=` remains the separate expert override for the patch-export
 boundary. The external build tree is scratch, not the source of truth.
@@ -96,8 +96,8 @@ in while disabling the vendor forward-port drivers, mirroring the
 ("Kernel A" of [`rewrite-validation-plan.md`](../../docs/rewrite-validation-plan.md) §1).
 Its staged series is the `rk3588-rewrite-6.18` tip of `linux-6.18-rkvenc`; the
 build fails closed if that worktree is on another branch or dirty.
-Install/hold/restore below applies to both flavors unchanged — they produce
-the same `linux-*-current-rockchip64` package names.
+Install and hold below apply to both flavors unchanged; each has its own package
+names (see the slot table above).
 
 ## Build
 
@@ -113,14 +113,15 @@ root or can satisfy Armbian's native `sudo` relaunch.
 
 ## Prepare recovery before install
 
-A debug build uses the same `linux-*-current-rockchip64` package names as the
-daily kernel and can replace its files. ROCK 5B's Armbian boot flow has no
-kernel-selection menu. Complete the baseline, rescue-media, known-good-deb, and
+A debug build has its own package names and does not replace the daily kernel's
+files, but installing it repoints `/boot/Image`, `dtb` and `uInitrd` at it. ROCK 5B's
+Armbian boot flow has no kernel-selection menu. Complete the baseline, rescue-media, known-good-deb, and
 `kernel-revert.sh` preparation in [`../../../install.md` §3](../../../install.md)
 before continuing.
 
-> **A consequence for config audits.** Because of that name sharing, an
-> installed debug build leaves its config at `/boot/config-*-current-rockchip64`
+> **A consequence for config audits.** Debug builds from before the slots
+> (2026-07-25) shared the stock package names, so such an
+> installed debug build left its config at `/boot/config-*-current-rockchip64`
 > — a stock-looking path holding `KASAN=y`, `PROVE_LOCKING=y`, `UBSAN=y`,
 > `DEBUG_PAGEALLOC=y`. Reading it as "Armbian stock" inverts the result of any
 > debug-drift comparison, which is exactly what happened during the
@@ -243,21 +244,18 @@ rationale: `../../docs/debug-kernel.md`.
 
 `./disable-ramoops-capture.sh` reverses the crash-policy sysctl/boot arguments
 and removes the obsolete overlay selection. The fixed ramoops node remains in
-the debug DTB until the stock DTB is restored. Then undo the apt hold and
-reinstall the stock package (this replaces the old
-`restore-stock-current-kernel.sh`, removed in the 2026-07-04 consolidation):
+the debug DTB until another kernel's DTB is selected. The other kernels are still
+installed, so switch the boot symlinks back:
 
 ```bash
 sudo ./disable-ramoops-capture.sh
-sudo apt-mark unhold linux-image-current-rockchip64 linux-dtb-current-rockchip64 linux-headers-current-rockchip64
-sudo apt-get install --reinstall --allow-downgrades \
-    linux-image-current-rockchip64=26.5.1 \
-    linux-dtb-current-rockchip64=26.5.1 \
-    linux-headers-current-rockchip64=26.5.1
+sudo bash ../kernel-revert.sh list
+sudo bash ../kernel-revert.sh switch <release from the list>
 sudo reboot
 ```
 
-Adjust `=26.5.1` to the stock version you want. After restoring, confirm
+To remove the debug kernel afterwards, `apt-mark unhold` and purge its
+`linux-{image,dtb,headers}-<slot>-rockchip64` packages. After restoring, confirm
 `/boot/config-$(uname -r)` and `/lib/modules/$(uname -r)/build/.config` agree on
 `CONFIG_KASAN` — a debug/stock mismatch there means out-of-tree modules won't load
 (the vermagic/uname-collision gotcha).

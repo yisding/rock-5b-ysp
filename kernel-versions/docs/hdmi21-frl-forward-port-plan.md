@@ -29,6 +29,13 @@ in any tree this repository tracks (maxline `booted_on_rock_5b: false`).
 > `73d29539f7bb` · donor identities in
 > [`../maxline/public-series.tsv`](../maxline/public-series.tsv) and
 > [`../maxline/wip-donors.tsv`](../maxline/wip-donors.tsv).
+>
+> **Pins moved since (2026-12-30).** The target is `267beb21927c` (6.18.71, series
+> tip `0109`), and maxline is on released 7.4 (`f1c3103bfbe4` / `e8b00aca8a90`).
+> Linux 7.4 contains scrambling v12 (16 patches), SCDC debugfs v9, the HDPTX clock
+> fixes v5 and audio N/CTS, so Stage A is now a backport from 7.4 itself. HDMI YUV
+> is v6 (15), and the FRL tail was rebuilt to 24 commits. Redo the donor tables
+> below from the two TSVs before starting.
 
 ## 0. Baseline — what 6.18 already has, verified in the target tree
 
@@ -109,7 +116,7 @@ bridge hook) may not exist in 6.18 and so rejoin the port as prerequisites.
 
 ## 3. Series and repository mechanics
 
-- **New tracked series, not an extension of `0001`–`0097`.** The codec/RGA
+- **New tracked series, not an extension of `0001`–`0109`.** The codec/RGA
   series has its own qualification history and bisection value
   ([series README](../../kernel-drivers/patches/forward-port-rk3588/README.md));
   display churn must not re-open it. Create a separate numbered series
@@ -213,11 +220,11 @@ sink identity, then rolls up per the evidence lifecycle.
 
 ## 7. Explicitly out of scope
 
-- HDMI 8K modes, ARC/eARC, and HDCP — the status document's separate TODOs;
-  no public donor code exists, and FRL does not make them complete.
+- HDMI 8K modes (public v3 series, carried by maxline since 2026-12-21), and
+  ARC/eARC and HDCP, which have no public donor code. FRL completes none of them.
 - HDMI input (`hdmirx`, support-coverage C14) and the `hdmirx-audio` series.
 - DisplayPort / USB-C DP-AltMode paths (separate DW-DP series, separate
   validation).
-- The maxline profiles themselves — they already carry these donors at
-  7.2-rc6; this plan changes nothing there.
+- The maxline profiles themselves — they already carry these donors on
+  7.4; this plan changes nothing there.
 - Upstream submission of any adaptation — consumption port only.

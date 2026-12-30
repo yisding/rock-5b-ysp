@@ -14,7 +14,7 @@ Sources studied:
 
 | Source | Notes |
 |--------|-------|
-| `mpp-rockchip` at `1375813cbbae5ad6861b166475dd8fb672183220` | Current HEAD; all `(~:NNN)` anchors below are against this tree. |
+| `mpp-rockchip` at `1375813cbbae5ad6861b166475dd8fb672183220` | HEAD when this was written; all `(~:NNN)` anchors below are against this commit. |
 | `osal/inc/mpp_service.h` | ioctl number, flags, `MppReqV1`, command enum. |
 | `osal/driver/mpp_service.c` | Request assembly, flag stamping, the actual `ioctl()` sites. |
 | `osal/driver/mpp_server.c` | The cross-session batch server (dormant). |

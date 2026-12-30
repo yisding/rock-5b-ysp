@@ -1,7 +1,7 @@
 # Rewrite KUnit rationalization and fixture-hardening plan
 
-> Status: implementation in progress; fixture-isolation and manifest
-> checkpoints applied
+> Status: historical; the [consolidation plan](rewrite-consolidation-plan.md)
+> continues it. Fixture-isolation and manifest checkpoints were applied
 > Scope: clean-room MPP/RGA rewrite drivers, their KUnit suites, and the YSP
 > validation harness
 > Source reviewed: `rk3588-rewrite-6.18@f6ebe28a3f66` and
@@ -16,8 +16,9 @@
 > Date: 2026-07-27
 
 > **Current boundary (2026-08-04):** this is the historical rationalization
-> plan and checkpoint record, not the live manifest. Maintained tips
-> `19634f4eebba` / `b296374b7520` contain 92 MPP + 152 RGA cases. Their
+> plan and checkpoint record, not the live manifest. The tips of that day,
+> `19634f4eebba` / `b296374b7520`, contained 92 MPP + 152 RGA cases; since
+> 2026-12-30 it is 112 + 155. Their
 > current evidence and compound boot contract live in
 > [`rewrite-kunit.md`](rewrite-kunit.md); do not carry the 84/148 checkpoint
 > counts into a current qualification claim.

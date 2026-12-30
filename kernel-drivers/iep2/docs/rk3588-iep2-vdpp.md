@@ -15,10 +15,10 @@ VDPP. By contrast, RK3528 and RK3576 instantiate IEP and VDPP side by side.
 The two names are not aliases.
 
 The YSP Linux 6.18 forward-port source now contains the IEP2 subdriver and its
-RK3588 DT/IOMMU nodes. The port builds, but the currently booted kernel predates
-it. Hardware deinterlacing therefore remains unavailable on the running system
-until a kernel built from the new source is booted and the functional gate is
-run.
+RK3588 DT/IOMMU nodes, and every packaged forward-port kernel since August 2026 has
+them. It has passed focused board tests
+([support coverage C21](../../../docs/support-coverage.md)). The rewrite drivers do not
+cover IEP2, so it is not available on a rewrite kernel.
 
 ## 1. Hardware evidence
 

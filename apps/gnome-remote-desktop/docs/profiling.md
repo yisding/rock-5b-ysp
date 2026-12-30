@@ -106,8 +106,7 @@ hardware path is perfectly healthy — no error anywhere.
   client was FreeRDP master built with **`-DWITH_OPENH264=ON`**
   (`WITH_FFMPEG=OFF`, installed to a private prefix, e.g. `install-h264/`).
   macOS/Windows Microsoft RDP clients advertise AVC420 out of the box (the
-  live validation used the macOS client — [`README.md`](../README.md) status
-  table).
+  live validation used the macOS client — [`validation.md`](validation.md)).
 - **Check the client log, not the server.** The tell for the fallback is the
   client-side surface-command log, e.g. FreeRDP's
   `[com.freerdp.channels.rdpgfx.client] … Got GFX RDPGFX_CODECID_CAPROGRESSIVE`
@@ -129,9 +128,8 @@ chase is the ~3 % > 25 ms jitter (§2): instrument the view-creator
 
 The concrete committed-patch signals that the hardware path is really engaged
 (this closes [`testing.md`](testing.md) §7's "this repo's tags" gap; the
-`[ACKDBG]`/`[SYNCDBG]`/`[GDMDBG]` tags in [`README.md`](../README.md)'s
-methodology section were **throwaway instrumentation, present in no committed
-patch**):
+`[ACKDBG]`/`[SYNCDBG]`/`[GDMDBG]` tags in old notes were **throwaway
+instrumentation, present in no committed patch**):
 
 | Signal | What to look for | Emitted by |
 |---|---|---|
@@ -250,9 +248,9 @@ incident lacked the MPP debug trace needed to prove that exact attribution.
 The 500 ms bound is deliberately much larger than the measured normal RKMPP
 encode time (about 1–2 ms) and larger than the existing 250 ms single-encode
 stall threshold. Compilation passed for both FFmpeg and GRD; GRD's RDP
-integration test passed three times. The remaining acceptance gate is the live
+integration test passed three times. The acceptance gate at that time was the live
 Firefox stress/reconnect test with both `~exp3` and the matching FFmpeg package
-installed. Do not manually pair `~exp3` with the older FFmpeg: the package
+installed; §10 has what followed. Do not manually pair `~exp3` with the older FFmpeg: the package
 dependency prevents that unsupported combination because the old encoder can
 still wait indefinitely.
 
@@ -276,10 +274,11 @@ presented as one generic freeze:
 
 FFmpeg fix `da5befc806` retries a refused synchronous put within the same 500 ms
 deadline and maps an elapsed packet wait to `EAGAIN`. Its object compiles, and
-normal-PPA source `18628833` plus arm64 build `33417109` are Published. The
-remaining acceptance gate is one combined board run with patch `0017` and that
-FFmpeg package: sustain full-screen video without a readback wedge or transient
-hardware fallback, then repeat the macOS Windows App reconnect scenario.
+normal-PPA source `18628833` plus arm64 build `33417109` were Published. Later
+packages contain both fixes (the readback patch is now release `0014`). The
+remaining acceptance gate is one combined board run on the installed packages:
+sustain full-screen video without a readback wedge or transient hardware
+fallback, then repeat the macOS Windows App reconnect scenario.
 
 This section is the durable evidence owner for the cached-readback proof,
 driver/hardware exclusion, MPP input-task backpressure, and FFmpeg retry fix.

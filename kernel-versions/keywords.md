@@ -18,8 +18,9 @@ Cross-cutting vocabulary lives in [`../glossary.md`](../glossary.md).
   m2m scheduler, and the per-frame control-submission API. The port deliberately
   does **not** use V4L2 for its shipped path; the mainline `rkvdec` V4L2 decoder
   itself is in [`docs/mainline-rkvdec-v4l2.md`](docs/mainline-rkvdec-v4l2.md).
-- **media-0001** — Armbian's backport patch adding the V4L2 `vdec` DT nodes the
-  port converts in place. See [`../glossary.md`](../glossary.md).
+- **media-0001** — Armbian's backport patch adding the V4L2 `vdec` DT nodes. The
+  combined builds disable it and bring their own nodes; the DKMS overlay converts
+  its nodes in place. See [`../glossary.md`](../glossary.md).
 - **combined kernel vs DKMS** — the two delivery bases: drivers built in (`=y`)
   vs out-of-tree modules on a stock kernel. Chooser: [`../install.md`](../install.md).
 - **resync** — updating the port to a newer kernel/BSP. Playbook lives with the

@@ -7,6 +7,9 @@ package. It applies Armbian's `rockchip64-bleedingedge` patch layer to official
 which was defined but never uploaded, and
 [`kernel-rewrite-alpha-7.2-rc3/`](../kernel-rewrite-alpha-7.2-rc3/README.md).
 
+> **Replaced 2026-12-30** by
+> [`kernel-rewrite-alpha-7.4/`](../kernel-rewrite-alpha-7.4/README.md).
+>
 > **Build-verified, not runtime-verified (2026-09-13):** this package built
 > successfully on Launchpad's arm64 builders and has Published binaries, but
 > it has not been installed or booted, and no KUnit, conformance, or hardware
@@ -85,12 +88,9 @@ the repository's checked-out branch does not affect the export.
 Source-level only. The rebase and the composite replay are conflict-accounted
 above, the packaged tree extracts and reports Linux 7.3.0-rc2, and the config
 keeps both rewrite drivers and the KUnit suites built in while leaving the
-conflicting stock RGA driver disabled. No focused clean-archive build gate, no
-full kernel compile, no Launchpad build result, and no install, boot, rollback,
-or recovery evidence exists for this composite. Run the focused gate via
-`KERNEL_MAINLINE=<composite checkout> rewrite-build-gate.sh mainline` and record
-the result in [`status.md`](../../../status.md) before treating this package as
-buildable.
+conflicting stock RGA driver disabled. Launchpad's arm64 build `33593381` is the
+only full compile of this composite. The focused clean-archive build gate was not
+run on it, and no install, boot, rollback, or recovery evidence exists.
 
 ## Runtime behavior and post-reboot validation
 

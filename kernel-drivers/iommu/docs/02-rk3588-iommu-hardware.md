@@ -19,7 +19,7 @@ flowchart TD
   ram["physical DRAM (up to 40-bit addresses)"]
   subgraph blocks["each block → its own rockchip-iommu instance"]
     rga["RGA3 core0/1<br/>fdb60f00 / fdb70f00"]
-    vpu["VPU (H.264/VP9)<br/>fdb50800"]
+    vpu["VPU121 (MPEG-2/VP8/H.264)<br/>fdb50800"]
     vdec["RKVDEC0/1<br/>fdc38700 / fdc40700"]
     venc["RKVENC0/1<br/>fdbdf000 / fdbef000"]
     vop["VOP display<br/>fdd97e00"]
@@ -39,10 +39,10 @@ below references its IOMMU via an `iommus = <&…_mmu>` phandle:
 | Block | IOMMU node(s) | Reg base(s) | Notes |
 |-------|---------------|-------------|-------|
 | RGA3 core0 / core1 | `rga3_0_mmu` / `rga3_1_mmu` | `0xfdb60f00` / `0xfdb70f00` | two cores, two MMUs; driver shares one *domain* across them (doc 03) |
-| VPU (H.264/VP9) | `vpu121_mmu` | `0xfdb50800` | |
+| VPU121 (MPEG-2/VP8/H.264) | `vpu121_mmu` | `0xfdb50800` | |
 | RKVDEC0 / RKVDEC1 | `vdec0_mmu` / `vdec1_mmu` | `0xfdc38700` / `0xfdc40700` | 2 register banks each |
 | RKVENC0 / RKVENC1 | `rkvenc0_mmu` / `rkvenc1_mmu` | `0xfdbdf000` / `0xfdbef000` | 2 banks each; CCU-clustered (doc 03) |
-| VEPU (HEVC/AV1 enc) | `vepu121_{0..3}_mmu` | `0xfdba0800`… | four encoder MMUs |
+| VEPU121 (JPEG encoders) | `vepu121_{0..3}_mmu` | `0xfdba0800`… | four encoder MMUs |
 | Display (VOP) | `vop_mmu` | `0xfdd97e00` | 2 banks (two VOP layers) |
 | **AV1 decoder** | `av1d_mmu` | `0xfdca0000` | **different silicon** — Verisilicon IOMMU, separate provider (below) |
 | NPU (RKNN) | `rknn_mmu_{0,1,2}` | `0xfdab9000`… | per-NPU-core |
@@ -238,8 +238,9 @@ finding explain why.)
 ## The AV1 decoder is a different animal
 
 The AV1D block (`0xfdca0000`) is **not** a Rockchip MMU — it's a Verisilicon
-IOMMU, handled by a **separate provider** (`rockchip-iommu-av1d.c`,
-`compatible = "rockchip,rk3588-av1-iommu", "verisilicon,iommu-1.2"`). Differences
+IOMMU, handled by a **separate provider** (`vsi-iommu.c`,
+`compatible = "rockchip,rk3588-av1-iommu", "verisilicon,iommu-1.2"`; the BSP has
+its own `rockchip-iommu-av1d.c`). Differences
 worth knowing:
 
 - a single large register bank (`0x600`) with its own map: `…_AHB_TBL_ARRAY_BASE_L/H`

@@ -122,7 +122,7 @@ Both rewrites separate five kinds of state:
 4. **Execution state** exists for one admitted hardware lifetime. MPP calls it
    an activation; RGA calls it a task execution. It owns the selected core,
    generation, attempt-specific DMA/command resources, terminal evidence, and
-   the transition to retired, reclaimable, or quarantined.
+   the transition to retired or quarantined.
 5. **Hardware state** exists for one platform device: MMIO, IRQ, clocks,
    resets, power state, queue/active slot, timeout work, and recovery state.
 

@@ -115,6 +115,9 @@ gone. One helper now decides the mapping direction for DMA-BUF and USERPTR.
   `ENODEV`. The late-fault half of that row is fixed.
 - **M4, M7, R7**: owner decisions, unchanged. **M1, M3, R11, R13, R14**, the rest
   of **R8** and **R15** (CSC mode), **R5** and **R12**: not touched.
+  *Later that day the [reduction](2026-12-23-rewrite-drivers-reduced-vm-checked.md)
+  fixed R12, part of R5, and the copy-back of boundary pages. Bounce buffers are
+  still open.*
 - **In-place blends of three images** are refused; the vendor turns them into a
   two-image blend.
 - **No engine-level stop before a reset**, as in the second review.

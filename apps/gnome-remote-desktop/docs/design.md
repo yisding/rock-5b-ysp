@@ -30,7 +30,7 @@ which is the difference between a few-percent-CPU desktop and this one.
 | **Mainline V4L2 stateful encoder** | The kernel-standard encode API | ❌ mainline RK3588 encoder support is JPEG-only — no H.264 — and GRD has no V4L2 encode backend anyway. The V4L2/JPEG-only rationale (with the Collabora mainline-status citation) is owned by [`kernel-versions/docs/vanilla-kernel.md`](../../../kernel-versions/docs/vanilla-kernel.md). |
 | **Direct `librockchip_mpp`** | A new GRD encode session calling MPP directly | ⚠️ full control, but reinvents everything FFmpeg's `h264_rkmpp` already does (MPP setup, DRM-PRIME import, 1-in-1-out packet handling) and couples GRD to the MPP API. More code, more to maintain. |
 | **GStreamer Rockchip MPP** | A new GRD encode session around `appsrc -> rockchipmpp H.264 encoder -> appsink` | ⚠️ plausible as a second backend, especially for testing and GNOME-adjacent review, but not shorter for this repo: we would still keep GRD's PipeWire capture, Vulkan RGB→NV12 view-creator, RDPGFX pacing, packet handling, and fail-closed smoke test. The hard part becomes proving low-latency zero-copy dmabuf caps/allocator negotiation through the pipeline. |
-| **FFmpeg `h264_rkmpp`** | Wrap FFmpeg's rkmpp encoder in a GRD encode session | ✅ **chosen** — least code, reuses a maintained encoder, and FFmpeg 8.1 is an ABI drop-in that gives *every* app rkmpp, not just GRD. |
+| **FFmpeg `h264_rkmpp`** | Wrap FFmpeg's rkmpp encoder in a GRD encode session | ✅ **chosen** — least code, reuses a maintained encoder, and the packaged FFmpeg keeps Ubuntu's library ABI, so it gives *every* app rkmpp, not just GRD. |
 
 ### Why FFmpeg won
 
@@ -39,9 +39,10 @@ which is the difference between a few-percent-CPU desktop and this one.
   the RDP/graphics pipeline above it.
 - **FFmpeg already does the MPP dance** — device setup, DRM-PRIME frame import,
   `avcodec_send_frame`/`receive_packet`. We wrap it, we don't reimplement it.
-- **System-wide win.** FFmpeg **8.1.2** is ABI-compatible with Ubuntu's `8.0.1`
-  (same SONAME majors), so it's an *in-place* upgrade — Jellyfin/mpv/etc. get
-  rkmpp too, not just GRD. (Packaged in [`packaging/ppa`](../../../packaging/ppa).)
+- **System-wide win.** The packaged FFmpeg **8.0.3** replay is ABI-compatible with
+  Ubuntu's `8.0.1` (same SONAME majors), so it's an *in-place* upgrade:
+  Jellyfin/mpv/etc. get rkmpp too, not just GRD. (Packaged in
+  [`packaging/ppa`](../../../packaging/ppa).)
 - **Fail-closed.** The backend declines (returns `NULL`) unless a zero-copy,
   low-latency session genuinely works, so it can never turn a working software
   desktop into a broken hardware one.
@@ -97,6 +98,10 @@ this MPP implementation. The
 owns the permanent wall.
 
 ### The upstream-vs-fork sub-decision
+
+> **Superseded.** The packages now ship our ffmpeg-rockchip replay on FFmpeg
+> 8.0.3. It keeps Ubuntu's library ABI, so the reason below no longer holds, and
+> GRD uses its fixed QP and forced IDR. The rest records the first choice.
 
 There are **two** FFmpeg `h264_rkmpp` encoders (see the table in
 [`README.md`](../README.md)). We picked **upstream FFmpeg 8.1.2** over

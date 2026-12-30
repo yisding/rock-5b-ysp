@@ -267,9 +267,9 @@ sequenceDiagram
 ### 4.1 Context creation
 
 `vaCreateContext` resolves the selected profile and entrypoint before the
-configuration object can disappear. It rejects invalid dimensions and the
-advertised 7680×4320 ceiling, creates one MPP context, and initializes it for
-decode or encode.
+configuration object can disappear. It rejects invalid dimensions and anything
+above the advertised 8192×8192 ceiling, creates one MPP context, and initializes
+it for decode or encode.
 
 For decode it also:
 
@@ -444,7 +444,7 @@ The source-inspected vendor alternative is a distinct backend:
 ```text
 VA AV1 picture + tiles + explicit surfaces
   -> validated RKAV1Picture
-  -> VDPU383 hardware-job compiler
+  -> RK3588 AV1 hardware-job compiler
   -> /dev/mpp_service register transport
   -> pixels plus surface-keyed CDF/segmentation/MV state
 ```
@@ -598,7 +598,7 @@ pitches.
 
 ## 7. The 10-bit path: AFBC NV15 to linear P010
 
-RK3588's VDPU383 decoder produces `MPP_FMT_YUV420SP_10BIT`, a compact NV15
+RK3588's VDPU381 decoder produces `MPP_FMT_YUV420SP_10BIT`, a compact NV15
 layout. Applications negotiate P010. Labeling the compact allocation as P010
 would produce corrupt pixels and unsafe pitch arithmetic.
 
@@ -738,7 +738,7 @@ that interprets the memory as interleaved NV12.
 
 External encode surfaces deliberately accept only:
 
-- one DMA-BUF object;
+- one DMA-BUF object, or two for NV12/P010 with one plane in each;
 - one composed layer;
 - `DRM_FORMAT_MOD_LINEAR`;
 - exact visible dimensions and sufficient object capacity;
@@ -749,16 +749,16 @@ The driver duplicates the application fd and owns that duplicate for the
 surface lifetime. Linear NV12 reaches MPP directly. Packed RGB is converted
 through RGA into the driver's aligned NV12 buffer on every encoded frame.
 
-Multi-object, tiled/modifier-bearing, undersized, mismatched, and non-DMA-BUF
-descriptors fail during surface creation. Imported surfaces reject
+Tiled or modifier-bearing, undersized, mismatched, and non-DMA-BUF descriptors
+fail during surface creation, and so does packed RGB in more than one object. Imported surfaces reject
 `vaPutImage`, so an upload cannot silently modify unrelated driver-owned
 storage.
 
 ### Why encode remains experimental
 
-The current path intentionally accepts one complete frame slice, progressive
-8-bit input, MPP-managed references, and synchronous completion. This avoids
-claiming the kernel's historically fragile multi-slice path. Linear P010
+The current path intentionally accepts progressive 8-bit input, MPP-managed
+references, and synchronous completion. A picture can have one slice or several
+slices of equal rows; arbitrary slice maps are refused. Linear P010
 surface import/readback exists as a checked memory contract, but RK3588's MPP
 `vepu5xx` HAL rejects the compact 10-bit encoder input format, so it is not a
 Main10 encode capability.

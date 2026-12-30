@@ -201,7 +201,7 @@ Diagnostic Armbian .deb build with the archived RGA userptr-IOMMU/IOMMU instrume
 ```sh
 cd ../rock-5b/kernel/linux-6.18-rkvenc-av1-fwport
 git switch rkvenc-fwport-6.18-iommu-debug-20260706
-cd ../../rock-5b-ysp
+cd ../../../rock-5b-ysp
 IOMMU_DEBUG=yes bash kernel-drivers/scripts/build-kernel.sh forward-port
 # reboot into the new kernel, then:
 sudo env IOMMU_FUZZ_REQUIRE_RGA_USERPTR_IOMMU_COUNTERS=1 \
@@ -213,7 +213,8 @@ For a **direct / non-Armbian** debug kernel build, apply the patch bundle and
 config fragment yourself:
 
 ```sh
-git switch -c rkvenc-fwport-6.18-debug-work rkvenc-fwport-6.18
+# the patches fit this old base only, not the current rk3588-video-6.18
+git switch -c rkvenc-fwport-6.18-debug-work linux-rock5b/rkvenc-fwport-6.18
 git am /home/yi/Code/rock-5b-ysp/kernel-drivers/patches/iommu-debug/forward-port-rga-userptr-iommu/*.patch
 ./scripts/kconfig/merge_config.sh -m .config /home/yi/Code/rock-5b-ysp/kernel-drivers/patches/iommu-debug/kconfig-debug.fragment
 make olddefconfig && make ...     # build as usual; boot; then run the fuzzer above

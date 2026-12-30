@@ -404,8 +404,9 @@ accepted values are `none`, `alaw`, `ms-adpcm`, `ima-adpcm`, `adpcm` (both
 ADPCM variants), `all`, or a comma-separated combination.
 
 The source and native arm64 builds pass. The RDP integration test passes; the
-TPM and hardware-EGL tests skip on this build host, with no failures. Install
-the resulting local package from the repository root:
+TPM and hardware-EGL tests skip on this build host, with no failures. The local
+package is no longer kept; rebuild it from the archived patches first, then
+install it from the repository root:
 
 ```bash
 sudo apt install ./packaging/ppa/out/artifacts/gnome-remote-desktop_50.1+rkmpp+git20260721.11.3e4480e+audioprobe1-0ubuntu1~exp10_arm64.deb

@@ -63,7 +63,7 @@ apply patch 0001 once in that temporary worktree before running the same
 `KERNEL_TREE=... build-kernel.sh forward-port` command:
 
 ```bash
-BASE=backup/rkvenc-fwport-6.18-before-rga-userptr-iommu-20260705-180636
+BASE=backup/rkvenc-fwport-6.18-before-route-b-20260705-180636
 
 git -C "$FW" worktree add "$TEST" "$BASE"
 git -C "$TEST" am \
@@ -221,6 +221,11 @@ as **behavioral smoke passed; direct RGA userptr-IOMMU fallback attribution stil
 
 ## Rewrite Runtime Gate
 
+> **Met on 2026-12-20**, with the published driver's own counters, which are called
+> `rk_rga_rewrite/route_b`: 1040 of 1040 forced maps succeeded, none was left active,
+> and every copy was bit-exact ([finding](../../../findings/2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md)).
+> The text below is the original plan and uses patch 0003's directory name.
+
 Patches 0002 and 0003 apply to both rewrite trees, but the rewrite still needs a
 booted kernel profile before RGA userptr-IOMMU fallback can be runtime-proven there. Patch 0003
 adds the development-only `rk_rga_rewrite/userptr_iommu` debugfs directory used for
@@ -274,5 +279,5 @@ leaked a RGA userptr-IOMMU fallback IOVA mapping.
 Forward-port RGA userptr-IOMMU fallback has now passed the behavioral RK3588 smoke gate for the
 selected scattered `virt_addr` demos. Direct forward-port fallback-path proof
 still requires route-specific evidence that the fallback executed for at least
-one selected case. Rewrite runtime evidence is still required before promoting
-patches 0002/0003 from build-verified parity to runtime-proven parity.
+one selected case. The rewrite has its runtime evidence since
+2026-12-20; see the note under [Rewrite Runtime Gate](#rewrite-runtime-gate).

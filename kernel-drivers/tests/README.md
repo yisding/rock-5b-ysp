@@ -23,7 +23,7 @@ newcomer on-ramp.
 | Developer focus | Keep each test's isolation clear: decoder-only software inputs, encoder PSNR/fault checks, and FFmpeg transcode paths with no software fallback. The rewrite build gate and conformance suites live in [`conformance.md`](./conformance.md). |
 | Owns | The smoke tests `test-decode.sh`, `decode-differential.sh`, `rkvenc-encode-loop.sh`, `encode-test-tiny.sh`, `transcode-test.sh`, `iep2-smoke.sh`, `rewrite-smoke.sh`, `mpp-debug-capture.sh`, `abi-probe.sh`/`abi-probe.c`, `abi-replay.sh`, `librga-smoke.sh`/`librga-smoke.cpp`, the single-purpose gate probes `rga-p010-test.cpp`, `rga-p010-rotate-test.cpp`, `rga-nv15-test.cpp`, `rga-core-match-test.cpp`, `legacy-blit-test.c`, `rga-10bit-legacy-stride-test.c`, and `rga-10bit-uv-offset-test.c`, and the targeted RGA MMU diagnostic `rga-mmu-debug.sh`; the root-gate orchestrator `run-root-gates.sh` (runs the root-only forward-port gates — `encode-test-tiny.sh`, `transcode-test.sh`, `rga-mmu-debug.sh`, `iommu-machinery-fuzz.sh`, `mpp-debug-capture.sh`, and the opt-in destructive `mpp-vp9-show-existing-repro.sh` — each with a per-gate journal fatal scan, forcing the hardware `/usr/bin/ffmpeg`); the recovery/RGA/IOMMU stress tools `rewrite-recovery-stress.sh`, `rewrite-slice-stress.sh`, `rewrite-reset-contention.sh` plus its corrupt-stream builder `rewrite-corrupt-stream.py` and the resumable lock-verification gate `rewrite-reset-lock-gate.sh`, `rewrite-fixes-gate.sh`, `iommu-machinery-fuzz.sh`, `rga-iommu-fuzz.cpp`, and [`IOMMU-FUZZING.md`](./IOMMU-FUZZING.md); the KASAN reset-session gate `reset-session-kasan.sh` and shared `sanitizer-scan.sh`; the GRD system-heap scatterlist-corruption reproducer `grd-sg-oops-repro.sh`; the conformance catalog under [`conformance/`](conformance/README.md), `run-conformance.sh`, `suite-common.sh`, `debugfs-counters.sh`, `rewrite-evidence-audit.sh`, `rewrite-kunit-log-check.sh` plus its ordered `rewrite-kunit-manifest.tsv`, the fixture-debt guard `rewrite-kunit-source-audit.py` plus its checked `rewrite-kunit-source-audit-baseline.tsv`, the production ownership inventory `rewrite-ownership-source-audit.py` plus its checked source-pinned baseline, the protected-state writer inventory gate `rewrite-writer-inventory.py` plus its checked `rewrite-writer-inventory-baseline.tsv` (fails any new production mention of active/timeout/IRQ slot refs — reads included, deliberately stricter — plus new terminal-state writers with RGA scoped to execution-lifecycle function names, generation-cookie writers including the `activation_generation_seq` allocator and AV1 AFBC cookies, RKVDEC dispatch-lease writes, reset-control API calls, and bare or prefixed `publish_and_start` call sites; doorbell MMIO stays guarded by the ownership audit's `start-doorbell-write` allowlist rather than duplicated here; `--self-test` builds a pristine scratch mirror baseline and requires the injected synthetic twin to be named in the failing diff), the owning-module Coccinelle rules under `coccinelle/` (`reset-refresh-required.cocci`, `sealed-image-const.cocci`, `publish-start-doorbell.cocci`, `rga-raw-request-emitter.cocci`) plus the graceful `rewrite-coccinelle-gate.sh` (skips with bootstrap note when `spatch` absent, `STRICT=1` for CI), the `rewrite-sparse-gate.sh` sparse/smatch lane (graceful when `sparse`/`smatch` absent), the standalone MPP precedence checker `mpp-activation-precedence-checker.py` (exhaustive ordered-pair/triple verification of the ten-reason policy table, device-free) and the invariant-sweep model `rewrite-invariant-sweep.py` (three-verdict clean/violated/skipped-inconclusive with trylock discipline, device-free self-test), the MPP/librga/GStreamer/FFmpeg/rkmppenc suite runners and thin comparator launchers, their shared `suite-compare.sh`, `debugfs-counter-check.sh`, `rewrite-build-gate.sh`, the device-free KUnit runner `rewrite-kunit-qemu.sh` (both suites in a KVM guest on arm64 `virt` under lockdep/debug objects, optional KASAN; also the build gate's default `kunit-run` profile), `suite-common-selftest.sh`, `suite-compare-selftest.sh`, the retro-item harnesses `pm-stress-knobs.sh`, `rewrite-case-pair-matrix.sh`, and `kunit-manifest-check.sh`, and their build helpers `build-mpp-tests.sh`, `build-librga-samples-full.sh`, `build-gstreamer-rockchip.sh`, and `gstreamer-event-harness.c` (all documented in [`conformance.md`](./conformance.md)); input-regeneration recipes; pass criteria; and observed reference results. |
 | Depends on | A validated kernel from [`../scripts/`](../scripts/README.md), installed MPP/librga packages, FFmpeg artifacts from [`video-libraries/ffmpeg/README.md`](../../video-libraries/ffmpeg/README.md), and device access from the codec udev rule. |
-| Current state | H.264/H.265 decode, encode, and full HW transcode have been validated on the forward-port; VP9 and AV1 decode are hardware-validated bit-exact on the av1-fwport build as of 2026-07-04 (`decode-differential.sh`; AV1 needs that variant's `mpp_av1dec.c` backend). The rewrite conformance machinery now covers ABI replay, MPP/librga/GStreamer/FFmpeg suites, optional `rkmppenc`, artifact comparators, an exact ordered 89-MPP/150-RGA KUnit manifest with source/config/package identity plus a complete fatal-free outer-KTAP interval and live lockdep, before/after per-suite dmesg gates, safety/idle counter checks, official-MPP H.264/H.265/VP9/AVS2 plus slice-polling cases, fuzz-smoke build checks, and the paired evidence audit; the detailed matrix lives in [`conformance.md`](./conformance.md) and the post-reconciliation findings in [`../docs/rewrite-conformance-gap-audit.md`](../docs/rewrite-conformance-gap-audit.md). MPP pre/post capture now reads an explicit endpoint allowlist and fails closed instead of recursively walking generated procfs/debugfs files. Device-free runner/counter/KUnit-parser/dmesg/default RGA userptr-IOMMU validations pass. Booted rewrite hardware evidence remains incomplete, so `rewrite-evidence-audit.sh` is expected to fail until paired forward-port/rewrite logs, artifacts, counters, clean dmesg reports, compound booted-KUnit evidence, and comparator-clean results exist. The MPP rewrite now carries the AV1 backend and its six device-free KUnit cases (89-case live suite); AV1 hardware conformance remains a separate track from the current rewrite hardware gate. |
+| Current state | H.264/H.265 decode, encode, and full HW transcode have been validated on the forward-port; VP9 and AV1 decode are hardware-validated bit-exact on the av1-fwport build as of 2026-07-04 (`decode-differential.sh`; AV1 needs that variant's `mpp_av1dec.c` backend). The rewrite conformance machinery now covers ABI replay, MPP/librga/GStreamer/FFmpeg suites, optional `rkmppenc`, artifact comparators, an exact ordered KUnit manifest (112 MPP + 155 RGA) with source/config/package identity plus a complete fatal-free outer-KTAP interval and live lockdep, before/after per-suite dmesg gates, safety/idle counter checks, official-MPP H.264/H.265/VP9/AVS2 plus slice-polling cases, fuzz-smoke build checks, and the paired evidence audit; the detailed matrix lives in [`conformance.md`](./conformance.md) and the post-reconciliation findings in [`../docs/rewrite-conformance-gap-audit.md`](../docs/rewrite-conformance-gap-audit.md). MPP pre/post capture now reads an explicit endpoint allowlist and fails closed instead of recursively walking generated procfs/debugfs files. Device-free runner/counter/KUnit-parser/dmesg/default RGA userptr-IOMMU validations pass. Every required case passed on a booted rewrite in December 2026 ([KASAN](../../findings/2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md), [release build](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)). `rewrite-evidence-audit.sh` cannot pass on a PPA kernel yet, because it wants live lockdep and a commit in `uname`. The MPP rewrite now carries the AV1 backend, which decodes bit-exactly on the board since 2026-12-14; its suite cases are still diagnostic by default. |
 
 ## Conformance harness quick start
 
@@ -99,10 +99,11 @@ platform-unsupported skips and the `imconfig` reset using the all-cores mask
 (`20260721-081456`), the 12-case MPP matrix (`20260721-081639`), and the
 FFmpeg suite (`20260721-081448`, 14/14 required); the AV1
 PSNR gate now passes bit-exact via a dav1d software reference. The Main10
-P010 case stays diagnostic-red (chroma-only) until the `0049` UV
-plane-offset fix boots. See the
+P010 case was diagnostic-red (chroma-only) then, before the `0049` UV
+plane-offset fix booted; it passes now. See the
 [conformance root-cause finding](../../findings/2026-07-21-rga-ffmpeg-librga-conformance-root-causes.md).
-The GStreamer runtime matrix remains blocked on missing development packages. See the
+The GStreamer runtime matrix was blocked on missing development packages then; it
+passes 103 of 103 required cases since December 2026. See the
 [`0042` finding](../../findings/2026-07-18-mpp-reset-session-dma-double-free-kasan.md)
 and [`0043` finding](../../findings/2026-07-18-rkvenc2-wait-result-task-uaf-kasan.md),
 plus the
@@ -111,10 +112,10 @@ and
 [`RGA2 DMA-sync`](../../findings/2026-07-20-rga2-unmapped-page-table-dma-sync.md)
 findings.
 
-The slice-FIFO fix landed 2026-07-25 (kernel `0075` + MPP `0002`/`0003`) but its
+The slice-FIFO fix landed 2026-07-25 (kernel `0075` + MPP `0002`/`0003`), and its
 [verification gate](../../findings/2026-07-20-rkvenc2-slice-fifo-terminal-drop.md#verification-gate)
-is **unmet** — the bounded `split_arg=4` reproducer has never been run against
-the fix. Scoring it requires the userspace half as well as the kernel. The
+was **met** the same day, by `20260725-195350-mpp-suite` and
+`20260725-195451-kasan-mpp-suite`. Scoring it requires the userspace half as well as the kernel. The
 installed YSP MPP package carries that half and is now the conformance default.
 The older pinned MPP checkout remains available for an explicit legacy
 comparison, so its copy is also carried as a repo-owned bootstrap patch at
@@ -205,7 +206,7 @@ The smoke tests differ in what device access they need:
 > | `FFDIR` | transcode | ffmpeg-rockchip build dir (`./ffmpeg`, `./ffprobe`) |
 > | `STAGE` | transcode | the MPP/RGA staging prefix from the ffmpeg README (e.g. `~/ffmpeg-stack`) |
 > | `FFMPEG_RUNTIME_MODES` | `ffmpeg-suite.sh` | runtime passes to run. Default `system` uses installed MPP/librga. Set `system staged` for an explicit comparison, or `auto` to add staged libraries whenever `$STAGE/lib` exists. |
-> | `FFMPEG_REQUIRE_AV1` | `ffmpeg-suite.sh` | promote AV1 RKMPP decode, AV1->RGA->H.264/H.265 transcodes, AV1 PSNR, and AV1 AFBC probes from bring-up diagnostics to required cases. It defaults to `0` because the source-implemented rewrite VPU981/VSI path has no hardware baseline; set it to `1` for full current-tip qualification. |
+> | `FFMPEG_REQUIRE_AV1` | `ffmpeg-suite.sh` | promote AV1 RKMPP decode, AV1->RGA->H.264/H.265 transcodes, AV1 PSNR, and AV1 AFBC probes from bring-up diagnostics to required cases. It still defaults to `0`, although AV1 passes on both drivers since December 2026; set it to `1` for full current-tip qualification. |
 > | `FFMPEG_AV1_INPUT`, `FFMPEG_VP9_INPUT`, `FFMPEG_HEVC_MAIN10_INPUT` | `ffmpeg-suite.sh` | optional explicit inputs; otherwise the suite generates software AV1/VP9/Main10 inputs under `../rock-5b/build/rockchip-conformance/assets/ffmpeg-generated` when the needed software encoders are installed. |
 > | `MPP_AVS2_INPUT`, `MPP_AVS2_WIDTH`, `MPP_AVS2_HEIGHT` | `mpp-suite.sh` | AVS2 elementary stream and optional dimensions for the RK3588 VDPU381 AVS2 cases; unlike VP9, the wrapper cannot generate this asset with the ordinary FFmpeg toolchain |
 > | `MPP_ENC_SPLIT_MODE`, `MPP_ENC_SPLIT_ARG`, `MPP_ENC_SPLIT_OUT` | `mpp-suite.sh` | low-delay slice-case settings; defaults `2`, `120`, and `1` select CTU splitting plus segmented low-delay output so `MPP_CMD_POLL_HW_IRQ` is exercised without exceeding the kernel's 256-entry per-task slice FIFO |
@@ -249,7 +250,7 @@ The smoke tests differ in what device access they need:
 > | `REQUIRE_DIAGNOSTIC_PASS` | `rewrite-evidence-audit.sh` | set `1` when selected diagnostic cases in paired forward-port/rewrite summaries are intended to be hard pass/fail evidence |
 > | `AUDIT_REQUIRED_CASES` | `rewrite-evidence-audit.sh` | whitespace-separated `suite:case` list that must be present and passing in both audited profiles, useful for opt-in `gstreamer-rga`, `videoflip`, and `rkmppenc` tails |
 > | `REQUIRE_MPP_CORE_CASES`, `MPP_CORE_CASE_NAMES` | `rewrite-evidence-audit.sh` | default rewrite-candidate audit of representative official-MPP H.264/H.265/VP9/AVS2, multi-thread, multi-instance, encode, low-delay slice-poll, and RC cases, with a nonempty checksum artifact for every media case (`MPP_DUMP_OUTPUTS=1` for decode); set the former to `0` only for an explicitly narrow/legacy audit |
-> | `REQUIRE_DMESG_EVIDENCE`, `REQUIRE_KUNIT_EVIDENCE` | `rewrite-evidence-audit.sh` | require clean per-suite `dmesg-scan.tsv` records on both profiles and an exact ordered 89-MPP/150-RGA booted-KUnit manifest whose run ID matches each rewrite-candidate suite; both default on for the final audit |
+> | `REQUIRE_DMESG_EVIDENCE`, `REQUIRE_KUNIT_EVIDENCE` | `rewrite-evidence-audit.sh` | require clean per-suite `dmesg-scan.tsv` records on both profiles and the exact ordered booted-KUnit manifest (112 MPP + 155 RGA) whose run ID matches each rewrite-candidate suite; both default on for the final audit |
 > | `KUNIT_EXPECTED_SOURCE_COMMIT`, `KUNIT_EXPECTED_CONFIG_SHA256`, `KUNIT_EXPECTED_PACKAGE_ID` | KUnit checker/evidence audit | bind the persisted report to the reviewed source prefix, booted config hash, and exact installed image package identity |
 > | `PERF_MAX_RATIO` | suite comparators / `rewrite-evidence-audit.sh` | candidate/baseline elapsed-time ceiling for required pass/pass cases; the evidence audit defaults to `1.25`, and `0` disables the timing gate |
 > | `AUDIT_COUNTER_CHECKS` | `rewrite-evidence-audit.sh` | candidate counter-content audit; defaults to `1` when `CANDIDATE` contains `rewrite`, requires the same positive hardware-start/busy-time counters as the profile runner, positive direct-librga fence-path coverage, zero MPP import/queue and RGA import/boundary-shadow/userptr-IOMMU active gauges, and present safety counters with no positive delta |
@@ -294,7 +295,7 @@ VALIDATE_ONLY=1 bash rewrite-fixes-gate.sh                # device-free gate con
 sudo bash rewrite-slice-stress.sh                         # encoder slice regression stress, full counter gate
 SLICE_ITERS=400 SLICE_CODECS=h264 bash rewrite-slice-stress.sh  # long single-codec soak (degraded without root)
 sudo EXPECT=contended bash rewrite-reset-contention.sh    # prove the sibling-reset race is reachable (pre-fix)
-sudo EXPECT=clean bash rewrite-reset-contention.sh        # regression gate once the reset-domain lock lands
+sudo EXPECT=clean bash rewrite-reset-contention.sh        # regression gate for the reset-domain lock
 RECOVERY_VALIDATE_ONLY=1 bash rewrite-recovery-stress.sh  # device-free recovery harness config check
 sudo RECOVERY_WORKLOAD_CMD='bash "$TEST_DIR/run-conformance.sh" --target rewrite --only mpp,librga' RECOVERY_CASES="kill reset" bash rewrite-recovery-stress.sh  # kill/reset recovery stress around a busy profile run
 sudo RECOVERY_CASES=list-bindings bash rewrite-recovery-stress.sh  # print rewrite platform bindings for opt-in unbind testing
@@ -426,8 +427,8 @@ The suite-driven VP9 cases (generated GStreamer IVF decode and the direct MPP
 [`conformance.md`](./conformance.md) § VP9 decode via the suites.
 The rewrite branches also carry KUnit coverage for the VP9 RKVDEC fd-to-IOVA
 register translation/validation path and the HARD-CCU requirement that all
-online decoder peers share one DMA/IOMMU domain, so the remaining gap is booted
-hardware evidence rather than parser/table coverage. Rock 5B now creates that
+online decoder peers share one DMA/IOMMU domain. VP9 decode is bit-exact on the board
+since 2026-12-14; hard CCU has not run. Rock 5B now creates that
 domain through `vdec1_mmu`'s `rockchip,shared-domain-owner = <&vdec0_mmu>`;
 `collect-system-info.sh` records the live decoder-master IOMMU groups so a
 rewrite run can prove both masters landed in the same group.
@@ -441,9 +442,11 @@ post-blit compatibility path.
 
 **Forward-port: VERIFIED 2026-07-04** — `decode-differential.sh` decoded VP9
 bit-exact (PSNR=inf) on board build `P1c9d` (recorded in status.md row 1).
-The generated GStreamer VP9 cases, the direct MPP VP9 suite case, and any
-**rewrite** VP9 hardware log are still unrecorded; if you run them, record the
-result in status.md.
+The generated GStreamer VP9 cases and the direct MPP VP9 suite case passed on the
+[forward port](../../findings/2026-12-16-forward-port-6-18-68-production-conformance-run.md)
+and on the
+[rewrite](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)
+in December 2026.
 
 ## Observed results (reference)
 

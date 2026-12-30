@@ -16,9 +16,8 @@ GRD hardware-encode terms. Cross-cutting vocabulary is in
   (`rdp-handover-reconnect-v2`, `eb91daf`): restore GNOME 50's two-stage
   `SetRemoteId` flow, fix handover ownership/timeout cleanup, and coalesce only
   sockets that are concurrently pending.
-- **zero-copy capture (PBO / MemFd)** — the async-PBO and MemFd prototype
-  worktrees for the capture path, still tracked as dev-box-only artifacts in
-  the status watchlist.
+- **zero-copy capture (PBO / MemFd)** — the async-PBO and MemFd prototypes for the
+  capture path, archived as diffs in [`patches/reference/`](patches/reference/).
 - **panvk RGB→NV12** — the color-convert step done on the Mali GPU; ties to
   [`../../video-libraries/mesa/`](../../video-libraries/mesa/README.md).
 - **GDM greeter ACL** — the login-screen device-access rule (the `gdm-hwenc`

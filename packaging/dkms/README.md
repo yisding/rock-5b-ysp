@@ -13,7 +13,7 @@ kernel with `kernel-drivers/scripts/build-kernel.sh` (chooser in
 > the deploy hub, [`../README.md`](../README.md).)
 >
 > As of 2026-07-25 this is **enforced, not just documented**: the package
-> `Conflicts` with all five `linux-image-ysp-*` packages, so apt refuses the
+> `Conflicts` with every published `linux-image-ysp-*` package, so apt refuses the
 > combination instead of installing it and then failing every later kernel
 > install through the dkms hook.
 

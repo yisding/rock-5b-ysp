@@ -46,10 +46,10 @@ every resource touched while that transaction runs.
 | Boundary | As-built owner now | Why that owner fits | Remaining boundary |
 |----------|--------------------|---------------------|--------------------|
 | MPP shared decoder hardware | `rk_mpp_cluster`, `rk_mpp_reset_domain`, `rk_mpp_dma_group`, and a refcounted cluster power lease divide topology, reset epochs, translation recovery, isolation, and member-core power | Shared physical effects cannot be modeled safely as a field on one job or core. | Cluster admission, coordinator power, and broader recovery policy are not yet one composed authority. |
-| One MPP run | `rk_mpp_activation` owns identity, generation/deadline, selected hardware, typed async references, terminal evidence/arbitration, attempt resources, retry handoff, drain, and reclaim | A retry is a new physical attempt even when userspace sees one logical job. | Source architecture is complete; current-tip runtime recovery, sanitizer, media, and hardware proof remain open. |
+| One MPP run | `rk_mpp_activation` owns identity, generation/deadline, selected hardware, typed async references, terminal evidence/arbitration, attempt resources, retry handoff, drain, and reclaim | A retry is a new physical attempt even when userspace sees one logical job. | Source architecture is complete; board media and KASAN conformance pass since 2026-12-17; injected recovery and unbind under load remain open. |
 | One RGA task | `rk_rga_task_exec` owns one selected core, mappings/MMU table, command allocation, immutable plan, power, USERPTR copyback, IRQ/fault/timeout observations, and retirement | A multi-task job and same-task fallback can create several non-overlapping hardware lifetimes. | The direct/staged ownership states exist, but the RGA2 large-segment staging algorithm remains a separate feature gate. |
 | RGA acquire callbacks | `rk_rga_acquire_set` owns callback/sentinel/work/cancel state while the job owns the aggregate dependency result | Callback lifetime ends before or independently of hardware execution lifetime. | Runtime callback/cancel/close race qualification remains open. |
-| Hardware recipe | MPP backends get a const `rk_mpp_reg_image` and write results elsewhere; `rk_rga_task_plan` is immutable emitter input | The type says validation is over; backends need not remember it. | Byte-exact pixels/bitstreams and immediate-IRQ behavior still require hardware differential tests. |
+| Hardware recipe | MPP backends get a const `rk_mpp_reg_image` and write results elsewhere; `rk_rga_task_plan` is immutable emitter input | The type says validation is over; backends need not remember it. | On the board in December 2026 all 29 librga artifacts were byte-identical to the forward port's, and FFmpeg-suite decode was bit-exact against software. |
 
 The structural change is easier to see as a before/after graph:
 
@@ -256,10 +256,10 @@ represent two attempts at once. If retry, fallback, or multi-task progression
 can replace the current hardware lifetime while delayed events still exist,
 allocate a successor and retain the predecessor until its owners drain. This
 is why MPP retries and RGA task/fallback progression now use distinct
-activation or execution objects even though userspace still sees one job. The
-allocation policy may still differ: MPP frees a drained retry predecessor after
-its typed owners vanish, while RGA retains its bounded execution records until
-whole-job release to avoid an eager-free race among lockless final puts.
+activation or execution objects even though userspace still sees one job. Both
+drivers keep the attempt records until whole-job release, which avoids an
+eager-free race among lockless final puts; until 2026-12-22 MPP freed a drained
+retry predecessor earlier.
 
 ---
 

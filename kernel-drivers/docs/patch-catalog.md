@@ -364,7 +364,9 @@ backporting to a BSP that lacks `0071` should carry both or neither.
 
 Current numbering. BSP presence was checked against `rockchip-kernel@b4ef083dc0c3`.
 The [dated finding](../../findings/2026-11-22-forward-port-6-18-64-rebase-and-driver-review.md)
-owns triggers and reach. None of these is booted.
+owns triggers and reach. All ten have been booted since 2026-11-22 and passed the
+standard production conformance set; the [scorecard](./forward-port-status.md) owns
+that evidence.
 
 | # | What it does | Class | BSP evidence | Backport |
 |---|--------------|-------|--------------|----------|
@@ -383,7 +385,8 @@ owns triggers and reach. None of these is booted.
 
 Current numbering. BSP presence was checked against `rockchip-kernel@b4ef083dc0c3`.
 The [RKVENC corruption finding](../../findings/2026-08-16-forward-port-rkvenc-intermittent-encode-corruption.md)
-owns the mechanism and measurements. Not booted.
+owns the mechanism and measurements. Booted on 2026-11-30, where 96 of 96 encodes
+were byte-identical.
 
 | # | What it does | Class | BSP evidence | Backport |
 |---|--------------|-------|--------------|----------|
@@ -392,7 +395,7 @@ owns the mechanism and measurements. Not booted.
 ## `0109` — 2026-11-30 RGA error-log rate limit
 
 Current numbering. BSP presence was checked against `rockchip-kernel@b4ef083dc0c3`.
-Not booted.
+Booted on 2026-12-01; the 6.18.68 run measured the drop in log lines, from 2,160 to 90.
 
 | # | What it does | Class | BSP evidence | Backport |
 |---|--------------|-------|--------------|----------|
@@ -400,10 +403,12 @@ Not booted.
 
 ## The BSP backport set
 
-What should go back to Rockchip's `develop-6.1`, in priority order:
+What should go back to Rockchip's `develop-6.1`, in priority order. The tiers
+were drawn up in July 2026 and stop at `0074`; for `0076`-`0109` use the
+Backport column of the tables above:
 
 **Tier 1 — memory-safety and crash fixes confirmed (or byte-identity-traced)
-in BSP code.** 20 patches: `0040`, `0041`, `0042`, `0052`, `0053`+`0054`,
+in BSP code.** 21 patches: `0040`, `0041`, `0042`, `0052`, `0053`+`0054`,
 `0055`, `0056`, `0057`, `0058`, and all of `0059`–`0069`. These close
 unprivileged-reachable OOB writes (`0055`, `0061`, `0063`), an fd type
 confusion (`0060`), a trivial local DoS (`0058`), KASAN-proven

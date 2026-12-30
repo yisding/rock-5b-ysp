@@ -96,7 +96,8 @@ interval with the fix gives zero fatal lines.
 - Identified on 2026-12-15: the request-validation gate refused the clip
   window librga always sends. It is fixed in source and KVM-guest KUnit only;
   see the [clip-gate finding](2026-12-15-rewrite-rga-clip-gate-rejected-librga-rotate-and-fill.md).
-  These failures stand until a kernel carrying the fix is rerun on the board.
+  *Closed 2026-12-17: with that and a second fix,
+  [every required case passes](2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md).*
 - One run per suite. The decode PSNR result supports, but does not prove, the
   dispatch serialization fix.
 - Default set only. `rkmppenc`, `ioctl-fuzz-kasan`, `iommu-stress` and

@@ -3,8 +3,8 @@
 The userspace libraries that sit between applications and the kernel devices:
 Rockchip's `librockchip_mpp` for codec work and `librga` for 2D blits, scale,
 color conversion, and composition. Library source lives in the sibling trees
-(`mpp-rockchip`, `librga`, `librga-src`); this project holds the architecture
-notes and the kernel boundary.
+`mpp-rockchip` and `librga-fork` under `../rock-5b/rockchip-userspace/`; this
+project holds the architecture notes and the kernel boundary.
 
 Split into two sub-projects — [`mpp/`](mpp/README.md) and [`rga/`](rga/README.md)
 — each with its own `README.md` + `keywords.md`. The **shared** cross-library
@@ -54,8 +54,8 @@ The important division of responsibility:
 
 | Sub-project | Covers | Scoped docs |
 |-------------|--------|-------------|
-| [`mpp/`](mpp/README.md) | `librockchip_mpp`: internal architecture, KMPP reverse-engineering, Rust-rewrite assessment. | [`mpp-library-architecture.md`](mpp/docs/mpp-library-architecture.md), [`mpp-kmpp-reverse-engineering.md`](mpp/docs/mpp-kmpp-reverse-engineering.md), [`mpp-rust-rewrite-assessment.md`](mpp/docs/mpp-rust-rewrite-assessment.md) |
-| [`rga/`](rga/README.md) | `librga`: usage guide, P010/P210 10-bit RKRGA investigation, Rust-rewrite assessment. | [`librga-guide.md`](rga/docs/librga-guide.md), [`librga-p010-p210-rkrga.md`](rga/docs/librga-p010-p210-rkrga.md), [`librga-rust-rewrite-assessment.md`](rga/docs/librga-rust-rewrite-assessment.md) |
+| [`mpp/`](mpp/README.md) | `librockchip_mpp`: internal architecture, ioctl batching, fast mode, KMPP reverse-engineering, Rust-rewrite assessment. | [`mpp-library-architecture.md`](mpp/docs/mpp-library-architecture.md), [`mpp-ioctl-batch-mode.md`](mpp/docs/mpp-ioctl-batch-mode.md), [`mpp-fast-mode.md`](mpp/docs/mpp-fast-mode.md), [`mpp-kmpp-reverse-engineering.md`](mpp/docs/mpp-kmpp-reverse-engineering.md), [`mpp-rust-rewrite-assessment.md`](mpp/docs/mpp-rust-rewrite-assessment.md) |
+| [`rga/`](rga/README.md) | `librga`: usage guide, P010/P210 10-bit RKRGA investigation, Rust-rewrite assessment. | [`librga-guide.md`](rga/docs/librga-guide.md), [`librga-p010-p210-rkrga.md`](rga/docs/librga-p010-p210-rkrga.md), [`imcheck-per-core-implementation.md`](rga/docs/imcheck-per-core-implementation.md), [`librga-rust-rewrite-assessment.md`](rga/docs/librga-rust-rewrite-assessment.md) |
 
 ## Developer path
 

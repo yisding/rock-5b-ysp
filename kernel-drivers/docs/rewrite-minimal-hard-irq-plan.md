@@ -256,7 +256,8 @@ What is still owed is evidence, on the board:
 
 - the Phase 0 slice-latency number, with zero overflow-count regression across
   the slice suites (the `INT_BS_OVERFLOW` path is the measured backstop); and
-- encoder conformance including the slice and watchdog cases.
+- encoder conformance for the watchdog cases. The slice cases pass on the board
+  since December 2026.
 
 The record half of the encoder handler is covered by Phase 1.
 

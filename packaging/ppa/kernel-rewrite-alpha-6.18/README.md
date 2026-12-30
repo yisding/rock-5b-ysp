@@ -1,8 +1,8 @@
 # kernel-rewrite-alpha-6.18/ - Armbian-based rewrite kernel package
 
 This directory defines the co-installable ROCK 5B 6.18 rewrite kernel package.
-The replacement package now uses the exact Armbian current/forward-port source
-line first, then applies the clean-room rewrite series.
+It uses the exact Armbian `oldlts` (6.18) source line that the forward port uses
+first, then applies the clean-room rewrite series.
 
 > **Not booted, not compiled locally (2026-12-30):** Launchpad's build is the first
 > compile of the current pin, and its new KUnit case has not run anywhere. The

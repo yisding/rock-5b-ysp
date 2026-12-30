@@ -6,6 +6,10 @@ Three error-path corrections to mainline's Verisilicon IOMMU driver,
 project's forward port — mainline gained its own `vsi-iommu.c` in April 2026,
 and the defects below are in that driver, not in our copy.
 
+> **Do not send as it is (2026-12-30).** Linux 7.4 already has the fix of patch
+> `0002`, as `807bf13083be8` by another author. Defects `0001` and `0003` are still
+> in 7.4. Recut the series to those two, on a current base, first.
+
 | Field | Value |
 |-------|-------|
 | Target tree | IOMMU subsystem, `git://git.kernel.org/pub/scm/linux/kernel/git/iommu/linux.git` |
@@ -42,10 +46,10 @@ paths has been exercised**, which is the honest boundary and is stated in the
 cover letter rather than hidden: they are probe failures that a working RK3588
 board does not reach. The list is being asked to review them as code.
 
-A fourth candidate defect — the hardirq handler calls
-`pm_runtime_resume_and_get()` with no `pm_runtime_irq_safe()` — is deliberately
-**excluded** until it is reproduced under `CONFIG_DEBUG_ATOMIC_SLEEP`. Do not
-add it to this series without that evidence.
+A fourth candidate defect — the hardirq handler called
+`pm_runtime_resume_and_get()` with no `pm_runtime_irq_safe()` — was deliberately
+**excluded** because it was never reproduced. It is closed: the handler in Linux
+7.4 uses `pm_runtime_get_if_active()`.
 
 ### If you do want runtime evidence
 

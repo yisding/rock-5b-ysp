@@ -167,13 +167,18 @@ accept exactly that one and reject the other three.
   positive (fixed in `10ba638`), and `iommu-stress` crashed the board through
   RGA2; see the
   [RGA2 fuzz crash finding](2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md).
-  `recovery-stress` has not run.
+  `recovery-stress` had not run then; it passed on 2026-12-20.
 - The lockdep report disabled lockdep for this boot. Reboot before any
   lockdep-dependent stage.
 - KASAN timings say nothing about performance, and no forward-port paired
   comparison was run.
 
 ## Next gate
+
+*Done 2026-12-20 and 2026-12-28: the three stress stages
+[pass](2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md#opt-in-stages-on-p7e7d-cad24),
+and the quality drop
+[no longer occurs](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md#encoder-quality-no-longer-dips).*
 
 The stress stages are blocked on the
 [RGA2 fuzz crash](2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md#next-gate).

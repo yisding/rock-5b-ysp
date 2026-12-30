@@ -2,7 +2,7 @@
 
 The rewrite drivers use KUnit as a built-in boot gate for logic and state
 transitions that can be exercised without RK3588 hardware. The YSP result is
-green only when the named **111 MPP + 155 RGA case manifest** matches without
+green only when the named **112 MPP + 155 RGA case manifest** matches without
 duplicates, omissions, failures, or skips **and** the same kernel-log interval
 is free of sanitizer reports, warnings, lockdep findings, refcount failures,
 and media/IOMMU faults. The report also binds the run to the kernel release,
@@ -39,7 +39,7 @@ Each suite is compiled in the same translation unit as its driver:
 
 | Suite | Source | Kconfig symbol | Registered cases |
 |-------|--------|----------------|-----------------:|
-| `rk_mpp_rewrite` | `drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c` | `CONFIG_ROCKCHIP_MPP_REWRITE_KUNIT_TEST` | 111 |
+| `rk_mpp_rewrite` | `drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c` | `CONFIG_ROCKCHIP_MPP_REWRITE_KUNIT_TEST` | 112 |
 | `rockchip-rga-rewrite` | `drivers/video/rockchip/rga-rewrite/rga_rewrite.c` | `CONFIG_ROCKCHIP_RGA_REWRITE_KUNIT_TEST` | 155 |
 
 The test blocks are guarded with `IS_ENABLED()` and registered with
@@ -158,8 +158,9 @@ established before calling the function under test. In particular:
   built through the shared constructor use the driver's classes, including
   the separate classes probe gives a coordinator, so lockdep compares every
   case against every other. The coordinator's `ccu_recovery_lock` is taken
-  before a core's `run_lock`. The RGA fixtures still build `struct rk_rga_hw`
-  by hand and do not have this property;
+  before a core's `run_lock`. Most RGA fixtures do the same
+  through `rk_rga_kunit_alloc_hw()` since 2026-12-23; a few still build
+  `struct rk_rga_hw` by hand and do not have this property;
 - mark reset-less fake hardware `terminally_stopped` when a case is not meant
   to exercise a real recovery backend;
 - pair `INIT_WORK_ONSTACK()` or `INIT_DELAYED_WORK_ONSTACK()` with the matching
@@ -371,7 +372,7 @@ For each suite it requires:
 
 | Field | Required value |
 |-------|----------------|
-| Inner KTAP plan | exactly 111 MPP or 155 RGA |
+| Inner KTAP plan | exactly 112 MPP or 155 RGA |
 | Observed case results | exactly the planned count |
 | Failed cases | 0 |
 | Skipped cases | 0 |
@@ -422,8 +423,8 @@ package_name=$(dpkg-query -S "/boot/vmlinuz-$(uname -r)" |
   awk -F ': ' 'NR == 1 { print $1 }')
 package_id=$(dpkg-query -W -f='${Package}=${Version}' "$package_name")
 sudo env \
-  KUNIT_SOURCE_COMMIT=df22eeef8757 \
-  KUNIT_EXPECTED_SOURCE_COMMIT=df22eeef8757 \
+  KUNIT_SOURCE_COMMIT="$source_commit" \
+  KUNIT_EXPECTED_SOURCE_COMMIT="$source_commit" \
   KUNIT_CONFIG_FILE="$PWD/$evidence/config" \
   KUNIT_PACKAGE_ID="$package_id" \
   KUNIT_REPORT="$PWD/$evidence/result.tsv" \
@@ -647,6 +648,7 @@ Rock 5B DTB. The dedicated test-disabled policy/ABI gate passes on both heads:
 both rewrite KUnit options resolve disabled, the same providers/objects/DTB
 compile warning-fatally, and the deliberate MPP ABI mutation fails at compile
 time. `bash scripts/check-repo.sh` passes; runtime results remain pending.
-Neither current tip has booted KUnit evidence. Do not carry the
+Neither of those tips had booted KUnit evidence; later tips have it since
+2026-12-14. Do not carry the
 predecessor KTAP across that source boundary; replay the entire compound
 evidence above.

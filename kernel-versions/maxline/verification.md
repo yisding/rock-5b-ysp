@@ -46,7 +46,8 @@ this [`maxline/`](README.md) directory:
 
 Generated object trees and `.deb` files are intentionally ignored rather than
 committed. The checked-in source deltas, configuration, and packaging reproduce
-the refreshed source profiles; no refreshed binary package is claimed here.
+the refreshed source profiles. The only binary packages of the current pin are
+Launchpad's, and their payloads have not been inspected.
 
 ## Exact source identities
 

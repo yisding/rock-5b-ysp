@@ -21,7 +21,9 @@
 > replay, and add the request-cleanup/rotation KUnit repair. The tracked rewrite
 > sources, Kconfig, ABI ledgers, and UAPI are byte-identical; the current
 > `normal` build and 305-signal audit pass. No current-tip boot or media result
-> exists, so this dated review remains source evidence, not qualification.
+> existed then; later tips passed booted KUnit and the default librga suite in
+> [December 2026](../../findings/2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md).
+> The forced-SWIOTLB and recovery fault injection gates are still open.
 
 ## 1. Outcome
 

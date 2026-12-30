@@ -11,8 +11,8 @@ It is a separate package on purpose: it widens video-codec access to the whole
 `gdm` group, which is a deliberate security choice rather than a default. GRD does
 **not** depend on it — without it the login screen simply falls back to software.
 Delivery-channel context lives in the deploy hub,
-[`../README.md`](../README.md); PPA import for this package is a future wave
-tracked from [`../ppa/`](../ppa/README.md).
+[`../README.md`](../README.md); the PPA source package is in
+[`../ppa/gdm-hwenc/`](../ppa/gdm-hwenc/README.md) and has not been uploaded.
 
 ## What's here
 
@@ -55,8 +55,8 @@ KERNEL=="iep",         RUN+="…same…"    # BSP-only IEP node — not created 
 SUBSYSTEM=="dma_heap",  RUN+="…same…"
 ```
 
-> **`KERNEL=="iep"`**: a forward-compat no-op — this port ships no IEP driver and
-> `/dev/iep` does not exist on the board, so the line only matters on BSP/vendor
+> **`KERNEL=="iep"`**: a forward-compat no-op — IEP2 is reached through
+> `/dev/mpp_service` and `/dev/iep` does not exist, so the line only matters on BSP/vendor
 > kernels that create the node. It mirrors the base rule; the dated
 > verification stamp is owned by [`packaging/codec-udev/README.md`](../codec-udev/README.md).
 

@@ -204,7 +204,7 @@ runtime fix:
 |-------------|------------|----------------------------|
 | `40b88680bb93` | Treat an RKVENC2 error interrupt as the last slice so a multi-slice encode cannot wait forever; use the full non-VEPU510 reset sequence and a realistic reset-poll timeout | Applicable and ported locally as `8d78edbe910c` |
 | `576620f372f9` | Detach the previous shared IOMMU domain before attaching a different one | Already superseded: the forward port tracks the previous IOMMU owner, publishes explicit encoder/decoder CCU shared domains, detaches old shared domains, verifies fixed RCB windows, and fails unsafe reuse closed |
-| `e06ea0131423` | Avoid an unnecessary GRF operation in the legacy VDPU1 backend | Not applicable to the Rock 5B RKVDEC2/VDPU383 path |
+| `e06ea0131423` | Avoid an unnecessary GRF operation in the legacy VDPU1 backend | Not applicable to the Rock 5B RKVDEC2/VDPU381 path |
 
 The encoder hang fix is small but significant. On an error during a split
 encode, older code can leave the job waiting for another slice IRQ that will
@@ -250,16 +250,16 @@ The combined ARM64 build of `vsi-iommu`, MPP, and RGA3 passes at local commit
 `8d78edbe910c`. Features that only advertise RK3538/RK3572 or RGA2P
 capabilities—RKCFA, secure access, full-CSC 10-bit, and most AFBC32x8/format
 expansions—were not copied into the RK3588 RGA2E/RGA3 target without a matching
-hardware capability entry. The local kernel commits are not part of the
-published YSP patch series yet.
+hardware capability entry. The commits are in the published series now, as
+`0018`-`0037` of [`patches/forward-port-rk3588/`](../patches/forward-port-rk3588/README.md).
 
 The separate clean-room rewrite audit adapted its five applicable RGA change
 groups at `rk3588-rewrite-6.18@0d71ded1690c` and
 `rk3588-rewrite-mainline@32696e87c9c7`: the two low-voltage quirks, config-error
 IRQ/status handling, per-mapping cache-line boundary shadows, and the narrow
 RGA3 BT.709-limited CSC compatibility shape. Both rewrite tips pass the
-normal/memory/race clean-source profiles; they still require the booted RK3588
-gate in [`rewrite-5.10-reconciliation.md`](../rga/docs/rewrite-5.10-reconciliation.md).
+normal/memory/race clean-source profiles, and later tips passed board conformance
+in December 2026. The original gate is in [`rewrite-5.10-reconciliation.md`](../rga/docs/rewrite-5.10-reconciliation.md).
 
 ## Baseline forward port vs each BSP
 
@@ -305,8 +305,8 @@ qualification. Against the BSP runtime files:
 
 > **Stale pin.** The two rows above were measured on `rkvenc-fwport-6.18@18fae9957686`,
 > a branch retired in the 2026-07-23 cleanup, over a hand-selected file subset.
-> The canonical branch is now `rk3588-video-6.18` (tip `710e6ad12af6`, tail
-> `0001`–`0074`), and the whole-directory re-audit against 6.1 gives **MPP 2,183
+> The canonical branch is now `rk3588-video-6.18`; at `0001`–`0074` (tip
+> `710e6ad12af6`, 2026-07-24) the whole-directory re-audit against 6.1 gives **MPP 2,183
 > (1,886 core + 297 `mpp/compat/`) / RGA 2,441 differing lines**, 4,626 with the
 > Kconfig/Makefile wiring. Treat the rows above as historical and
 > [vendor delta](./vendor-delta.md#the-answer-90-rockchip-10-ours) as current. The 6.6 column has not been re-measured at the new tip.

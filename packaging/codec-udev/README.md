@@ -13,10 +13,17 @@ channel — see the deploy hub, [`../README.md`](../README.md).)
 
 > **What about the `KERNEL=="iep"` line?** IEP is the BSP's Image Enhancement
 > Processor (a video post-processing block — see [`glossary.md`](../../glossary.md));
-> the rule covers it *if present*, but **this port does not include an IEP
-> driver and `/dev/iep` does not exist on the board** (verified 2026-07-01,
-> kernel `6.18.37-current-rockchip64` #7). The line is a harmless forward-compat
-> no-op kept for BSP/vendor kernels where the node does appear.
+> the rule covers it *if present*, but **`/dev/iep` does not exist on the
+> board** (checked 2026-12-30, kernel `6.18.68-ysp-alpha-6.18-rockchip64`). The
+> forward port drives the RK3588's IEP2 through `/dev/mpp_service` instead. The
+> line is a harmless no-op kept for BSP/vendor kernels where the node appears.
+
+> **A copy in `/etc` hides the packaged rule.** This board still has a hand-made
+> `/etc/udev/rules.d/99-rockchip-codec.rules` from 2026-06-30 (checked 2026-12-30).
+> udev reads only one file of a given name and prefers `/etc`, so package updates to
+> this rule do nothing here. The copy also adds what the package does not:
+> `TAG+="uaccess"` and an ACL for the `gdm` group. Check that the login screen's
+> remote desktop does not need that before you delete it.
 
 ## What's here
 

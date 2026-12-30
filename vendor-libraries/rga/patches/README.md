@@ -49,5 +49,8 @@ git diff --check HEAD~6..HEAD
 `git diff --check HEAD~7..HEAD` reports one inherited vendor-release warning in
 `samples/cfa_demo/CMakeLists.txt`; the local fix commits are whitespace-clean.
 
-Hardware validation is still required before treating padded P010/P210 RKRGA
-paths as shipped.
+**Do not pair this series alone with a current kernel.** It ends before the
+byte-stride commits that match kernel patches `0072`/`0074`, and the result is
+silent wrong chroma. The validated and packaged librga is `26a50ef` on
+`github.com/yisding/librga` `main`; see the
+[shipping guidance](../docs/librga-p010-p210-rkrga.md#shipping-guidance).

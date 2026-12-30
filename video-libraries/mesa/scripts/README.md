@@ -44,7 +44,7 @@ MESA_BUILD=/home/yi/Code/rock-5b/build/mesa/build-codex-main bash run-repro.sh
 
 # 3. dEQP transfer cluster
 MESA_BUILD=/home/yi/Code/rock-5b/build/mesa/build-codex-main \
-  DEQP=/tmp/deqp-gles-ci/modules/gles3/deqp-gles3 \
+  DEQP=<your dEQP build>/modules/gles3/deqp-gles3 \
   bash run-deqp.sh deqp-gles3-transfer-cases.txt
 
 # 4. piglit subset (needs a glvnd-enabled install prefix)

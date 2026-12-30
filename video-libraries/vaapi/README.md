@@ -62,7 +62,7 @@ scope** has no implementation commitment.
 | VP9 Profile 0 decode | Default | Reconstruction conformance, retained-output routing, generic VAAPI and display consumers | Browser selection and sandboxing are consumer results |
 | HEVC Main decode | Default | Broad conformance classification, reconstruction regressions, generic VAAPI and display consumers | Oversize pictures and MPP-native failures remain fail-closed |
 | HEVC Main10 decode | Opt-in | AFBC NV15-to-P010 exactness, metadata, throughput, repeated RGA conversion, and display consumers | Widths below 68 are permanently unsupported; physical HDR and sandboxes are separate |
-| VP9 Profile 2 decode | Opt-in | P010 exactness, throughput, and display evidence | One vector is stack-fingerprint quarantined; physical-output and sandbox gates remain |
+| VP9 Profile 2 decode | Opt-in | P010 exactness, throughput, and display evidence | Physical-output and sandbox gates remain |
 | H.264 Main/High encode | Opt-in | FFmpeg/GStreamer interop, rate control, imports/uploads, multi-slice, concurrency, WebRTC-shaped traffic, sanitizers, and soak | 10-bit input, B-frames, and packed headers are backend walls; modifiers remain rejected |
 | HEVC Main encode | Opt-in | FFmpeg/GStreamer interop, CTU64 contract, imports/uploads, multi-slice, concurrency, sanitizers, and soak | Main/NV12 only; the same backend walls apply |
 | AV1 decode | Unadvertised design | Vendor packet decode and a source-inspected direct-service architecture | No direct VA job compiler, golden replay, state/layout/recovery/film-grain conformance, or application proof |

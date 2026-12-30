@@ -7,7 +7,10 @@
 > `3ea94dbd2e72` (6.18) and `a7a0bc318c43` (mainline)
 > Date: 2026-12-16
 > Trust: MEASURED (board conformance run, kretprobe trace and `strace` on the
-> board; fix KUnit in a KVM guest). The fix has not run on the board.
+> board; fix KUnit in a KVM guest).
+
+> **Gate closed 2026-12-17:** the fix ran on the board and every rotate case
+> passes ([finding](2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md)).
 
 ## Result
 

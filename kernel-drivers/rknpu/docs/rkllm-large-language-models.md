@@ -36,8 +36,10 @@ One tie-in is already established, though: the RKNPU kernel driver this repo
 inspected is **0.9.8, date `20240828`** (see
 [`how-rknpu-works.md` §Evidence](how-rknpu-works.md#evidence-and-limits)), and
 RKLLM's community requirement is **NPU driver ≥ 0.9.6, 0.9.8 recommended**. The
-driver already forward-ported here therefore satisfies RKLLM's kernel-side
-prerequisite; what is unproven is the userspace runtime on this image.
+BSP kernel therefore satisfies RKLLM's kernel-side prerequisite. The kernels this
+project ships do not: they contain mainline `rocket`, not the vendor driver. Other
+people's ports of it are listed in the
+[2026-12-30 survey](../../../findings/2026-12-30-rk3588-npu-drivers-ports-and-rocket.md).
 
 ## 1. Where RKLLM sits relative to RKNN
 
@@ -247,8 +249,9 @@ To make an on-board RKLLM claim to the standard this repo holds RKNN to:
 
 1. Pin the RKLLM toolkit + runtime version and the `.rkllm` model (family, params,
    `w8a8`/`w4a16`, `max_context`).
-2. Record the NPU driver identity on the running image (`cat
-   /sys/kernel/debug/rknpu/version`) and confirm it is ≥ 0.9.6.
+2. Boot a kernel that has the vendor `rknpu` driver, such as Armbian's 6.1 vendor
+   kernel (this project's own kernels have `rocket` instead). Record its identity
+   (`cat /sys/kernel/debug/rknpu/version`) and confirm it is ≥ 0.9.6.
 3. Run a known-prompt generation on a small model (DeepSeek-R1-Distill-Qwen-1.5B
    is the documented easy case), capturing tokens/s, time-to-first-token, and
    peak RSS.

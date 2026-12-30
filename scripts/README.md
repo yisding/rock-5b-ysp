@@ -247,6 +247,10 @@ The SD test script separates the two differences between the failing Armbian
 | `loader-only` | `u-boot.itb` with the empty control DTB | `idbloader.img` (DDR v1.20 and SPL) | A continued failure shows that the DDR/SPL update alone is insufficient. A success instead favors the early-loader path, subject to mixed-stage compatibility. |
 | `both` | OS partitions and every byte outside the raw loader gap | Both raw boot artifacts | Positive-control candidate: tests the complete audited 26.5.1 `current` pair. |
 
+The 26.5.1 `current` package is not installed any more (26.11.6 is, checked
+2026-12-30), and the script rejects other hashes. Get the 26.5.1 package first and
+pass its directory with `--artifact-dir`.
+
 Keep SPI contents, power, peripherals, display, and UART capture identical for
 all four boots. First prove that the untouched new 26.2.1 card reproduces the
 failure. Identify the SD **whole-disk** device carefully; every command below
@@ -299,11 +303,11 @@ Use this order so every comparison begins from identical bytes:
 3. `loader-only`, then restore;
 4. `both`, then restore when evidence capture is complete.
 
-The default artifacts are the audited files in
-`/usr/lib/linux-u-boot-current-rock-5b`. The script requires their known
-SHA-256 values and rejects a zero-byte FIT control DTB. Use `--artifact-dir`
-for a deliberately different candidate; it will still require explicit
-`--allow-unpinned-artifacts` if the hashes differ.
+The script looks in `/usr/lib/linux-u-boot-current-rock-5b` and requires the
+SHA-256 values of the audited 26.5.1 files, so it refuses the 26.11.6 files that are
+there now. It also rejects a zero-byte FIT control DTB. Use `--artifact-dir` for
+the 26.5.1 files or for a deliberately different candidate; the latter still
+requires explicit `--allow-unpinned-artifacts` if the hashes differ.
 
 For writes, the script rejects partitions, the running root disk, mounted child
 partitions, non-512-byte logical sectors, and layouts whose first partition

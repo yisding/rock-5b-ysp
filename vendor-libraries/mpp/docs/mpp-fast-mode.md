@@ -14,7 +14,7 @@ Sources studied:
 
 | Source | Notes |
 |--------|-------|
-| `mpp-rockchip` at `1375813cbbae5ad6861b166475dd8fb672183220` | Current HEAD; all `(~:NNN)` anchors are against this tree. |
+| `mpp-rockchip` at `1375813cbbae5ad6861b166475dd8fb672183220` | HEAD when this was written; all `(~:NNN)` anchors are against this commit. |
 | `mpp/codec/mpp_dec.c` | Capability negotiation, task-count sizing (`mpp_dec_init`, `mpp_dec_update_cfg`). |
 | `mpp/codec/mpp_dec_normal.c` | The two-thread decode loop and the fast-mode control-flow gates. |
 | `mpp/base/mpp_dec_cfg.c`, `mpp/inc/mpp_dec_cfg.h`, `mpp/codec/inc/mpp_dec_impl.h` | Config plumbing and the default value. |

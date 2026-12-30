@@ -106,5 +106,6 @@ that had been wiped, could not have produced a verdict:
 - gray256 and the two historically intermittent RGA2 USERPTR samples were not
   run as their own repeated gate.
 - One iteration per case. A pass here does not exclude an intermittent defect;
-  the H.264 failure rate on this kernel is unmeasured.
+  the H.264 failure rate was measured later that day (see above). Patch `0108`
+  fixes it, [verified on 6.18.65](2026-11-30-forward-port-6-18-65-production-conformance-run.md).
 - No paired comparison against an earlier forward-port or the rewrite.

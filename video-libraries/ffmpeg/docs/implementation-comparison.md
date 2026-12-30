@@ -23,7 +23,7 @@ Comparison points:
 
 | Implementation | Source point | Why it matters here |
 |----------------|--------------|---------------------|
-| upstream FFmpeg 8.1.2 | release tag `n8.1.2` (`38b88335f99e`, 2026-06-17) | ABI-friendly base used by the packaged GNOME Remote Desktop stack. |
+| upstream FFmpeg 8.1.2 | release tag `n8.1.2` (`38b88335f99e`, 2026-06-17) | Upstream `*_rkmpp` baseline. The packaged GNOME Remote Desktop stack used it first and now uses the ffmpeg-rockchip replay on FFmpeg 8.0.3. |
 | ffmpeg-rockchip | `40c412daccf0` (`40c412d`, 2026-04-23) | Rockchip-focused fork used for full CLI hardware transcode validation. |
 
 The `n8.1.2` pin here and the `87bd15dc3c` pin in
@@ -101,8 +101,8 @@ The practical choice in this repo:
 | Need | Best fit | Why |
 |------|----------|-----|
 | Full command-line hardware transcode with scale/CSC | ffmpeg-rockchip | It has `scale_rkrga`/`vpp_rkrga` and keeps frames in dma-buf form. |
-| Distro-style FFmpeg upgrade for applications | upstream FFmpeg 8.1.2 with rkmpp enabled | It is ABI-compatible with the FFmpeg 8.x package set used by Ubuntu/Armbian. |
-| GRD hardware H.264 encode | upstream FFmpeg 8.1.2 plus GRD workarounds | GRD already supplies NV12 DRM PRIME frames; it only needs the encoder bridge. |
+| Distro-style FFmpeg upgrade for applications | the packaged ffmpeg-rockchip replay on FFmpeg 8.0.3 | It keeps the library ABI of Ubuntu's FFmpeg 8.0 (`libavcodec62`) and adds the RGA filters. |
+| GRD hardware H.264 encode | the same package | GRD already supplies NV12 DRM PRIME frames; the replay adds fixed QP and forced IDR. |
 | Constant-quality H.264/HEVC from the CLI | ffmpeg-rockchip | It exposes MPP fixed-QP mode. |
 
 ## 1. Build and registration
@@ -197,42 +197,40 @@ try to be the whole Rockchip frame-management environment. ffmpeg-rockchip does.
 The fork's broader codec list is not the same thing as this repo validating
 every listed codec on RK3588. This repo's maintained `/dev/mpp_service` rewrite
 profile is H.264/H.265/VP9 decode, H.264/H.265 encode, RGA scale/CSC, and a
-separate source-implemented VPU981 AV1 backend. VP8/MPEG/H.263 and JPEG map to
+separate VPU981 AV1 backend. VP8/MPEG/H.263 and JPEG map to
 legacy VPU/JPEG hardware paths that the rewrite does not bind. AV1 is not part
-of RKVDEC2, and the rewrite backend still lacks hardware evidence; the
-V4L2-stateless path remains a separate userspace/API alternative.
+of RKVDEC2; the rewrite's AV1 backend decodes bit-exact on the board (2026-12-28).
+The V4L2-stateless path remains a separate userspace/API alternative.
 
 | Registered userspace name | RK3588 rewrite expectation |
 |---------------------------|----------------------------|
 | `h264_rkmpp`, `hevc_rkmpp` decode | Required and part of the forward-port validation baseline. |
-| `vp9_rkmpp` decode | Required for decoder parity; conformance wrappers now generate VP9 IVF inputs, but hardware logs are still pending. |
+| `vp9_rkmpp` decode | Required for decoder parity; bit-exact on the forward port (2026-07-04) and on the published rewrite (2026-12-28). |
 | `h264_rkmpp`, `hevc_rkmpp` encode | Required and part of the forward-port validation baseline. |
 | `vp8_rkmpp`, MPEG/H.263 RKMPP decode names | Recognized as userspace registrations, but outside the RK3588 rewrite profile unless a current workload proves the legacy VDPU path is needed. |
 | `mjpeg_rkmpp` decode/encode | Recognized as ffmpeg-rockchip registrations, but outside the rewrite profile because the JPEG hardware is separate from RKVDEC2/RKVENC2. |
-| `av1_rkmpp` | Implemented through the rewrite's separate VPU981/VSI `/dev/mpp_service` backend, but not hardware-validated; require the AV1 qualification gates before treating it as supported. |
+| `av1_rkmpp` | Implemented through the rewrite's separate VPU981/VSI `/dev/mpp_service` backend. Bit-exact on the board with IVF input (2026-12-28); MP4 and MKV input still need a check. |
 
 ### AV1 on RK3588: RKMPP vs V4L2 stateless
 
 AV1 is a special case on RK3588. The board has a hardware AV1 decoder, but it is
-not one of the RKVDEC2 cores validated by this YSP forward-port.
+a separate block, not one of the RKVDEC2 cores. The forward port and the
+published rewrite both drive it through `/dev/mpp_service`.
 
 | Path | Current state for this project |
 |------|--------------------------------|
-| ffmpeg-rockchip `av1_rkmpp` | The fork registers an AV1 RKMPP decoder and libmpp has AV1 parser/HAL support, but the kernel side needs the vendor `MPP_DEVICE_AV1DEC` backend. This YSP forward-port does not wire that backend, so `av1_rkmpp` should not be expected to work here. |
+| ffmpeg-rockchip `av1_rkmpp` | The fork registers an AV1 RKMPP decoder and libmpp has AV1 parser/HAL support, but the kernel side needs the vendor `MPP_DEVICE_AV1DEC` backend. Both the forward port and the published rewrite provide that backend, and `av1_rkmpp` decodes bit-exact on both. The suite uses IVF input; MP4 and MKV are not checked yet. |
 | upstream FFmpeg 8.1.2 | Registers `h264_rkmpp`, `hevc_rkmpp`, `vp8_rkmpp`, and `vp9_rkmpp` decoders only. It does **not** register `av1_rkmpp`. |
 | FFmpeg V4L2 M2M | FFmpeg's `*_v4l2m2m` decoders are for stateful mem2mem devices. RK3588's upstream AV1 support is V4L2 **stateless Request API**, so there is no `av1_v4l2m2m` solution for this hardware. |
 | FFmpeg V4L2 Request | Neither upstream FFmpeg 8.1.2 nor the ffmpeg-rockchip tree inspected here contains a stateless V4L2 Request AV1 frontend (`V4L2_CID_STATELESS_AV1_*` driver). AV1 falls back to software/native/libdav1d in FFmpeg. |
 | GStreamer `v4l2codecs` | This is the clearest userspace path for the upstream AV1 decoder: `v4l2slav1dec` is designed for V4L2 stateless AV1 and can output DMABuf-backed frames. |
 | Chromium | Chromium has a V4L2 stateless backend with an AV1 delegate, useful for browser playback experiments rather than CLI transcode. |
 
-The practical transcode consequence: without a working `av1_rkmpp` kernel
-backend, ffmpeg-rockchip AV1 input is software decode -> CPU/system memory ->
-upload/import into the MPP encoder. That is slower mostly because AV1 decode is
-on the CPU and because of extra copies; RGA only matters when the pipeline also
-needs scale/crop/format conversion. A zero-copy AV1-hardware-decode ->
-RGA/MPP-encode path is plausible through the upstream V4L2 stateless decoder,
-but FFmpeg does not currently provide the plumbing in this stack. GStreamer or a
-custom dmabuf-aware pipeline is the more realistic test vehicle.
+The practical transcode consequence: with ffmpeg-rockchip, AV1 input can stay in
+hardware: `av1_rkmpp` decodes, RGA scales or converts, and the MPP encoder
+writes the output. The FFmpeg suite passes this on the forward port and on the
+published rewrite. The upstream V4L2 stateless decoder is a separate path. FFmpeg
+has no plumbing for it in this stack, so use GStreamer to test that one.
 
 References for current userspace candidates:
 
@@ -328,8 +326,9 @@ The important CLI-visible gotcha:
 scale_rkrga=w=640:h=480
 ```
 
-does **not** mean exact 640x480 by default. `scale_rkrga` defaults
-`force_original_aspect_ratio=decrease`, so exact dimensions require:
+does **not** mean exact 640x480 in `40c412d`, where `scale_rkrga` defaults to
+`force_original_aspect_ratio=decrease`. The `ffmpeg-rockchip-81` branches and the
+installed package default to `disable`, so there it is exact. To be safe on both:
 
 ```bash
 scale_rkrga=w=640:h=480:force_original_aspect_ratio=disable

@@ -19,8 +19,9 @@
 > branches, `rk3588-rewrite-6.18@19634f4eebba` and
 > `rk3588-rewrite-mainline@b296374b7520`. Their tracked rewrite/Kconfig/ABI/uAPI
 > files are byte-identical, the manifest contains 92 MPP cases including AV1
-> coverage, and the normal clean-source build passes on both bases. There is no
-> rewrite-kernel AV1 boot, decode, AFBC, fault, recovery, or conformance result.
+> coverage, and the normal clean-source build passes on both bases. Since
+> 2026-12-14 the backend has decoded AV1 bit-exact on the board and passed the
+> conformance suites; AFBC, fault and recovery results are still missing.
 > Sections describing what the July 17 source “currently” lacked are preserved
 > as the pre-implementation design record, not as current status.
 
@@ -29,15 +30,15 @@
 Adding AV1 to the clean-room RKMPP rewrite proved **medium-hard but bounded**.
 The source implementation landed on 2026-07-29 and was subsequently hardened
 for VSI callback/domain retirement, AFBC observation, power-aware auxiliary
-IRQ handling, final address provenance, and reset containment. It remains an
-unqualified source feature: no real rewrite-kernel AV1 request has completed on
-the board.
+IRQ handling, final address provenance, and reset containment. Raster
+decode is proven on the board since 2026-12-14; AFBC output, fault handling and
+recovery are not.
 
 | Design item from this assessment | Current source state | Remaining proof |
 |----------------------------------|----------------------|-----------------|
 | Class-aware VCD/cache/AFBC register image | Implemented with lazy regions and per-region bounds | Real raster and AFBC decode/readback |
 | More than 80 translation/binding slots | Dynamic import/binding capacity and 67/24/12 built-in AV1 tables implemented | Boundary/fault-injection plus real libmpp traffic |
-| Single-core VPU981 backend | `rockchip,av1-decoder` match, ID check, MMIO/clock/reset/IRQ integration implemented | Probe and bit-exact decode on a current rewrite boot |
+| Single-core VPU981 backend | `rockchip,av1-decoder` match, ID check, MMIO/clock/reset/IRQ integration implemented | None: probed and bit-exact since 2026-12-14 |
 | VSI fault ownership | Provider-specific prepare/reserve/release, retained fault records, callback drain, and domain retirement implemented | Injected fault, recovery, subsequent decode, unbind/rebind |
 | Checked AFBC programming | Binding-derived extents and header/payload checks implemented; AFBC IRQ is observational rather than a completion oracle | Independent DMA-retirement evidence or conservative qualification of the VCD completion rule |
 | Diagnostics and tests | AV1 core/timing/fault/AFBC counters plus MPP KUnit coverage implemented | Counter-positive hardware evidence with clean logs |
@@ -242,7 +243,12 @@ hardware and for fault/timeout attribution.
 
 ## Validation sequence
 
-The rewrite still lacks a booted conformance record. Baseline the shared
+Gates 0 and 1 are met: the
+[2026-12-17](../../../findings/2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md)
+and
+[2026-12-28](../../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)
+runs passed every required case, and AV1 decode was bit-exact.
+The original order is kept below. Baseline the shared
 RKVENC2/RKVDEC2/RGA service on the same current-tip image before requiring AV1,
 so common-service failures are not confused with the VPU981 backend.
 

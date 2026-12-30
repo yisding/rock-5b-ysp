@@ -8,8 +8,8 @@ newer copy of the working Armbian kernel:
 - `maxline-wip` adds experimental HDMI 2.1 FRL controller support on top of
   `maxline-public`; VDPU381 VP9 is part of the public profile.
 - Neither profile has booted on the ROCK 5B. Both pass a full native arm64
-  compile gate on `v7.4`, and the `v7.4` source packages were uploaded to
-  the experimental archive on 2026-12-21. There is no hardware result for
+  compile gate on `v7.4`, and the current packages were uploaded to the
+  experimental archive on 2026-12-22 UTC, built there, and are Published. There is no hardware result for
   either.
 - Maxline does not carry the private Rockchip MPP and RGA interfaces used by
   this project's hardware-validated 6.18 media kernel.
@@ -144,9 +144,10 @@ so WIP means “available for bring-up,” not “supported hardware.”
 ## Evidence and recommended use
 
 Both `v7.4` trees passed the source compile gates recorded in
-[`verification.md`](verification.md). The Debian binary package and
-external-module headers results are from the superseded 2026-07-17 profiles;
-they prove the packaging mechanism, not refreshed package artifacts.
+[`verification.md`](verification.md), and Launchpad built and Published both
+profiles' arm64 packages. The payloads of those packages have not been
+inspected. The package-content and external-module headers results are from the
+superseded 2026-07-17 profiles; they prove the packaging mechanism only.
 
 - Keep the combined Armbian 6.18 kernel for the known-working private
   MPP/RGA media stack and as the rollback kernel.

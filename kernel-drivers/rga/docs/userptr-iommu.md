@@ -6,7 +6,7 @@ traces one investigation end to end: the `INTR[0x2]` RGA MMU interrupt that dire
 `virt_addr` imports still map to non-contiguous IOVAs after the obvious fixes, and
 the driver-owned userptr-IOMMU fallback that finally makes scattered userptr work
 without weakening the dma-buf contract. It supersedes six dated findings written
-as the work progressed; those are now tombstones pointing here.
+as the work progressed; those were deleted and remain in the Git history.
 
 > Scope: forward-port kernel `../rock-5b/kernel/linux-6.18-rkvenc-av1-fwport` branch
 > `rk3588-video-6.18`, RGA3 driver `drivers/video/rockchip/rga3/`, the rewrite
@@ -272,7 +272,7 @@ Patch artifacts under [`../patches/rga-userptr-iommu/`](../../patches/rga-userpt
 0001 (forward-port), 0002 (rewrite mapping), 0003 (rewrite debugfs counters).
 The rewrite slice is committed and pushed on both rewrite branches:
 `rk3588-rewrite-6.18` @ `d1cfb432da7f` and `rk3588-rewrite-mainline` @
-`c8a41bb830a6`, and exposes `rk_rga_rewrite/userptr_iommu/{attempt,ok,active,force_remap}`
+`c8a41bb830a6`, and exposes `rk_rga_rewrite/route_b/{attempt,ok,active,force_remap}`
 for direct fallback attribution.
 
 ## 5. dma-buf scatter contract vs BSP
@@ -298,12 +298,12 @@ because dma-bufs can be scattered — that creates ownership and fence/cache-syn
 questions around exporter-owned mappings that the studied BSP path does not take.
 The contract: accept dma-bufs whose mapped attachment is one byte-contiguous,
 non-wrapping, 32-bit-safe span; reject true gaps, descending addresses, wrap, or
-overflow; do not increment `userptr_iommu` counters for dma-buf imports; keep the
+overflow; do not increment the fallback counters for dma-buf imports; keep the
 fallback scoped to driver-owned sg-tables (pinned userptr and the physical-address
-IOMMU path). If real workloads frequently hit dma-buf rejects, the first
-improvement is a contiguous-DMA-span validator that accepts adjacent multi-entry
-mappings — stricter than the BSP's unsafe `orig_nents == 1` case because it proves
-the span before programming base+size.
+IOMMU path). Both drivers accept several mapped entries when they are adjacent
+(forward port `0080`, rewrite `995a0aa710fb`). That is stricter than the BSP's
+unsafe `orig_nents == 1` case because it proves the span before programming
+base+size.
 
 ## 6. Runtime validation
 
@@ -337,10 +337,10 @@ is still INFERRED, not proven — the clean image intentionally carries no posit
 success log/counter in `rga_dma_map_sgt_iommu()`, so the artifacts cannot identify
 which individual import entered the fallback. To close it, boot the debug-tip
 profile or add a temporary breadcrumb/counter and capture one passing case that
-entered the fallback. On the rewrite, patch 0003's `rk_rga_rewrite/userptr_iommu`
-counters exist for exactly this, but need a booted rewrite run
-(`LIBRGA_FORCE_RGA_USERPTR_IOMMU=1` requires `attempt`/`ok` to move and `active`
-to return to 0). The full hardware gate is in
+entered the fallback. On the rewrite, the `rk_rga_rewrite/route_b`
+counters closed this on 2026-12-20: with `force_remap` set, 1040 of 1040 maps
+succeeded, `active` returned to 0 and every copy was bit-exact
+([finding](../../../findings/2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md)). The full hardware gate is in
 [`../patches/rga-userptr-iommu/runtime-validation.md`](../../patches/rga-userptr-iommu/runtime-validation.md).
 
 ## 7. Multi-segment contracts, and why the BSP assumption expired
@@ -378,8 +378,8 @@ kernel must validate rather than assume.
 | Field | Meaning | RGA consequence |
 |---|---|---|
 | `orig_nents` | Physical runs in the original SG table. | May exceed one without being a problem. |
-| `nents` after `dma_map_sg*()` | DMA segments presented to this device. | For RGA3, one segment is the safe admission rule. |
-| Multiple **adjacent** DMA entries | `next_addr == prev_addr + prev_len`. | Byte-contiguous in principle; current checks still reject conservatively. |
+| `nents` after `dma_map_sg*()` | DMA segments presented to this device. | For RGA3 they must form one contiguous span. |
+| Multiple **adjacent** DMA entries | `next_addr == prev_addr + prev_len`. | Byte-contiguous; accepted by both drivers since 2026-07-31. |
 | Gapped or descending entries | The next address does not follow the previous. | Cannot be consumed by RGA3's base-address ABI at all. |
 
 `orig_nents > 1` does not imply the hardware sees scatter; `nents > 1` is not by
@@ -391,10 +391,10 @@ itself proof of a gap. Proving adjacency requires walking the mapped entries.
 |---|---|---|---|
 | USERPTR: scatter, RGA3 DMA map is one span | Accepted via the pinned contract above. | Accepted as normal DMA route. | Accepted at import/per-job mapping. |
 | USERPTR: RGA3 DMA map has true gaps | **Unsafely treated as linear.** | Driver-owned fallback or clean failure. | Driver-owned fallback or clean failure. |
-| USERPTR: RGA2 physical scatter | Internal page table, below 4 GiB. | Internal page table; transient DMA/SWIOTLB service above 4 GiB. | No internal page table; needs one segment or fails. |
+| USERPTR: RGA2 physical scatter | Internal page table, below 4 GiB. | Internal page table; transient DMA/SWIOTLB service above 4 GiB. | Internal page table, built from the RGA2 DMA mapping. |
 | DMA-BUF: scatter, attachment is one IOVA | Accepted. | Accepted. | Accepted per required device mapping. |
-| DMA-BUF: several adjacent mapped entries | Used as if linear, without proof. | Rejected conservatively on RGA3. | Rejected conservatively. |
-| DMA-BUF: gapped/descending RGA3 attachment | **Unsafely treated as linear.** | Rejected; no userptr fallback. | Rejected; no userptr fallback. |
+| DMA-BUF: several adjacent mapped entries | Used as if linear, without proof. | Accepted after the adjacency check. | Accepted after the adjacency check. |
+| DMA-BUF: gapped/descending RGA3 attachment | **Unsafely treated as linear.** | Rejected; no userptr fallback. | Rejected; no userptr fallback. RGA2 takes it through its page table if the job forces that core. |
 
 The deliberate asymmetry in the last two rows is the §5 ownership rule: a
 discontinuous *exporter-owned* attachment is rejected rather than replaced,
@@ -427,17 +427,17 @@ BEHAVIORAL-SMOKE-PASSED:
 
 Still pending:
 
-- **Direct fallback attribution** (forward-port and rewrite). Behavioral smoke
-  passed, but no run has yet shown, per-import, that `rga_dma_map_sgt_iommu()` (or
-  the rewrite `userptr_iommu` counters) actually executed for a passing case.
+- **Direct fallback attribution on the forward-port.** Behavioral smoke passed,
+  but no run has yet shown, per-import, that `rga_dma_map_sgt_iommu()` actually
+  executed for a passing case. On the rewrite this is closed (2026-12-20).
 - **The per-segment bounce trigger is UNRESOLVED.** Why the generic iommu-dma path
   returns backwards, per-segment IOVAs for these buffers (rather than the stock
   coalesced path) is a leading hypothesis only. Not load-bearing — `contiguous=0`
   is measured, so the reject and the fallback are correct regardless — but it
   would take one more DIAG field to nail.
 - **A dma-buf negative gate** (multi-segment attachment rejected cleanly under the
-  single-span contract, `userptr_iommu` counters unmoved) should be added before
-  promoting the rewrite from build-verified to runtime-proven.
+  single-span contract, `route_b` counters unmoved) is still missing. The rewrite
+  has otherwise passed conformance on the board since December 2026.
 
 Standing recommendation: RGA3 requires dma-buf / physically-contiguous input;
 scattered userptr otherwise routes to the RGA2 core (`RGA_MMU`, its own page-table

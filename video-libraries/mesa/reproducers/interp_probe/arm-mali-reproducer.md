@@ -43,11 +43,11 @@ in [`README.md`](README.md) to the last bit.
 
 **Conclusion: the drift is hardware, not a driver bug.** Two stacks that share
 only the GPU — different EGL/GL userspace, different shader compilers, different
-kernel driver (`bifrost_kbase` vs Panfrost) — produce the same bits. Both are
-faithfully driving the Mali-G610 Valhall fixed-function varying interpolator,
-which carries the value at roughly 10 fractional bits (~`2⁻¹⁰`) of precision.
-Switching to the ARM blob does not avoid it; a fix must avoid relying on
-high-magnitude `highp` varyings. Full write-up:
+kernel driver (`bifrost_kbase` vs Panfrost) — produce the same bits. Switching to
+the ARM blob does not avoid it. **Correction, 2026-07-22:** this is a hardware
+erratum, not a ten-fractional-bit limit. With Mesa, a zero-valued polygon offset
+or depth bias makes the varying exact; that has not been tried on the ARM blob.
+Full write-up:
 [`../../docs/arm-mali-blob-stack.md`](../../docs/arm-mali-blob-stack.md) → "Runtime Results".
 
 ## ⚠ Use the X11 variant. The GBM variant crashes the kernel.
@@ -131,8 +131,8 @@ last pixel x=12287: v=12275.5312 expected=12287.5 relative_error=9.741e-04 (0.99
   this line is the proof the blob answered.
 - Trust a `varying` failure only when the `fragcoord` control at the same width
   passed first.
-- `relative_error` is also printed as a multiple of `2⁻¹⁰`, the interpolator's
-  approximate precision floor.
+- `relative_error` is also printed as a multiple of `2⁻¹⁰`, the size of the error
+  at these widths. It is not a precision limit of the interpolator.
 
 ## See also
 

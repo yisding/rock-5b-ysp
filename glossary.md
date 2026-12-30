@@ -48,8 +48,8 @@ when comparing the encoder and decoder or reconstructing the Armbian port.
   RK3588 lacks IEP2.
 - **IEP2** — RK3588's fixed-function image-enhancement/deinterlacing block.
   The BSP binds `rockchip,iep-v2` and exposes it as MPP client 28 through
-  `/dev/mpp_service`, not `/dev/iep2`. The current 6.18 forward port omitted
-  its driver and DT nodes. Full audit: [RK3588 IEP2 versus VDPP](./kernel-drivers/iep2/docs/rk3588-iep2-vdpp.md).
+  `/dev/mpp_service`, not `/dev/iep2`. The 6.18 forward port
+  has carried its driver and DT nodes since patches `0088`–`0089`. Full audit: [RK3588 IEP2 versus VDPP](./kernel-drivers/iep2/docs/rk3588-iep2-vdpp.md).
 - **VDPP** — *Video Display Post Processor* in libmpp's build option, a
   separate Rockchip hardware family and MPP client 29. RK3528/RK3576 have
   explicit VDPP instances; RK3588 has no documented or BSP-addressable VDPP

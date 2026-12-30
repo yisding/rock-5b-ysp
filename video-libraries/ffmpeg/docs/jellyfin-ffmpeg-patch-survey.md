@@ -140,8 +140,7 @@ Validation after applying:
 
 The external `ffmpeg-rockchip-81` patch import was originally committed as
 `214772cbdb86374dd70470e2df2801da3ded4224` on `refactor/section-c`. Its unique
-work is now part of all three published canonical branches:
-`main@8b57e531d1fc`, `ffmpeg-80@be753f3bbb2c`, and
-`ffmpeg-81@8d3ca020b6a2`. The YSP PPA export metadata still targets the earlier
-packaged commit until a separate versioned source-package pass retargets
-`FFMPEG_COMMIT`, updates version metadata, and generates a new changelog entry.
+work is part of all three published canonical branches, first at
+`main@8b57e531d1fc`, `ffmpeg-80@be753f3bbb2c`, and `ffmpeg-81@8d3ca020b6a2`. The
+system package does not include it: it is built from
+`fix/rkmpp-output-timeout`, a separate replay on FFmpeg 8.0.

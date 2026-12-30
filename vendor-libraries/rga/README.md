@@ -2,7 +2,7 @@
 
 The userspace RGA library (`librga`): the 2D API, buffer import (fd or virtual
 address), command normalization, and core-profile selection over `/dev/rga`.
-Source lives in the sibling `librga` / `librga-src` trees.
+Source lives in the sibling tree `../rock-5b/rockchip-userspace/librga-fork`.
 
 ## Brief
 

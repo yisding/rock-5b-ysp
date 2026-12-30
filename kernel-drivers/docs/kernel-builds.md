@@ -17,7 +17,7 @@ flowchart LR
     BK --> MAX[maxline-* flavors\nmaxline/build-kernel.sh]
     LOCAL --> DEBS[installable .debs\narmbian-build/output/debs]
     PPA --> SRC[unsigned source packages\npackaging/ppa/out/artifacts]
-    MAX --> MDEB[pinned 2026-08-02 packages\npackaging/ppa/out/maxline]
+    MAX --> MDEB[pinned 2026-12-21 packages\npackaging/ppa/out/maxline]
 ```
 
 ## Package slots
@@ -48,14 +48,15 @@ Two slots are **not** ours and must never be written by these scripts:
 
 Making a custom `BRANCH` work needs three `declare -g` lines in each flavor's
 `config-rock5b-*.conf.sh` — `KERNEL_MAJOR_MINOR`, `LINUXFAMILY`, `LINUXCONFIG`.
-Armbian's `rockchip64_common.inc` sets those from a `case $BRANCH in
-current|edge|bleedingedge`, and a branch it does not know falls straight through,
+Armbian's `rockchip64_common.inc` sets those from a `case $BRANCH in` that lists
+`oldlts`, `current`, `edge` and `bleedingedge`; any other branch falls straight through,
 after which the build aborts with *"BAD config, missing KERNEL_MAJOR_MINOR"*.
 
 `LINUXCONFIG` deliberately does **not** follow the slot for production flavors:
 it names the config *file* Armbian reads, and production builds keep using
-Armbian's stock `linux-rockchip64-current.config` so the config hash stays
-comparable across the re-slot. (Pointing it at a slot-named file seeded from
+Armbian's stock 6.18 config so the config hash stays comparable across the
+re-slot. That file is `linux-rockchip64-oldlts.config` since 2026-12-24;
+`linux-rockchip64-current.config` is the 7.3 config now. (Pointing it at a slot-named file seeded from
 `/boot/config-$(uname -r)` silently moved `C####` `b831` → `435e`.) The debug
 flavors do seed per-slot configs, deliberately, and each under its own slot name.
 
@@ -63,14 +64,15 @@ flavors do seed per-slot configs, deliberately, and each under its own slot name
 
 | Flavor | Builds | Source tree (branch) | Config | Output / install path |
 |--------|--------|----------------------|--------|----------------------|
-| `forward-port` | Production forward-port kernel (vendor MPP/RGA/AV1 port, self-contained DT) | `../rock-5b/kernel/linux-6.18-rkvenc-av1-fwport` (HEAD) | stock Armbian `rockchip64-current`; opt-in `IOMMU_DEBUG=yes` extension | `.debs`; install via [`install-combined-kernel.sh`](../scripts/README.md#the-scripts), validate via `validate-combined.sh` |
+| `forward-port` | Production forward-port kernel (vendor MPP/RGA/AV1 port, self-contained DT) | `../rock-5b/kernel/linux-6.18-rkvenc-av1-fwport` (HEAD) | stock Armbian `rockchip64-oldlts`; opt-in `IOMMU_DEBUG=yes` extension | `.debs`; install via [`install-combined-kernel.sh`](../scripts/README.md#the-scripts), validate via `validate-combined.sh` |
 | `forward-port-debug` | KASAN/lockdep debug build of the forward-port kernel ("Kernel A") | same as `forward-port` | [`config-rock5b-debug-kernel.conf.sh`](../scripts/debug-kernel/config-rock5b-debug-kernel.conf.sh) + shared [instrumentation fragment](../scripts/debug-kernel/ysp-debug-instrumentation.conf.sh), seeded from `/boot/config-$(uname -r)` | `.debs`; install/hold/rollback via [`debug-kernel/`](../scripts/debug-kernel/README.md) |
-| `rewrite` | Non-debug clean-room rewrite candidate (rewrite drivers, vendor MPP/RGA off) | `../rock-5b/kernel/linux-6.18-rkvenc` (**must be on `rk3588-rewrite-6.18`, clean**) | stock Armbian `rockchip64-current` | `.debs`; install via `SLOT=video-rewrite install-combined-kernel.sh`. This is the performance-valid candidate flavor, not a production-readiness claim; current-tip hardware qualification is open. |
-| `rewrite-debug` | KASAN/lockdep debug build of the clean-room rewrite kernel (rewrite drivers + 263 KUnit cases built in, vendor MPP/RGA off) | `../rock-5b/kernel/linux-6.18-rkvenc` (**must be on `rk3588-rewrite-6.18`, clean**) | [`config-rock5b-rewrite-debug-kernel.conf.sh`](../scripts/debug-kernel/config-rock5b-rewrite-debug-kernel.conf.sh) + the same shared fragment | `.debs`; same [`debug-kernel/`](../scripts/debug-kernel/README.md) install flow |
+| `rewrite` | Non-debug clean-room rewrite candidate (rewrite drivers, vendor MPP/RGA off) | `../rock-5b/kernel/linux-6.18-rkvenc` (**must be on `rk3588-rewrite-6.18`, clean**) | stock Armbian `rockchip64-oldlts` | `.debs`; install via `SLOT=video-rewrite install-combined-kernel.sh`. This is the performance-valid candidate flavor, not a production-readiness claim; current-tip hardware qualification is open. |
+| `rewrite-debug` | KASAN/lockdep debug build of the clean-room rewrite kernel (rewrite drivers + 267 KUnit cases built in, vendor MPP/RGA off) | `../rock-5b/kernel/linux-6.18-rkvenc` (**must be on `rk3588-rewrite-6.18`, clean**) | [`config-rock5b-rewrite-debug-kernel.conf.sh`](../scripts/debug-kernel/config-rock5b-rewrite-debug-kernel.conf.sh) + the same shared fragment | `.debs`; same [`debug-kernel/`](../scripts/debug-kernel/README.md) install flow |
 | `ppa-forward-port` | Unsigned source package `linux-rockchip64-ysp` for the normal PPA | production patches staged automatically by the separate `armbian-build-ppa` checkout in its `ppa-forward-port` kernel lane (see [`kernel-forward-port/`](../../packaging/ppa/kernel-forward-port/README.md)) | package `debian/config` | source artifacts under `packaging/ppa/out/artifacts` |
 | `ppa-rewrite-6.18` | Unsigned source package `linux-rockchip64-ysp-alpha-6.18` (co-installable rewrite kernel) | pinned composite commit of `linux-6.18-rkvenc` (see [`kernel-rewrite-alpha-6.18/`](../../packaging/ppa/kernel-rewrite-alpha-6.18/README.md)) | package `debian/config` | source artifacts under `packaging/ppa/out/artifacts` |
 | `ppa-rewrite-7.2-rc3` | Unsigned source package `linux-rockchip64-ysp-alpha-7.2-rc3` | pinned composite commit of `linux` (see [`kernel-rewrite-alpha-7.2-rc3/`](../../packaging/ppa/kernel-rewrite-alpha-7.2-rc3/README.md)) | package `debian/config` | source artifacts under `packaging/ppa/out/artifacts` |
-| `maxline-public` / `maxline-wip` | Maximum-mainline packages pinned to Linux `7.2-rc6`, Torvalds `master@075b74841bd0` | `../rock-5b/kernel/linux` at pinned integration commits; separate `next-20260731` validation branches (see [`maxline/`](../../kernel-versions/maxline/README.md)) | maxline `config/` | `packaging/ppa/out/maxline/package-<profile>` |
+| `ppa-rewrite-7.2-rc5`, `ppa-rewrite-7.3-rc2`, `ppa-rewrite-7.4` | The same for later mainline bases; [`kernel-rewrite-alpha-7.4/`](../../packaging/ppa/kernel-rewrite-alpha-7.4/README.md) is the newest | pinned composite commit of `linux` | package `debian/config` | source artifacts under `packaging/ppa/out/artifacts` |
+| `maxline-public` / `maxline-wip` | Maximum-mainline packages pinned to Linux `v7.4@87b69755cfd3` | `../rock-5b/kernel/linux` at pinned integration commits (see [`maxline/`](../../kernel-versions/maxline/README.md)) | maxline `config/` | `packaging/ppa/out/maxline/package-<profile>` |
 
 Not flavors of this entry point, but part of the same delivery picture:
 
@@ -96,18 +98,15 @@ BASE_TAG=v6.18.42 build-kernel.sh rewrite-debug       # expert patch-base overri
 By default, `build-kernel.sh` selects the newest final `v6.18.x` tag reachable
 from the chosen flavor tree, falling back to `v6.18` when the tree is based on
 the initial release. This keeps a rebased tree's upstream stable history out of
-the generated userpatch series: the current forward-port tree resolves to
-`v6.18`, while the current rewrite tree resolves to `v6.18.42`. An explicit
+the generated userpatch series: on 2026-12-30 both the forward-port and the
+rewrite tree resolve to `v6.18.71`. An explicit
 `BASE_TAG=` is validated as an ancestor and prints a warning when it differs
 from the automatic boundary.
 
-This patch boundary does **not** choose the kernel Armbian compiles. The
-forward-port tree correctly exports its 92 commits from `v6.18`, and Armbian
-then applies those patches to its rolling `linux-6.18.y` checkout — 6.18.43 at
-the 2026-08-07 tips. The rewrite tree already contains the 6.18.42 stable
-history, so its
-automatic patch boundary is `v6.18.42`; Armbian still compiles it on the same
-rolling 6.18.43 base. `ARMBIAN_KERNELBRANCH=commit:<sha>` is the separate knob
+This patch boundary does **not** choose the kernel Armbian compiles. On
+2026-12-30 the forward-port tree exports its 109 commits and the rewrite tree its
+533 from `v6.18.71`, and Armbian applies them to its rolling `linux-6.18.y`
+checkout, which may already be a newer 6.18.y. `ARMBIAN_KERNELBRANCH=commit:<sha>` is the separate knob
 for pinning that compiled base.
 
 ### `--patch-only`: staging a selected worktree for a source-package cut
@@ -205,9 +204,9 @@ correctly staged worktree.
 
 Mechanics preserved from the validated engine: rolling `linux-6.18.y` by
 default with `ARMBIAN_KERNELBRANCH=commit:<sha>` for reproducible rebuilds,
-core media patch exclusions for the self-contained DT, `USE_CCACHE` **as a
-compile.sh argument** (the Docker relaunch drops env vars — [ccache
-guide](./kernel-build-ccache.md)), stale debug-config sweep with
+core media patch exclusions for the self-contained DT, `ENABLE_EXTENSIONS=ccache`
+**as a compile.sh argument** (the Docker relaunch drops env vars, and Armbian
+ignores `USE_CCACHE` since 2026-09-27 — [ccache guide](./kernel-build-ccache.md)), stale debug-config sweep with
 `CLEAN_LEVEL=make-kernel` escalation on config-class transitions, and the final
 `P####-C####` hash print consumed by the installers.
 
@@ -241,7 +240,7 @@ but two builds of identical source no longer produce a byte-identical vmlinux.
 - Debug kernels: [`debug-kernel.md`](./debug-kernel.md) §4–§7 (crash capture, install, rollback).
 - Rewrite kernels: [`conformance.md`](../tests/conformance.md) and the
   [conformance-gap audit](./rewrite-conformance-gap-audit.md) hardware gates
-  (263-case booted KUnit report, paired suites).
+  (267-case booted KUnit report, paired suites).
 - PPA packages: per-package READMEs above; publication state in
   [`packaging/ppa/`](../../packaging/ppa/README.md) and watchlist W05.
 - Maxline: [recovery-first install order](../../kernel-versions/maxline/README.md#install-and-test-order).

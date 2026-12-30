@@ -16,7 +16,9 @@ Behavior-preserving cleanup patches for the clean-room rewrite drivers.
 
 ## Source state
 
-Prepared against the maintained branch heads after cleanup:
+**Already applied:** the published rewrite branches contain all seven, so the
+command below is only for a tree at the older base. Prepared against the
+maintained branch heads of that time:
 mainline `a7a308ab63454` and 6.18 `9030386c8bcca`. Because the tracked
 rewrite sources remain byte-identical across both branches, patches
 `0003` onward are relative to the preceding series and the combined

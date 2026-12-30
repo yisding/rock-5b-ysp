@@ -99,8 +99,8 @@ The commit removes all 16 `spec@arb_texture_query_levels@execution@*` Crash
 entries (both `afbcp-` and plain variants) from
 `src/panfrost/ci/panfrost-g610-fails.txt` — see §1 for the exact list.
 
-UNVERIFIED: no local piglit run artifacts survive on the dev box (no piglit
-checkout was found on 2026-07-01), so the removals are documented from the
+UNVERIFIED: no local piglit run covers this (the 2026-07-03 piglit build is gone; see
+[`rebuild-and-test.md`](rebuild-and-test.md) for the recipe), so the removals are documented from the
 commit itself; a fresh piglit `arb_texture_query_levels` run on the board
 would re-confirm them.
 
@@ -111,7 +111,7 @@ Branch `panfrost-texture-blit` = upstream main `feeb6209135`
 The transfer-mode investigation ([`blit-precision.md`](blit-precision.md),
 [`validation.md`](validation.md)) forked separately from a newer main
 (`c05334058d5`, 2026-06-22) but is *conceptually* based on the same !38433
-patch — see the provenance table in [`README.md`](../README.md).
+patch.
 
 ## 6. Build Notes (Board-Local)
 

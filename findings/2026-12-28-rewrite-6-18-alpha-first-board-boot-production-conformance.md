@@ -137,6 +137,9 @@ paired audit of a PPA kernel does not pass yet.
 
 ## Verification gate
 
+*Updated 2026-12-30: the branch is now `41f06bffdc94` on 6.18.71 with 112 + 155 cases
+([finding](2026-12-30-kernel-lines-on-6-18-71-and-7-4.md)); use that tip.*
+
 Build `rewrite-debug` from `f83a72ab6867`, boot it, and require 111 + 155 KUnit with
 live lockdep. Then run the default conformance set, `ioctl-fuzz-kasan`,
 `iommu-stress` and `recovery-stress`, and last the unbind and rebind checks from the

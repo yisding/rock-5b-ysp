@@ -19,11 +19,11 @@
 >   on a vendor kernel. No vendor-kernel reproduction exists. The claim that
 >   `develop-5.10`/`develop-6.1` carry the same defect is **CODE-INSPECTED**
 >   against the pinned tips in the table, not measured.
-> - The raw physical-import probe is **disabled in every recorded ABI run** on
->   this box: `physical_import_probe          disabled` appears in all 26
->   `norm`/`raw` logs across the 13 distinct `tests/logs/abi-replay/` runs, and
->   the probe never appears enabled in any of them. Those logs are gitignored,
->   so this is not independently checkable from a clone.
+> - The raw physical-import probe is **disabled in every recorded forward-port
+>   ABI run** on this box, so the fix below has no runtime result there. On the
+>   rewrite it ran on 2026-12-20 and 2026-12-28 and was refused with
+>   `EOPNOTSUPP`, as intended. Those logs are gitignored, so this is not
+>   independently checkable from a clone.
 
 ## Scope and conclusion
 
@@ -50,14 +50,9 @@ not mean the smaller RGA driver in mainline Linux.
 Forward-port commit `1c9a110129fe` now implements the minimal crash fix. It is
 represented by patch `0039` in
 [`patches/forward-port-rk3588`](../../patches/forward-port-rk3588/README.md).
-The published `6.18.38+rk3588av1fwport20260716` package predates that commit
-and remains vulnerable until a rebuilt package is installed and booted.
-Hardened version
-`6.18.38+rk3588av1fwport20260716.1-0ubuntu1~rk1` passed both a full Armbian
-integration build and a full binary build from the exact exported PPA source.
-Launchpad accepted its signed source as pending publication `18624583` and
-started arm64 build `33407863`; do not treat the fix as live until Launchpad
-publishes that version and the board boots it.
+Only the `6.18.38+rk3588av1fwport20260716` package predates that commit. Every
+later one contains the fix, including 6.18.68 (`0001`–`0109`), which the board has
+booted since 2026-12-15.
 
 ## Observed failure
 
@@ -198,12 +193,12 @@ minimal crash fix.
 
 ## Test containment
 
-Raw physical-address generation is now opt-in — and it has never actually been
-opted into. Every recorded ABI-replay run on this box prints
-`physical_import_probe          disabled` (26 `norm`/`raw` logs across 13
-distinct runs under the gitignored `kernel-drivers/tests/logs/abi-replay/`);
-the probe appears enabled in none of them. The containment below is therefore
-effective, but it also means no post-fix runtime evidence for this path exists.
+Raw physical-address generation is now opt-in. On the forward port it has never
+been opted into: every recorded ABI-replay run there prints
+`physical_import_probe          disabled`. The containment below is therefore
+effective, but it also means no post-fix runtime evidence for the forward port
+exists. The rewrite runs of 2026-12-20 and 2026-12-28 enabled it and got the
+expected `EOPNOTSUPP`.
 
 | Harness | Explicit opt-in |
 |---------|-----------------|
@@ -216,10 +211,8 @@ physical probe and require `-EOPNOTSUPP`, preserving the rewrite negative gate.
 Setting either `*_EXPECT_*_PHYSICAL_REJECT=1` also enables the matching probe
 for backward compatibility.
 
-Do not enable raw physical probes on the published 20260716 forward kernel.
-After the `.1` package containing `1c9a110129fe` is published, installed, and
-booted,
-capture a dmesg/ramoops baseline and run the targeted negative probe first:
+Do not enable raw physical probes on the 20260716 forward kernel. On any later
+one, capture a dmesg/ramoops baseline and run the targeted negative probe first:
 
 ```bash
 ABI_PROBE_ENABLE_RGA_PHYSICAL=1 bash kernel-drivers/tests/abi-probe.sh

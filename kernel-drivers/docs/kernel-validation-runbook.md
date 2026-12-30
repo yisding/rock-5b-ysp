@@ -65,9 +65,9 @@ repointing or reinstalling from an SD rescue boot, so recovery is staged
   rescue-accessible storage. Same-version rebuilds clobber the good files on
   `dpkg -i`, and only `kernel-revert.sh reinstall <deb>` gets them back.
 - Verify an SD rescue boot that reaches the internal root actually works.
-- The installers enforce this: both
-  [`../scripts/install-combined-kernel.sh`](../scripts/README.md) and the
-  debug installer refuse to run without `RECOVERY_READY=1`, and require the
+- The installer enforces this:
+  [`../scripts/install-kernel.sh`](../scripts/README.md) refuses to run without
+  `RECOVERY_READY=1`, and requires the
   exact `PHASH='P####-C####'` so the wrong deb set cannot be installed.
 - Maxline first boots follow the stricter recovery-first order in
   [`maxline/README.md`](../../kernel-versions/maxline/README.md):
@@ -182,10 +182,10 @@ individual suites). Use `--plan` first and `--only` for a focused run. Logs land
 `RUN_ID=YYYYMMDD-HHMMSS`; every suite brackets its workload with the dmesg
 fatal scan and records `summary.tsv` + `artifacts.tsv` (byte counts +
 SHA-256s). Reference required-case counts (they grow with optional media —
-read `summary.tsv`, not folklore): MPP matrix 12/12 (KASAN set; ~30 full),
-FFmpeg 24 cases with AV1 promoted (bit-exact PSNR `inf` for
-H.264/H.265/VP9/AV1, Main10→P010 RGA), GStreamer ~102 required, librga suite
-47, librga im2d smoke 28 with `LIBRGA_SMOKE_10BIT=1`.
+read `summary.tsv`, not folklore). The production runs of 2026-12-16 (forward
+port) and 2026-12-28 (rewrite) both required MPP 12, librga 31, GStreamer 103 and
+FFmpeg 14 cases. FFmpeg adds 11 diagnostic cases, AV1 among them, and H.264, HEVC,
+VP9, AV1 and Main10 P010 decode is bit-exact.
 
 Production profile IDs are the target names. Instrumented profiles append the
 configuration (`forward-port-kasan`, `rewrite-kcsan`), preventing sanitizer
@@ -196,8 +196,8 @@ For a kernel replacing a validated one, finish with the comparators
 (`*-suite-compare.sh`) against the last validated run: any required
 baseline-pass that the candidate fails, artifact SHA mismatch, or slowdown
 beyond `PERF_MAX_RATIO` is a regression. The rewrite additionally requires
-its paired-evidence audit (`rewrite-evidence-audit.sh`) and 246 green booted
-KUnit cases — see
+its paired-evidence audit (`rewrite-evidence-audit.sh`) and every KUnit case in
+the [manifest](../tests/rewrite-kunit-manifest.tsv) green on the booted kernel — see
 [`rewrite-validation-plan.md`](./rewrite-validation-plan.md) §7 for its full
 definition of done.
 

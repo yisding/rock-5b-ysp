@@ -222,6 +222,8 @@ request:
   carries v3 because it is the only public implementation.
 - `accel/rocket` DVFS is at v2 and still deferred for the reason recorded in
   September: it needs the unmerged RK3576 NPU enablement base.
+  *Corrected 2026-12-30: the parts it needs are in `v7.4`, so it can be ported
+  ([trial](2026-12-30-rk3588-npu-drivers-ports-and-rocket.md#trial-rocket-dvfs-on-the-maxline-tree)).*
 - New in Collabora's status table and **not** carried: HDMI 8K v3, HDMI VRR
   v2, IEP2 v6, VDPU720 JPEG decoder v8, Hantro fault recovery v4, VOP2
   clocking/sync fixes v4, DW-DP HDR v1, GPIO-HPD eDP v9, CAN TX stall fix

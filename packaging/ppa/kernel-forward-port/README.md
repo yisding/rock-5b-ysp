@@ -37,7 +37,7 @@ and its three arm64 binaries were `Published` at 13:17 UTC.
 **Uploaded 2026-12-15:**
 `6.18.68+rk3588av1fwport20261215-0ubuntu1~rk1` — the unchanged `0001`–`0109`
 forward-port series, rebased onto longterm Linux 6.18.68 (`a3c82e3f4eda`) as
-`a19115942524`, which is also the fork's `rk3588-video-6.18` tip now. All 109
+`a19115942524`, which was then also the fork's `rk3588-video-6.18` tip. All 109
 patches replayed with identical `git patch-id --stable` diffs, and 6.18.68
 changes none of the files the series touches. The Armbian build input stays
 at `bb94f01e`, because Armbian main has no rockchip64-6.18 change since; its
@@ -604,8 +604,8 @@ those paths permanently — while changing no config relative to `~rk2`
 and source `.changes` with `0FDDE6BC…AA2228E6` (`gpg --verify` good); `dput`
 to `ppa:yi-ding/ubuntu-rock-5b` completed client-side and wrote
 `linux-rockchip64-ysp_6.18.40+rk3588av1fwport20260729-0ubuntu1~rk1_source.ppa.upload`.
-**Launchpad processing pending** — confirm source acceptance, the arm64
-build, then install/boot and re-run the interrupted RDP login gate.
+Its Launchpad result was not recorded here; the later packages above
+replaced it.
 
 **Superseded 2026-07-25 upload:** `6.18.40+rk3588av1fwport20260725-0ubuntu1~rk1`
 — a **production (non-debug)** source package of `rk3588-video-6.18` tail
@@ -622,8 +622,7 @@ RGA UV-offset calculations. `debsign` signed the `.dsc`, `.buildinfo`, and
 source `.changes` with `0FDDE6BC…AA2228E6`; `gpg --verify` passed; `dput` to
 `ppa:yi-ding/ubuntu-rock-5b` completed client-side and wrote
 `linux-rockchip64-ysp_6.18.40+rk3588av1fwport20260725-0ubuntu1~rk1_source.ppa.upload`.
-**Launchpad processing pending** — confirm source publication, arm64 build,
-install, boot, conformance, and rollback.
+It was published, installed and booted, and has been superseded since.
 
 The previously uploaded candidate: `6.18.38+rk3588av1fwport20260724-0ubuntu1~rk1`
 — production source of tail `0001`–`0073`, adding the RGA3 raster 10-bit
@@ -658,10 +657,10 @@ instead of being mixed into the current-state summary. The compact
 [archive incident record](../history/2026-07-06-ubuntu-rock-5b-upload-log.md)
 retains only the cross-package recovery decisions.
 
-The current kernel delivery path is still the Armbian wrapper in
-[`../../../kernel-drivers/scripts/build-kernel.sh`](../../../kernel-drivers/scripts/build-kernel.sh),
-which produces local binary `.deb`s under the external Armbian build workspace.
-Launchpad PPAs accept source uploads (`.dsc` + `*_source.changes`), not arbitrary
+The PPA is the delivery path for the production kernel. The Armbian wrapper in
+[`../../../kernel-drivers/scripts/build-kernel.sh`](../../../kernel-drivers/scripts/build-kernel.sh)
+also produces local binary `.deb`s, mainly debug kernels, under the external
+Armbian build workspace. Launchpad PPAs accept source uploads (`.dsc` + `*_source.changes`), not arbitrary
 prebuilt binary kernel `.deb`s, so those local artifacts cannot be added to
 `ppa:yi-ding/ubuntu-rock-5b` directly.
 
@@ -674,8 +673,8 @@ The package remains conservative and recovery-friendly:
 | Source package | `linux-rockchip64-ysp`; do not reuse Armbian's source name until the upgrade/recovery behavior is proven. |
 | Binary packages | Co-installable names first: `linux-image-ysp-rockchip64`, `linux-dtb-ysp-rockchip64`, and `linux-headers-ysp-rockchip64`. A later drop-in package can replace `linux-image-current-rockchip64` after boot/revert testing. |
 | Architecture | `arm64` only. |
-| Kernel variant | Armbian `rockchip64-current` 6.18 worktree with the self-contained-DT RK3588 MPP/RGA/AV1/IEP2 forward port applied. The older convert-in-place combined kernel can use the same source-package shape later if needed. |
-| Upload state | `20260811` Linux 6.18.44 source carrying exact `0001`–`0097` is signed, extraction/source/config verified, client-uploaded, and accepted as Pending source publication `18669946`; arm64 build, binary publication, install, and boot remain unverified. The preceding `20260808` `0096` source and binaries are Published, installed, and booted with partial qualification: identity/ABI/MPP and 30/31 librga cases pass. The broader 6.18.42 campaign remains the fully integrated hardware baseline. |
+| Kernel variant | Armbian `rockchip64-oldlts` 6.18 worktree with the self-contained-DT RK3588 MPP/RGA/AV1/IEP2 forward port applied. The older convert-in-place combined kernel can use the same source-package shape later if needed. |
+| Upload state | `20261230` Linux 6.18.71 source carrying `0001`–`0109` (`267beb21927c`) and its three arm64 binaries are Published (source `19271147`, build `34782768`); not installed. The last forward-port package that ran on the board is `20261215`, the same series on 6.18.68, which passed production conformance on 2026-12-16. |
 
 ## Source Inputs
 
@@ -688,7 +687,7 @@ that grouped root.
 | Patched Armbian kernel worktree | `KERNEL_PPA_REPO=$WORKSPACE_ROOT/build/kernel/rock5b-kernel-build/armbian-build-ppa/cache/sources/linux-kernel-worktree/6.18__rockchip64__arm64__ppa-forward-port` |
 | Production kernel config | `KERNEL_PPA_CONFIG=$ROOT/packaging/ppa/kernel-forward-port/debian/config/arm64-rockchip64.config` |
 | Source package name | `KERNEL_PPA_SOURCE=linux-rockchip64-ysp` |
-| Upstream version | `KERNEL_PPA_UPSTREAM_VERSION=6.18.44+rk3588av1fwport20260811` |
+| Upstream version | `KERNEL_PPA_UPSTREAM_VERSION=6.18.71+rk3588av1fwport20261230` |
 
 The exporter copies the patched worktree contents, including Armbian patch
 changes and untracked patch-added files, while excluding `.git`, `.config`,
@@ -699,9 +698,9 @@ build products, `.orig` backups, and `debian/`. It then overlays this directory'
 ## Debian helper scripts
 
 These helpers are invoked by `debian/rules`, not directly by board users. The
-same source-package-local copies ship in both alpha-kernel directories so every
-export is self-contained; `scripts/check-doc-consistency.py` enforces that all
-three copies remain byte-identical.
+same source-package-local copies ship in `kernel-sgguard/` and every rewrite-alpha
+directory so every export is self-contained; `scripts/check-doc-consistency.py`
+enforces that the copies remain byte-identical.
 
 | Helper | Role |
 |--------|------|
@@ -730,8 +729,8 @@ bash kernel-drivers/scripts/build-kernel.sh ppa-forward-port
 
 The original source was generated on 2026-07-09, signed/uploaded on 2026-07-10
 local time, then rebuilt as `~rk2` with `u-boot-tools` in Build-Depends. The
-current session-lifetime source was generated, validated, signed, and uploaded
-on 2026-07-17:
+session-lifetime source, for example, was generated, validated, signed, and
+uploaded on 2026-07-17 as the files below. Later cuts have the same four:
 
 ```text
 packaging/ppa/out/artifacts/linux-rockchip64-ysp_6.18.38+rk3588av1fwport20260717.orig.tar.gz
@@ -880,8 +879,8 @@ Passed:
 Notes:
 
 - The PPA packages deliberately use co-installable names and release strings:
-  `6.18.42-ysp-rockchip64` instead of Armbian's
-  `6.18.42-current-rockchip64`.
+  `6.18.N-ysp-rockchip64` instead of Armbian's
+  `6.18.N-current-rockchip64`.
 - Binary hashes differ from the Armbian debs because the local PPA build used
   the host resolute toolchain (`gcc 15`, binutils `2.46`, pahole `1.31`), while
   the comparison Armbian deb was built with Ubuntu 24.04-era `gcc 13`,
@@ -891,7 +890,7 @@ Notes:
 
 Current open gates:
 
-- Run exact `0092` under KASAN/lockdep through the RGA cancellation/session-close
+- Run the exact `0109` tail under KASAN/lockdep through the RGA cancellation/session-close
   and decoder recovery/reset-contention gates; the production config cannot
   establish that memory-safety verdict.
 - Run the targeted hostile/ownership gates for the `0076`–`0087` audit tail and
@@ -926,7 +925,12 @@ commands are operator-validated.
 > the forward-port tree and rejects paths or shared-file symbols that the
 > selected forward-port tree does not own before export.
 
-**State as of 2026-08-11.** Exact `0001`–`0097` source `e7ff978398825` is
+**State as of 2026-12-30.** The series is `0001`–`0109` on Linux 6.18.71
+(`267beb21927c`), Published and not booted. The same series on 6.18.68 passed
+production conformance on 2026-12-16
+([finding](../../../findings/2026-12-16-forward-port-6-18-68-production-conformance-run.md)).
+
+**State as of 2026-08-11 (superseded).** Exact `0001`–`0097` source `e7ff978398825` is
 packaged on Linux 6.18.44 as
 `6.18.44+rk3588av1fwport20260811-0ubuntu1~rk1`, signed, checksum-, extraction-,
 source-, config-, and `dput --check-only`-verified, and client-uploaded. An
@@ -949,11 +953,10 @@ not booted or runtime-verified. The exact 6.18.42 campaign remains the broader i
 baseline: its functional/recovery verdict is green, with the decode fd-span
 oracle explicitly non-green.
 
-1. Confirm Launchpad builds and publishes exact `0097`, then install and boot
-   it; repeatedly pass gray256
-   plus the two historically intermittent RGA2 USERPTR samples, force
-   successful-bounce and oversized high DMA-BUF alias/staging paths, confirm
-   hard-CCU fallback, and then run full production conformance.
+1. Boot the 6.18.71 package and repeat the production conformance set. Exact
+   `0097`, gray256 and the two RGA2 USERPTR samples are closed: they passed
+   150 of 150 on 6.18.68 on 2026-12-16. Still to do are the successful-bounce and
+   oversized high DMA-BUF alias/staging paths and the hard-CCU fallback check.
 2. Build the exact current tail under KASAN/lockdep and pass the RGA
    cancellation/session-close and decoder recovery/reset-contention gates.
 3. Run the `0076`–`0087` targeted hostile/ownership regression set plus the

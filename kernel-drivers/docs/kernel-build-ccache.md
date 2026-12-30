@@ -98,7 +98,8 @@ Splitting the cache per project buys nothing. ccache keys are content-addressed
 over compiler identity, the full command line, and the preprocessed source, so
 an aarch64 kernel cross-compile and a native Mesa build cannot collide in one
 store. The only real cost of sharing is LRU competition, which is a sizing
-question: the store is capped at 30 GB against a working set of roughly 13 GB.
+question: the store is capped at 30 GB. The working set was roughly 13 GB when
+that was chosen; on 2026-12-30 the store was full and evicting old entries.
 
 The store's settings live in exactly one file, `~/Code/.ccache/ccache.conf`:
 
@@ -183,18 +184,19 @@ PATH=/usr/sbin:/usr/bin:/sbin:/bin PREFER_DOCKER=no \
 The native Armbian path may relaunch through `sudo`; use Docker when the session
 cannot satisfy that prompt.
 
-If invoking `compile.sh` directly, `USE_CCACHE=yes` must be a **command-line
-argument**:
+If invoking `compile.sh` directly, enable the ccache extension, as a
+**command-line argument**. Armbian has ignored `USE_CCACHE` since `34f53527`
+(2026-09-27) and logs that it does:
 
 ```bash
-./compile.sh kernel BOARD=rock-5b BRANCH=current \
-  KERNEL_CONFIGURE=no USE_CCACHE=yes
+./compile.sh kernel BOARD=rock-5b BRANCH=oldlts \
+  KERNEL_CONFIGURE=no ENABLE_EXTENSIONS=ccache
 ```
 
 This is wrong for an Armbian Docker relaunch:
 
 ```bash
-USE_CCACHE=yes ./compile.sh kernel BOARD=rock-5b BRANCH=current
+ENABLE_EXTENSIONS=ccache ./compile.sh kernel BOARD=rock-5b BRANCH=oldlts
 ```
 
 The Docker launcher reconstructs the command from parsed `KEY=VALUE` arguments
@@ -237,13 +239,13 @@ container continues to see `/armbian`.
 > **entire kernel half** of the shared store — silently, and with no obvious
 > symptom beyond a build that should have been warm coming back cold. This is
 > exactly what happened when Armbian renamed rock-5b's `BOARDFAMILY` to
-> `rockchip-rk3588`; both `6.18__rockchip64__arm64` and
-> `6.18__rockchip-rk3588__arm64` still exist side by side under
-> `cache/sources/linux-kernel-worktree/`. **The path cannot be pinned** —
-> `LINUXFAMILY` and `LINUXSOURCEDIR` are both unconditional `declare -g`
-> assignments in `config-prepare.sh` (`:141`, `:284`) that overwrite any config
-> or command-line value. The mitigation is therefore to make the cache survive
-> the move: `CCACHE_NOHASHDIR=1`, set from the `ysp-build-stamp` extension's
+> `rockchip-rk3588`, which left a second worktree,
+> `6.18__rockchip-rk3588__arm64`, beside `6.18__rockchip64__arm64`. **A config or
+> command-line value cannot pin the path**, because `config-prepare.sh`
+> overwrites it. The `ysp-build-stamp` extension pins it from a
+> `late_family_config` hook, which runs later, so builds here use
+> `rockchip64` again. As a second line of defence the cache is made to survive a
+> move: `CCACHE_NOHASHDIR=1`, set from the `ysp-build-stamp` extension's
 > `kernel_make_config` hook. Measured, same source in two directories with
 > `-g -gdwarf-5` and `CCACHE_BASEDIR` set in both — `hits=0` by default,
 > `hits=1` with `NOHASHDIR` — so `CCACHE_BASEDIR` does **not** cover the CWD.
@@ -279,10 +281,11 @@ Two timestamp effects remain distinct:
 This is why a freshly patched worktree can report extensive Kbuild activity yet
 finish much faster than a genuinely cold compile.
 
-Avoid time-varying compiler inputs. Armbian already supplies stable
-`SOURCE_DATE_EPOCH`, `KBUILD_BUILD_TIMESTAMP`, build user, and build host values.
-Do not inject current timestamps, random paths, or changing `KCFLAGS` into the
-kernel compile command.
+Avoid time-varying compiler inputs. Armbian supplies stable `SOURCE_DATE_EPOCH`,
+build user, and build host values. The one exception here is deliberate: the
+`ysp-build-stamp` extension puts the real build time in `KBUILD_BUILD_TIMESTAMP`,
+which only the kernel's version string uses. Do not inject other timestamps,
+random paths, or changing `KCFLAGS` into the kernel compile command.
 
 ## Observe every build
 
@@ -327,16 +330,16 @@ are now the same store, so no `CCACHE_DIR` override is needed:
 ccache --show-stats --verbose
 ```
 
-The debug wrapper currently accepts only its documented wrapper options, but it
-still gets Armbian's normal per-phase ccache summary.
+The debug flavors accept the same extra arguments.
 
 ## Diagnose an unexpectedly cold build
 
 Work down this list before clearing anything.
 
 1. Confirm the log says `using CCACHE` and `Running ccache'd build`.
-2. Confirm the result is not `hit=0 miss=0`. That pattern usually means
-   `USE_CCACHE=yes` was passed as an environment variable instead of an argument.
+2. Confirm the result is not `hit=0 miss=0`. That pattern usually means the
+   ccache extension was not enabled: `ENABLE_EXTENSIONS=ccache` was missing or was
+   passed as an environment variable. Armbian ignores `USE_CCACHE`.
 3. Inspect the correct cache directory with `CCACHE_DIR=... ccache --show-config`.
 4. Require `compiler_check = content`, especially after a Docker image refresh.
 5. Compare the old and new final `.config`; do not compare only the tracked seed.
@@ -389,7 +392,7 @@ slower without fixing the cause.
 - Forward-port source branch and patch count are the intended ones.
 - Production versus debug config class is intentional.
 - `PATH=/usr/sbin:/usr/bin:/sbin:/bin` is set for native package builds.
-- `USE_CCACHE=yes` reaches `compile.sh` as an argument.
+- `ENABLE_EXTENSIONS=ccache` reaches `compile.sh` as an argument.
 - `CCACHE_DIR` resolves to the shared store at `~/Code/.ccache`.
 - `compiler_check=content` is present.
 - Cache size and filesystem free space are sufficient.

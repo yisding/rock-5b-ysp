@@ -398,9 +398,9 @@ widths where the blit bug was found), while `gl_FragCoord.x` through the
 identical pipeline is bit-exact. Every power-of-two width tested is bit-exact
 too, which is consistent with the interpolator ALU itself being full precision
 while the plane/coefficient setup for non-power-of-two render-target widths
-loses precision. Whether that setup error is in the hardware or in how
-Panfrost programs the varying unit is still open; either way, no other
-in-tree driver's interpolation path measures like this.
+loses precision. A Mesa maintainer confirmed on 2026-07-22 that this is a
+hardware erratum; no other in-tree driver's interpolation path measures like
+this.
 
 Two 2026-07-06 measurements close the remaining alternatives. First, the
 Vulkan port of the probe reproduces the drift **bit-for-bit on panvk**,

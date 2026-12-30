@@ -42,7 +42,7 @@ bash packaging/ppa/build-source-packages.sh ffmpeg-rockchip gnome-remote-desktop
 bash packaging/ppa/build-source-packages.sh plymouth gdm-hwenc
 bash packaging/ppa/build-source-packages.sh openssh
 bash kernel-drivers/scripts/build-kernel.sh ppa-forward-port
-bash packaging/ppa/build-source-packages.sh kernel-alpha-6.18 kernel-alpha-7.2-rc3
+bash packaging/ppa/build-source-packages.sh kernel-alpha-6.18 kernel-alpha-7.4
 ```
 
 The forward-port wrapper routes through the separate `armbian-build-ppa` Git

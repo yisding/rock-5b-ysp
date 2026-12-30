@@ -22,6 +22,11 @@
 > M10 is fixed and R15 in part.
 > **Updated 2026-12-23 by** [the reduction](2026-12-23-rewrite-drivers-reduced-vm-checked.md):
 > R12 is fixed and R5 in part.
+> **Gate, updated 2026-12-30:** `recovery-stress`
+> [passed on 2026-12-20](2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md#opt-in-stages-on-p7e7d-cad24),
+> and a release configuration
+> [booted on 2026-12-28](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md),
+> with KUnit still built in. Corrupt-stream decode has not run.
 
 ## Result
 

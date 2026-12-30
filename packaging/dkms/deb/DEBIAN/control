@@ -7,6 +7,8 @@ Depends: dkms (>= 2.2)
 Conflicts: linux-image-ysp-rockchip64,
  linux-image-ysp-alpha-6.18-rockchip64,
  linux-image-ysp-alpha-7.2-rc3-rockchip64,
+ linux-image-ysp-alpha-7.3-rc2-rockchip64,
+ linux-image-ysp-alpha-7.4-rockchip64,
  linux-image-ysp-maxline-public-rockchip64,
  linux-image-ysp-maxline-wip-rockchip64
 Maintainer: Yi Ding <yi.s.ding@gmail.com>

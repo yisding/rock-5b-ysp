@@ -253,8 +253,9 @@ worth their frame-size cost.
 - **The hard IRQ handler performs core MMIO outside all CCU serialization** —
   an `INT_STA` read and an ack write under only the per-core spinlock. This is
   structural, not incidental: the handler is not sleepable and cannot take the
-  coordinator mutex. It remains the leading unresolved candidate for the
-  wedges that survived both 2026-07-30 fixes.
+  coordinator mutex. It was one of two candidates for the
+  wedges that survived both 2026-07-30 fixes; the reset-domain lock, which
+  cannot affect this access, has since ended them (§11).
 - **Corrupting a stream to reach the error path is easy to get wrong.** Damage
   the slice *header* and userspace rejects the slice without ever submitting
   it, so the hardware never sees anything. Damage must land in the payload,
@@ -294,7 +295,7 @@ for hardware evidence that does not exist; if a TRM ever supplies the
 handshake, that is the code to revisit.
 
 Because any AV1 reset is terminal, the driver must not issue one for a merely
-administrative reason. Since the 2026-11-22 rewrite tips (unbooted), session
+administrative reason. Since the 2026-11-22 rewrite tips, session
 close and `RESET_SESSION` wait up to 1 s for an executing frame to retire
 through its IRQ or watchdog instead of resetting under it. Before that, a
 client that exited mid-frame removed hardware AV1 for every user until reboot.
@@ -459,14 +460,16 @@ Honest gaps, so nobody re-derives them as if they were settled:
   already self-reset, and never reads the `sw_softreset_rdy` completion bit.
   This is a newly discovered third reset actor and it has not been modelled or
   measured.
-- **Which transaction stalls.** Two candidates remain live for the 2026-08-01
-  wedges — a reset pulse overlapping a sibling's power-on deassert, and the
-  hard-IRQ `INT_STA` access to a core in reset. The pending reset-domain lock
-  discriminates them: it closes the first and cannot touch the second.
+- **Which transaction stalls.** Largely answered on 2026-08-01. The candidates
+  were a reset pulse overlapping a sibling's power-on deassert, and the
+  hard-IRQ `INT_STA` access to a core in reset. The reset-domain lock closes
+  only the first, and [with it booted the wedge did not
+  return](../../findings/2026-08-01-rewrite-soft-ccu-cross-core-reset-wedge.md).
 - **Whether the corrected rewrite power/map ordering cures the RGA3 AFBC
   dropped write.** The production forward-port/vendor driver is clean under
   repeated dual-core evidence, so this is no longer an open silicon-versus-
-  driver question. The corrected rewrite has not been boot-tested, and the
+  driver question. The corrected rewrite has booted since
+  2026-12-14 but this repeated test has not been rerun on it, and the
   cross-track comparison is not a strict single-variable bisection.
 - **Whether AV1 has any idle proof at all**, or whether fail-closed recovery is
   permanent.

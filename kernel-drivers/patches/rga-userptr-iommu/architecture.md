@@ -236,5 +236,6 @@ artifacts cannot show which individual import entered RGA userptr-IOMMU fallback
 completion still requires either a one-run debug-tip kernel or a temporary
 positive breadcrumb/counter in the RGA userptr-IOMMU fallback helper, plus the same case passing
 without RGA/IOMMU faults. The rewrite now has a permanent development-only
-`rk_rga_rewrite/userptr_iommu` counter surface for this attribution, but it still needs
-a booted rewrite run.
+counter surface for this attribution, `rk_rga_rewrite/route_b` in the published driver.
+It was used on the board on 2026-12-20: 1040 of 1040 forced maps succeeded
+([finding](../../../findings/2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md)).

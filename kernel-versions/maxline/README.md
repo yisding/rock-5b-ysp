@@ -199,10 +199,10 @@ The PHY TxFFE controls and the ROCK 5B FRL-enable GPIOs it relies on are in
 `v7.4`.
 
 Features marked TODO in the source status document but lacking public code
-cannot be manufactured by an integration build. This includes HDMI 8K/ARC/
-HDCP, DMC frequency scaling, VICAP DVP/scaler, IEP2, and
-unpublished encoder/decoder format work. FRL does not by itself make the
-status document's separate HDMI 8K TODO complete.
+cannot be manufactured by an integration build. This includes HDMI ARC/HDCP,
+DMC frequency scaling, VICAP DVP/scaler, unpublished encoder/decoder format
+work, and missing board/sensor descriptions. HDMI 8K and IEP2 are carried now;
+compiling them does not show that an 8K mode or deinterlacing works.
 
 ## Build
 
@@ -288,14 +288,14 @@ tracked helpers:
   hooks, maintain Armbian's last-installed `/boot` targets, and prepare headers
   after installation.
 
-`write-maintainer-scripts.sh` is byte-identical across all four kernel source
+`write-maintainer-scripts.sh` is byte-identical across all kernel source
 packages and `scripts/check-doc-consistency.py` enforces that.
 `install-kernel-packages.sh` is **deliberately** not identical here: this
 package builds out-of-tree from a separate kernel source, so `debian/rules.in`
 passes it three extra arguments (localversion, build root, kernel source) and
 the helper resolves `Image`/`System.map`/`.config`/generated headers from the
-object tree rather than the source root. The other three packages build in-tree
-and share one copy between them. Do not "resync" this file across all four
+object tree rather than the source root. The other packages build in-tree
+and share one copy between them. Do not "resync" this file across all of them
 without also changing their `debian/rules`.
 
 ## Verified build

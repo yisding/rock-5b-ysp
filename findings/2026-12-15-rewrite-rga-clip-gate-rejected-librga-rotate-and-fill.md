@@ -6,8 +6,13 @@
 > `yisding/librga@58064e3` `core/NormalRga.cpp`
 > Date: 2026-12-15
 > Trust: MEASURED for the cause (kretprobe trace on the board, booted
-> `Pab4e-Cad24`). The fix is KUnit-verified in the KVM guest only; no board
-> kernel contains it.
+> `Pab4e-Cad24`). The fix is KUnit-verified in the KVM guest.
+
+> **Gate run 2026-12-16 and 2026-12-17:** on the board the fix cured the librga
+> demos, but raw-fd rotates failed
+> [a second check](2026-12-16-rewrite-rga-direct-fd-preflight-rejected-preswapped-rotate.md).
+> With both fixes
+> [every required case passes](2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md).
 
 ## Result
 
