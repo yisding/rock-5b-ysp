@@ -101,11 +101,14 @@ for every RK3588 board, in front of SATA, both GMACs, and the host-only USB
 3.0 controller. IEP2 and the JPEG decoder add SoC nodes that are enabled by
 default, and the pinned configuration now builds both as modules.
 
-The `accel/rocket` RK3588 DVFS series, now at v2, is still **deliberately not
-integrated**. It builds on `struct rocket_device::max_cores` and the
-multi-core slot rework from the unmerged RK3576 NPU enablement series, which
-this project does not carry. RK3588 hardware crypto is still carried at v3
-even though Collabora's status table now lists it as not applicable upstream.
+The `accel/rocket` RK3588 DVFS series, now at v2, is **not integrated yet**.
+Its prerequisites, `struct rocket_device::max_cores` and the core-slot rework,
+are in `v7.4`, so the earlier reason for leaving it out no longer applies.
+Armbian's version of the series applies to the 2026-12-21 public pin without a
+rejected hunk; it has not been compiled there
+([trial](../../findings/2026-12-30-rk3588-npu-drivers-ports-and-rocket.md#trial-rocket-dvfs-on-the-maxline-tree)).
+RK3588 hardware crypto is still carried at v3 even though Collabora's status
+table now lists it as not applicable upstream.
 
 A third pass the same day ported the six series the trial had left out (102
 commits, 7 ledger rows), so all 21 series the trial looked at are now

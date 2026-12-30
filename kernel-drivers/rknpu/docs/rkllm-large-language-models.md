@@ -237,6 +237,10 @@ and Hugging Face models must be pulled with `huggingface-cli download` (a plain
 `git clone` fetches 135-byte LFS pointer files and fails at load with
 `MetadataIncompleteBuffer`).
 
+Runtimes that do not use RKLLM at all, such as `charsiu` on mainline `rocket`,
+are covered in the
+[2026-12-30 survey](../../../findings/2026-12-30-rk3588-npu-drivers-ports-and-rocket.md#llm-runtimes-without-rockchips-libraries).
+
 ## 10. What would move C16's LLM half off `UNASSESSED`
 
 To make an on-board RKLLM claim to the standard this repo holds RKNN to:

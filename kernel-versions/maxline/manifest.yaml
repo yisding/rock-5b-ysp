@@ -176,9 +176,10 @@ series_deferred_20261220:
   rocket-dvfs:
     version: v2
     reason: >-
-      Still requires struct rocket_device::max_cores and the multi-core slot
-      rework from the unmerged "accel/rocket: RK3576 NPU (RKNN) enablement"
-      series, which maxline does not carry.
+      Not integrated yet. The prerequisites named here before 2026-12-30
+      (struct rocket_device::max_cores and the core-slot rework) are in v7.4.
+      The v2 mailbox needs porting; Armbian's port of it applies to the
+      2026-12-21 public pin but has not been compiled there.
 series_added_20261221:
   # The fifteen series from Collabora's 2026-12-20 status table that the
   # 2026-12-20 pin did not carry and that apply on it. `fixed_by_hand` marks

@@ -7,6 +7,12 @@ for Linux 6.18. The **clean-room rewrite** keeps the current userspace contract
 but replaces the global BSP machinery with session/job ownership and public
 kernel APIs.
 
+For why the BSP looks as it does, what other chips would cost, and how mainline
+and maxline fit in, see the
+[design-choices finding](../../findings/2026-12-30-rk3588-media-driver-design-choices.md);
+for missing RGA features, the
+[RGA scope finding](../../findings/2026-12-30-rewrite-rga-scope-against-the-bsp.md).
+
 This document compares architecture, not just feature lists. The forward-port
 side remains the 2026-07-26 comparison pin; the rewrite side was rechecked at
 the source-complete Phase 4/5 snapshots:

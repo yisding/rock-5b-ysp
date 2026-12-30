@@ -908,7 +908,10 @@ state observed on its last-checked date.
   v19, USBDP part 3 v17, the VOP2 AXI-reset IOMMU fix v3, HDMI audio/PHY
   serialization v9), and `vop2-clock-reset` is superseded by HDMI YUV v6. The
   WIP tail was rebuilt from Collabora `rockchip-v7.4@35a86880f1cc` because FRL
-  was redesigned. Still deferred: `accel/rocket` DVFS, now v2. Collabora lists
+  was redesigned. Still deferred: `accel/rocket` DVFS, now v2; its prerequisites are in
+  `v7.4`, so it can be ported now
+  ([trial](findings/2026-12-30-rk3588-npu-drivers-ports-and-rocket.md#trial-rocket-dvfs-on-the-maxline-tree)).
+  Collabora lists
   RK3588 hardware crypto as not applicable upstream; maxline keeps v3. About
   twenty public series in the status table are **not carried** — HDMI 8K
   v3, VRR v2, IEP2 v6, the VDPU720 JPEG decoder v8, Hantro fault recovery v4,

@@ -206,10 +206,12 @@ The `/dev/rga` driver — session lifetime, userptr/dma-buf imports, and the 10-
 - [`2026-07-20`](2026-07-20-rga2-unmapped-page-table-dma-sync.md) — RGA2 syncs page-table memory through an unmapped DMA address
 - [`2026-07-17`](2026-07-17-rga-session-close-uaf.md) — RGA session-close force-free ignores refcounts; a leaked test handle exposed it as a kernel Oops
 
-### Clean-room rewrite drivers (70)
+### Clean-room rewrite drivers (72)
 
 The from-scratch MPP/RGA replacement: reviews, soft-CCU wedges, and reset/lifecycle races.
 
+- [`2026-12-30`](2026-12-30-rk3588-media-driver-design-choices.md) — Why the BSP, rewrite, mainline, and maxline media drivers differ, and what each is good for
+- [`2026-12-30`](2026-12-30-rewrite-rga-scope-against-the-bsp.md) — RGA features the rewrite lacks against the BSP: rare modes, parallel tasks, and physical addresses, which should stay out
 - [`2026-12-28`](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md) — Rewrite 6.18 PPA alpha boots and passes conformance; its RGA output matches the forward port
 - [`2026-12-23`](2026-12-23-rewrite-drivers-reduced-vm-checked.md) — Rewrite drivers reduced by 13 percent; two RGA defects fixed; hard CCU left alone
 - [`2026-12-23`](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md) — Third rewrite review: 19 defects fixed on both lines; stale IOMMU translations and misplaced overlays lead the list
@@ -320,10 +322,11 @@ userspace field selection.
 - [`2026-08-04`](2026-08-04-iep2-field-parity-closed-and-i1o1-bff-bug.md) — IEP2 field parity settled: the mode suffix selects the field and `dil_order` does nothing, so MPP's hardcoded I1O1T is wrong for BFF streams
 - [`2026-08-03`](2026-08-03-rk3588-iep2-nondeterministic-output.md) — RK3588 IEP2 runs clean under KASAN; its output non-determinism is a missing dma-buf cache sync in Rockchip's test harness, not the driver
 
-### Mainline and maximum-mainline (10)
+### Mainline and maximum-mainline (11)
 
 Where upstream already is, what it is missing, and where our port will collide with it.
 
+- [`2026-12-30`](2026-12-30-rk3588-npu-drivers-ports-and-rocket.md) — The RK3588 NPU already has working vendor-ABI ports and open LLM runtimes; maxline can take rocket DVFS now
 - [`2026-12-21`](2026-12-21-maxline-six-series-ported.md) — The six left-out RK3588 series are ported onto the 7.4 maxline; both profiles build
 - [`2026-12-21`](2026-12-21-maxline-uncarried-series-trial.md) — Fifteen of the 21 uncarried RK3588 series apply and build on the 7.4 maxline; six need porting
 - [`2026-12-21`](2026-12-21-maxline-rebased-to-linux-7-4.md) — Maxline rebased to Linux 7.4 and re-audited against every carried series
@@ -391,6 +394,9 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 `status.md` always uses current numbers.
 
 <!-- findings-index:start -->
+- [`2026-12-30-rk3588-npu-drivers-ports-and-rocket.md`](2026-12-30-rk3588-npu-drivers-ports-and-rocket.md) — The RK3588 NPU already has working vendor-ABI ports and open LLM runtimes; maxline can take rocket DVFS now
+- [`2026-12-30-rk3588-media-driver-design-choices.md`](2026-12-30-rk3588-media-driver-design-choices.md) — Why the BSP, rewrite, mainline, and maxline media drivers differ, and what each is good for
+- [`2026-12-30-rewrite-rga-scope-against-the-bsp.md`](2026-12-30-rewrite-rga-scope-against-the-bsp.md) — RGA features the rewrite lacks against the BSP: rare modes, parallel tasks, and physical addresses, which should stay out
 - [`2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md`](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md) — Rewrite 6.18 PPA alpha boots and passes conformance; its RGA output matches the forward port
 - [`2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md`](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md) — Third rewrite review: 19 defects fixed on both lines; stale IOMMU translations and misplaced overlays lead the list
 - [`2026-12-23-rewrite-drivers-reduced-vm-checked.md`](2026-12-23-rewrite-drivers-reduced-vm-checked.md) — Rewrite drivers reduced by 13 percent; two RGA defects fixed; hard CCU left alone

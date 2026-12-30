@@ -15,6 +15,11 @@ kernel driver — a different toolkit, model format (`.rkllm`), and runtime
 (`librkllmrt.so`), documented in
 [`docs/rkllm-large-language-models.md`](docs/rkllm-large-language-models.md).
 
+Other people have already ported this driver to current kernels, and open LLM
+runtimes exist that do not need Rockchip's libraries. Read the
+[2026-12-30 survey](../../findings/2026-12-30-rk3588-npu-drivers-ports-and-rocket.md)
+before starting any driver work here.
+
 ## Brief
 
 | Field | Contents |

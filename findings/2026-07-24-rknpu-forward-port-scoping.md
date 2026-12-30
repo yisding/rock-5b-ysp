@@ -10,6 +10,11 @@
 > Trust: SOURCE-INSPECTED for the code/dependency analysis; INFERRED for the
 > effort estimates.
 
+> **Corrected 2026-12-30 by** [the NPU survey](2026-12-30-rk3588-npu-drivers-ports-and-rocket.md).
+> Several ports of this driver now exist. Two of them run `librknnrt` on
+> mainline's per-core `rknn-core` nodes, so replacing those nodes with the
+> BSP's single `rknpu` node (point 3 below) is not required.
+
 ## Result
 
 The BSP RKNPU driver is **8,598 lines across 12 C files** — about a fifth of
