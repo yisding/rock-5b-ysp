@@ -110,7 +110,8 @@ The code is in `rga2_mmu.c` (tables), `rga_map.c` (mapping of a buffer for a run
 3. **Direct addresses stay the fast path.** If the pieces of a buffer follow each other without a
    gap, no table is needed.
 4. **Gaps must be page-sized.** A table entry names a 4 KiB page. A gap inside a page cannot be
-   expressed and gives `-EOPNOTSUPP`.
+   expressed and gives `-EOPNOTSUPP`. The definition above also wants the task to stay possible on
+   another core; that is missing, because only `-EIO` leads to a second try (point 7).
 5. **Guard entries.** Each table begins and ends with entries that point to sink pages. An access
    that strays outside the image hits them, and the driver looks at them after each run
    (`rga2_mmu_sink_hit_count`).

@@ -58,9 +58,9 @@ flowchart LR
   p2 --> p4 --> p5
 ```
 
-1. **Run before refactoring.** The recovery code has never executed on
-   hardware, and two policy questions (D2, and what AV1 needs after an error)
-   can only be answered by watching it. The owner later chose to refactor
+1. **Run before refactoring.** Apart from kill and close under load, recovery has
+   never run on the board, and two policy questions (D2, and what AV1 needs after an
+   error) can only be answered by watching it. The owner later chose to refactor
    first. So the old drivers were made the reference in simulation instead:
    every step had to behave like them there. What simulation cannot see is
    still unknown, and Phase 1 now runs on the new code only.
@@ -77,7 +77,7 @@ flowchart LR
 | ID | Question | Recommendation | Why | If decided the other way |
 |---|---|---|---|---|
 | D1 | Keep hard CCU in the rewrite? | **Decided by the owner on 2026-12-28:** "Keep it, isolate it, and come up with a plan for us to test hard CCU so that we can make a decision as to whether to keep it (and maybe even turn it on by default) or remove it." | The recommendation had been to remove it: the device tree selects soft CCU, the vendor defaults to soft, and [hard CCU has no hardware result](../iommu/docs/rewrite-hard-ccu-finding.md). | It is isolated now: all of it is in `mpp_rkvdec2_hard_ccu.c`, and one line in `rk_mpp_rkvdec2_init()` chooses it. Removing it was tried and takes about 1,700 lines and a dozen small edits. The [test plan](../mpp/docs/hard-ccu-test-plan.md) leads to the second decision. |
-| D2 | What happens when DMA stop cannot be proved? | Retain what the engine may still touch, return an error, never block the caller, never widen beyond the device. | The loops that retry for ever turn an unproved stop into a hung unbind, a hung reboot or a process that cannot be killed. Retaining memory is the safe part of the policy; waiting is not. Three such loops are left. | The loops stay, and Phase 2 only makes waits killable. |
+| D2 | What happens when DMA stop cannot be proved? | Retain what the engine may still touch, return an error, never block the caller, never widen beyond the device. | The loops that retry for ever turn an unproved stop into a hung unbind, a hung reboot or a process that never exits. Retaining memory is the safe part of the policy; waiting is not. Three such loops are left. | The loops stay. |
 | D3 | How are per-opener limits sized? | Fixed per-session caps, set from measured high-water marks with margin, and a per-opener pin budget. | No limit exists today. `RLIMIT_MEMLOCK` is the conventional charge for long-term pins, but its usual default is probably smaller than one 4K frame; measure before choosing it. | Charge `RLIMIT_MEMLOCK` and document the limit userspace must raise. |
 | D4 | Who owns the RGA3 IOVA space? | Decide after the Phase 5 experiment. Prefer the DMA API alone. | The hand-rolled IOVA path needs an export from `dma-iommu.c` that hands out the DMA layer's private allocator. It is alone in `rga_userptr_iommu.c` now, so removing it is a small change. | Own a paging domain outright and map every buffer through it. |
 | D5 | Which rotate encodings are accepted where RGA2 and RGA3 decode them differently? | Accept the encodings the recorded librga, GStreamer and FFmpeg traffic contains; refuse the rest. | Today one encoding gives a mirror on one core and identity on the other, and the scheduler picks the core. | Keep per-core vendor semantics and refuse such requests unless the caller forces a core. |
@@ -122,8 +122,8 @@ driver's debugfs directory:
 | Fail the IOMMU restore after reset | Dead core whose job may end |
 | Fail the RGA soft-reset poll | A dead RGA core whose job keeps buffers and power (R8) |
 
-In MPP all reset lines are in `mpp_reset.c`, and in RGA all resets go through
-`rk_rga_hw_reset_for_recovery()`, so each knob has one place. The
+In MPP all reset lines are in `mpp_reset.c`, and in RGA every reset after an error goes
+through `rk_rga_hw_reset_for_recovery()`, so each knob has one place. The
 [hard-CCU test plan](../mpp/docs/hard-ccu-test-plan.md) needs the same knobs for its
 last stages.
 
@@ -145,8 +145,9 @@ The translation-extent experiment for M7 runs from the private
 `rock-5b-security` harness. Record only whether the IOMMU contained it.
 
 Predictions from the source, to confirm or falsify: an AV1 error interrupt
-removes AV1 until reboot (M1); a failed RGA soft reset leaves a synchronous
-caller that cannot be killed (R8).
+removes AV1 until reboot (M1); after a failed RGA soft reset a signal ends the
+wait of a synchronous caller, but the close that follows never returns, so the
+process stays (R8).
 
 ### Phase 2 — bound every failure
 
@@ -159,17 +160,17 @@ caller that cannot be killed (R8).
   storage, and return. That requires the hardware object to stop being devres
   memory, so a retained reference cannot dangle.
 - **Shutdown is bounded.** A reboot proceeds regardless.
-- **Synchronous waits are killable** (R8). A killed waiter hands its job to
-  the session, which already owns asynchronous jobs until close.
+- **Closing a file is bounded** (R8). A synchronous RGA wait can be killed
+  already. The close after it is one of the loops above.
 - **AV1 after an error** (M1). If Phase 1 shows the engine idle at an error
   interrupt across repeated injected errors, with no later fault or stray
   interrupt, drop terminal isolation for that case and keep it for timeout and
   IOMMU fault, where the engine may still be running.
 - **Silent leaks get a counter.** Each `WARN_ON_ONCE` whose failure branch
-  leaks a job increments a debugfs counter. The AV1 header-model `WARN_ONCE`
-  (M5) becomes a rate-limited debug event, since an ioctl can reach it.
+  leaks a job increments a debugfs counter.
 - **The `state` file must work when the driver is stuck.** It returns `-EBUSY`
-  while a job starts or ends on a core, and so also when one hangs there.
+  when one of its three locks is taken. An encoder job that hangs while it starts
+  or ends holds one of them.
 - **Per-opener limits** (M4, R7, D3) and `GFP_KERNEL_ACCOUNT` for per-session
   allocations.
 - **Small confirmed fixes that are left**: read-only pins for read-only sources
@@ -214,10 +215,10 @@ Not done:
 
 ### Phase 5 — tests, files, IOMMU surface
 
-Done in the code: both drivers are split into files with one responsibility each, every file
-has its tests beside it, and there is no test hook in the control flow. The regular-expression
-auditors are replaced by a [small table of rules](../tests/rewrite-layering-check.py) about who
-may touch what. MPP has cases that go through its ioctl.
+Done in the code: both drivers are split into files with one responsibility each, the tests of
+a file stand beside it, and there is no test hook in the control flow. The regular-expression
+auditors are replaced by a [layering check](../tests/rewrite-layering-check.py) with two small
+tables: who may call whom, and who may touch what. MPP has cases that go through its ioctl.
 
 Open:
 
@@ -250,7 +251,7 @@ Open:
 | [Validation plan](rewrite-validation-plan.md) | Unchanged and still owns the production-readiness gate. Phase 1 here is its fault-injection phase pulled forward; Phase 0 supplies its coverage map. |
 | [Ownership refactor plan](rewrite-ownership-refactor-plan.md) | Closed. Its rule that a job keeps its buffers until the DMA is known to have stopped is kept; D2 changes only the waiting. |
 | [Bug-resistance plan](rewrite-bug-resistance-plan.md) | Reduced to what is still open: invariant checks on the board, options of the long run, sequence fuzzing. |
-| [Minimal hard-IRQ plan](rewrite-minimal-hard-irq-plan.md) | Small now: two locks to change, then turn the checker on. |
+| [Minimal hard-IRQ plan](rewrite-minimal-hard-irq-plan.md) | Small now: one lock in each driver, then turn the checker on. |
 | [KUnit rationalization plan](rewrite-kunit-rationalization-plan.md) | Closed. |
 | [Hard-CCU test plan](../mpp/docs/hard-ccu-test-plan.md) | Leads to the second half of D1. It needs the fault-injection knobs of Phase 1 for its last stages. |
 

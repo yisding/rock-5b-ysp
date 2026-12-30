@@ -165,9 +165,12 @@ and recovery, and that is where P4, P5 and P6 should look.
 ## 4. Fault injection & recovery matrix (net-new, highest value)
 
 The drivers have a lot of code for recovery. KUnit and the simulated hardware have run it.
-**On real hardware none of it has run**, apart from what a normal suite provokes. These are the
-branches most likely to hang, leak or free too early. Provoke each one on purpose, on Kernel A,
-and check the outcome in debugfs.
+**On the board almost none of it has run.** The script below passed once, on 2026-12-20, with the
+code before the refactor
+([finding](../../findings/2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md#opt-in-stages-on-p7e7d-cad24)).
+Nobody has provoked a timeout, a failed reset or an IOMMU fault there. These are the branches most
+likely to hang, leak or free too early. Provoke each one on purpose, on Kernel A, and check the
+outcome in debugfs.
 
 [`rewrite-recovery-stress.sh`](../tests/rewrite-recovery-stress.sh) runs kill, close, reset
 and unbind in a loop around a real load, then checks that the device still works, scans the

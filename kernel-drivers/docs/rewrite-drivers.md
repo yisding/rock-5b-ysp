@@ -82,7 +82,7 @@ shows both in charts.
 | DMA and IOMMU | Compatibility shims and vendor mapping code, hardened step by step. | Public dma-buf and DMA API, plus a few functions this branch adds to the IOMMU drivers. RGA maps a buffer for one run, while the core is powered. MPP maps when a buffer is imported. |
 | Kernel versions | 6.18, with `compat/` glue. | The driver directories are identical on 6.18 and mainline. 6.18 has booted on the board; mainline has not. |
 | Source | Many C files and headers; behavior crosses global managers and callbacks. | One file per responsibility; each `.c` file opens with what it owns and which lock protects it. A [layering check](../tests/rewrite-layering-check.py) keeps it that way. |
-| Tests in the kernel | None. | KUnit suites beside each file ([manifest](../tests/rewrite-kunit-manifest.tsv)), run in a KVM guest by the build gate and on the board by the debug kernel. |
+| Tests in the kernel | None. | KUnit suites beside most files ([manifest](../tests/rewrite-kunit-manifest.tsv)), run in a KVM guest by the build gate and on the board by the debug kernel. |
 | Evidence on the board | Broad: conformance, bit-exact output, sanitizers, unbind tests, performance. | Conformance passes with bit-exact H.264, HEVC, VP9 and AV1 decode, before the refactor and in a release build ([finding](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)). Unbind under load, long runs and performance are untested. [Status track 4](../../status.md#dashboard) is current. |
 | Role today | What ships, and the reference to compare with. | Candidate successor. |
 
@@ -560,8 +560,8 @@ See also Part B of the
 - **Both generations of ioctls must exist**: `RGA_GET_VERSION` and `RGA2_GET_VERSION`, and
   `RGA_IOC_GET_HW_VERSION` and `RGA_IOC_GET_DRVIER_VERSION`. The typo is part of the ABI.
   `RGA2_GET_VERSION` returns a positive value on success.
-- **`RGA_CACHE_FLUSH`, `RGA_FLUSH`, `RGA_GET_RESULT` and `RGA2_GET_RESULT`** do nothing and
-  succeed.
+- **`RGA_CACHE_FLUSH`, `RGA_FLUSH`, `RGA2_FLUSH`, `RGA_GET_RESULT` and `RGA2_GET_RESULT`**
+  do nothing and succeed.
 - **Buffers** are dma-bufs or user memory, by handle or directly in the request. A direct
   address up to `INT_MAX` means a file descriptor. Physical addresses are refused.
 - **Address range.** RGA2 reaches 32 bits. RGA3 has 40-bit streaming DMA and 32-bit command

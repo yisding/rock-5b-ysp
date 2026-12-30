@@ -118,8 +118,9 @@ Important properties:
 - Encoder cores coordinate through the VEPU580 DCHS channels. Decoder cores use
   the RKVDEC2 CCU and link-table machinery, normally in software-dispatch mode.
 - The current forward port and rewrite both include separate RKMPP AV1
-  backends. AV1 is not part of RKVDEC2. The rewrite's VPU981/VSI path is
-  source- and build-verified only; it has no board result.
+  backends. AV1 is not part of RKVDEC2. In the rewrite it decoded bit-exact on the
+  board on 2026-12-28, before the refactor; its compressed output and its recovery
+  have [no board result](../av1/docs/av1-rewrite-assessment.md).
 - Close may hand a live session to deferred cleanup while outstanding task
   owners drain. This preserves broad BSP behavior but makes retirement order a
   cross-subsystem concern.
@@ -152,10 +153,11 @@ flowchart TB
 
 - Everything a job needs is copied. A later message cannot change a job that was collected
   before.
-- A job holds references to its session, its core and all its buffers until it is done.
+- A job holds references to its session, its core and all its buffers while it runs.
 - Interrupt, timeout, fault, close and unbind do not each finish a job in their own way. One
   function decides who may end it, and one function ends it.
-- Each run has a number. A timer or a fault that belongs to an earlier run does nothing.
+- Each run has a deadline and a number. A timer or a fault left over from an earlier run does
+  nothing.
 - If a reset cannot show that the core stopped, the core is cut off from memory or keeps the
   job with its buffers. It gets no more work.
 
@@ -437,7 +439,8 @@ Three ideas are easy to mix up, and the rewrite keeps them apart:
 
 1. A **reference** says that an object still exists.
 2. A **claim** says who may end the job. It is one function per driver.
-3. The **number of the run** says that an event belongs to this run and not to the one before.
+3. What is **noted for the run**, its deadline, its number in MPP, the interrupt or fault seen in
+   RGA, says that an event belongs to this run and not to the one before.
 
 Until December 2026 the rewrite had many more objects for this: attempts, tokens, records of
 proof, tombstones. They worked, but they were most of what a reader had to learn. They are gone
@@ -493,7 +496,7 @@ BSP-derived MPP                   rewrite MPP
 ├── mpp_iommu.[ch]               ├── mpp_sched.c, mpp_run.c
 ├── mpp_rkvenc2.c                ├── mpp_power.c, mpp_reset.c, mpp_irq.c, mpp_iommu.c
 ├── mpp_rkvdec2.[ch]             ├── mpp_rkvenc2*.c, mpp_rkvdec2*.c, mpp_av1*.c
-├── mpp_rkvdec2_link.[ch]        ├── a *_kunit.c beside each
+├── mpp_rkvdec2_link.[ch]        ├── a *_kunit.c beside most of them
 ├── mpp_av1dec.c                 └── ABI.rst
 ├── compat/
 └── hack/
@@ -505,7 +508,7 @@ BSP-derived RGA                   rewrite RGA
 ├── rga_policy.c                 ├── rga_map.c, rga_userptr*.c, rga_dma.c
 ├── rga_fence.c                  ├── rga_format.c, rga_task.c
 ├── rga2_reg_info.c              ├── rga2*.c, rga3*.c
-├── rga3_reg_info.c              ├── a *_kunit.c beside each
+├── rga3_reg_info.c              ├── a *_kunit.c beside most of them
 ├── debugger / IOMMU helpers     └── ABI.rst
 └── include/
 ```
@@ -514,18 +517,19 @@ BSP-derived RGA                   rewrite RGA
 |-----------------|--------------------------|---------|
 | Size | [see the size table](./rewrite-drivers.md#size-today) | [see the size table](./rewrite-drivers.md#size-today) |
 | ABI | documented outside the driver, and in vendor headers | `ABI.rst` beside each driver |
-| Tests in the driver | none | KUnit suites, one per file ([manifest](../tests/rewrite-kunit-manifest.tsv)) |
+| Tests in the driver | none | KUnit suites, one for most files ([manifest](../tests/rewrite-kunit-manifest.tsv)) |
 | How it is verified | conformance on the board, sanitizer builds, hostile reproducers, production | the same suites on the board, after KUnit in a virtual machine and a comparison on simulated hardware |
 
 The two layouts look alike now. The difference is what a file may do. In the rewrite each
-file owns some state, and others ask it through functions; for example, only `mpp_reset.c` moves
-a reset line. [`rewrite-layering-check.py`](../tests/rewrite-layering-check.py) checks a table of
+file owns some state, and others ask it through functions; for example, in MPP only `mpp_reset.c`
+moves a reset line. [`rewrite-layering-check.py`](../tests/rewrite-layering-check.py) checks a table of
 such rules. In the forward port a job crosses several global managers.
 
 ### 7.1 What is still open
 
-- **Hardware.** The refactored drivers have not run on the board. Recovery has never been
-  provoked there, neither before nor after.
+- **Hardware.** The refactored drivers have not run on the board. No timeout, failed reset or
+  IOMMU fault has ever been provoked there, neither before nor after; only killing programs under
+  load was tried, with the old code.
 - **RGA2 staging.** A piece of memory larger than the bounce buffer allows fails with `-EIO` on
   RGA2; the task is then offered to RGA3.
 - **Design.** What to do when a stop cannot be proved, limits per open file, and who owns the
@@ -567,7 +571,7 @@ which object owns what, and the
 | Ship a working ROCK 5B media stack | BSP-derived forward port | It is the only broadly hardware- and production-validated implementation. |
 | Preserve every vendor/legacy behavior | BSP-derived forward port | Its scope is intentionally wider. |
 | Minimize kernel-version coupling | Rewrite | Public APIs and the same source on 6.18/current mainline reduce compatibility surface. |
-| Audit one job's attempts and recovery | Rewrite | One claim, one ending and a number for each run keep the proof in one file. |
+| Audit one job's attempts and recovery | Rewrite | One claim and one ending for each run keep the proof in one file. |
 | Navigate the code by responsibility | Rewrite | Each file opens with what it owns and which lock protects it. |
 | Execute parser/register-emission/error invariants without the board | Rewrite | KUnit and the written ABI contracts provide that layer. |
 | Establish behavioral truth on real RK3588 silicon | BSP-derived forward port | Its output and performance are already measured; it remains the differential oracle. |
@@ -628,7 +632,7 @@ features. These are judgments.
   that no mapping proves, and wrong hardware ids are refused before the hardware sees them.
 - When something cannot be proved, the driver loses a capability; it does not go on with a
   guess.
-- Tests: suites beside each file, written contracts, counters, and comparison of outputs.
+- Tests: suites beside most files, written contracts, counters, and comparison of outputs.
 
 The dated [assessment of the BSP](../../findings/2026-07-16-rockchip-bsp-driver-quality.md)
 records what was found there.

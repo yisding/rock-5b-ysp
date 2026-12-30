@@ -381,5 +381,5 @@ The dated findings hold the results of single runs. Four are worth knowing:
   the suites had fallen behind the drivers, because nobody had run them for months.
 - [2026-11-24](../../findings/2026-11-24-rewrite-kunit-kvm-gate-and-shared-hw-fixture-constructor.md):
   since then a KVM guest runs them for every change.
-- [2026-12-29](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md): one test
-  file for each driver file, and planted faults to see what the cases notice.
+- [2026-12-29](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md): the tests
+  moved into files beside the driver files, and planted faults showed what they notice.
