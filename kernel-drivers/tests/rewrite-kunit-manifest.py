@@ -20,6 +20,8 @@ import sys
 MANIFEST = pathlib.Path(__file__).with_name("rewrite-kunit-manifest.tsv")
 HEADER = "# Written by rewrite-kunit-manifest.py --update TREE. Do not edit.\n"
 DRIVERS = {"mpp-rewrite": "rk_mpp_rewrite_", "rga-rewrite": "rk_rga_rewrite_"}
+# A case that is commented out does not run. Strings stay: they name the suites.
+COMMENT = re.compile(r'("(?:\\.|[^"\\\n])*")|/\*.*?\*/|//[^\n]*', re.S)
 SUITE = re.compile(r"struct kunit_suite (\w+) = \{(.*?)\n\};", re.S)
 CASE = re.compile(r"\bKUNIT_CASE\w*\(\s*(\w+)")
 RESULT = re.compile(r"(?:\[[^]]*\] ?)*( *)(?:not )?ok \d+ (?:- )?(\S+)")
@@ -34,14 +36,15 @@ def registered(tree):
         if not directory.is_dir():
             sys.exit(f"{directory}: missing")
         for path in sorted(directory.glob("*.c")):
-            text = path.read_text()
+            text = COMMENT.sub(r"\1", path.read_text())
             cases, suites = CASE.findall(text), SUITE.findall(text)
             if not cases and not suites:
                 continue
             if len(suites) != 1:
                 sys.exit(f"{path}: has {len(cases)} cases and {len(suites)} suites")
             variable, body = suites[0]
-            name = re.search(r'\.name = "([^"]+)"', body)[1]
+            name = re.search(r'\.name = "([^"]+)"', body)
+            name = name[1] if name else variable
             if not name.startswith(prefix):
                 sys.exit(f"{path}: the name of suite {name} must begin with {prefix}")
             if name in owner:

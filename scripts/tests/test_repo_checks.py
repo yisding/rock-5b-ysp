@@ -2692,6 +2692,18 @@ class RewriteKunitManifestTests(unittest.TestCase):
         self.assertIn("-rk_rga_rewrite_job\tfour_kunit", result.stdout)
         self.assertIn("+rk_rga_rewrite_job\tfive_kunit", result.stdout)
 
+    def test_a_case_that_is_commented_out_does_not_run(self) -> None:
+        self.tool("--update")
+        text = self.run_suite.read_text()
+        for old, new in (
+            ("KUNIT_CASE(one_kunit),", "// KUNIT_CASE(one_kunit),"),
+            ("KUNIT_CASE(one_kunit),", "/* KUNIT_CASE(one_kunit), */"),
+            ("kunit_test_suite(run_suite);", "// kunit_test_suite(run_suite);"),
+        ):
+            with self.subTest(new=new):
+                self.run_suite.write_text(text.replace(old, new))
+                self.assertEqual(self.tool().returncode, 1)
+
     def test_the_order_of_cases_counts_that_of_files_does_not(self) -> None:
         self.tool("--update")
         self.run_suite.rename(self.run_suite.with_name("mpp_zzz_kunit.c"))
@@ -2721,6 +2733,11 @@ class RewriteKunitManifestTests(unittest.TestCase):
     def test_a_suite_with_the_name_of_the_other_driver(self) -> None:
         self.job_suite.write_text(self.run_suite.read_text())
         self.refuses("must begin with rk_rga_rewrite_")
+
+    def test_a_suite_name_that_is_a_macro(self) -> None:
+        text = self.run_suite.read_text()
+        self.run_suite.write_text(text.replace('"rk_mpp_rewrite_run"', "RUN_NAME"))
+        self.refuses("the name of suite run_suite must begin with rk_mpp_rewrite_")
 
     def test_a_missing_driver(self) -> None:
         self.job_suite.unlink()
