@@ -70,14 +70,14 @@ Environment:
                             \$ROCK5B_WORKSPACE/build/rewrite-kunit-qemu and
                             needs QEMU and /dev/kvm (see that script's --help;
                             KUNIT_QEMU_* variables pass through)
-                    test-disabled: same targets without the KUnit tests
+                    test-disabled: same targets in a kernel without KUnit
                     memory: KASAN/fault-injection provider/rewrite/DTB build
                             with the package's 2048-byte frame-warning ceiling
                             and the debug-object lifecycle family
                     race: KCSAN/lockdep provider/rewrite/DTB build
-                    sparse: run sparse over both drivers, without the KUnit
-                            tests.  6.18 only: sparse 0.6.4 cannot read newer
-                            kernels.  Needs "sudo apt install sparse", or
+                    sparse: run sparse over both drivers, without KUnit.
+                            6.18 only: sparse 0.6.4 cannot read newer kernels.
+                            Needs "sudo apt install sparse", or
                             SPARSE=/path/to/sparse
   REWRITE_BUILD_TMP_ROOT
                     scratch-directory parent (default: ../tmp beside this repo)
@@ -169,7 +169,10 @@ set_profile_config() {
   normal)
     ;;
   test-disabled | sparse)
+    # With KUNIT=y a VISIBLE_IF_KUNIT function is not static, even without the
+    # tests of its driver. So only a kernel without KUnit shows who needs one.
     "$src/scripts/config" --file "$out/.config" \
+      -d KUNIT \
       -d ROCKCHIP_MPP_REWRITE_KUNIT_TEST \
       -d ROCKCHIP_RGA_REWRITE_KUNIT_TEST
     ;;
@@ -286,7 +289,6 @@ configure_tree() {
   set_profile_config "$src" "$out" "$profile"
   make -C "$src" O="$out" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" olddefconfig
 
-  require_config "$out" KUNIT
   require_config "$out" ARCH_ROCKCHIP
   require_config "$out" ROCKCHIP_IOMMU
   require_config "$out" VSI_IOMMU
@@ -299,6 +301,7 @@ configure_tree() {
     require_config "$out" ROCKCHIP_RGA_REWRITE_KUNIT_TEST
     ;;
   test-disabled | sparse)
+    require_config_disabled "$out/.config" KUNIT
     require_config_disabled "$out/.config" ROCKCHIP_MPP_REWRITE_KUNIT_TEST
     require_config_disabled "$out/.config" ROCKCHIP_RGA_REWRITE_KUNIT_TEST
     ;;

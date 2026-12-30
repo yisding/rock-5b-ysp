@@ -130,7 +130,7 @@ with the manifest.
 | Profile | What it adds |
 |---|---|
 | `normal` | Warnings are errors; every file of a driver is built; nothing is left undefined. |
-| `test-disabled` | No test code is needed by the driver. With `VERIFY_ABI_STATIC_ASSERT=1` it also proves that a changed ABI constant breaks the build. |
+| `test-disabled` | A kernel without KUnit: the driver needs no test code, and no file uses a function that is visible only to tests. With `VERIFY_ABI_STATIC_ASSERT=1` it also proves that a changed ABI constant breaks the build. |
 | `memory` | KASAN and fault injection, compiled only. |
 | `race` | KCSAN and lockdep, compiled only. |
 | `sparse` | The static checker, on the 6.18 line. |

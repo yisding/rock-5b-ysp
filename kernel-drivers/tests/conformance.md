@@ -142,7 +142,7 @@ sanitizer profiles:
   through. A default gate run therefore needs both; set
   `REWRITE_BUILD_PROFILES=normal` for the compile-only gate. See
   [the KUnit guide](../docs/rewrite-kunit.md#executing-the-suites-in-a-kvm-guest).
-- `test-disabled`: builds the same targets without the KUnit tests.
+- `test-disabled`: builds the same targets in a kernel without KUnit.
 - `memory`: enables KASAN, fault-injection options used by the fail-nth
   ioctl unwind tests, and the debug-object lifecycle family mirrored from
   [debug-kernel.md](../docs/debug-kernel.md).
