@@ -104,10 +104,10 @@ Three things it tells us that were previously guesswork:
 
 - **Resetting a CCU-controlled core has a documented precondition.** On
   `SWREG19`: *"When core should be reset, should config this bit to 1, force
-  ccu core0 controller on idle status."* Our
-  `rk_mpp_rkvdec2_reset_soft_ccu_job()` does exactly this — it writes
+  ccu core0 controller on idle status."* The rewrite's `rk_mpp_rkvdec2_stop()`
+  does exactly this — it writes
   `hw->core_mask` (`0x00010001`, value bit plus write-enable) to force idle
-  before `stop_active()`, then writes write-enable alone afterwards to clear
+  before the reset, then writes write-enable alone afterwards to clear
   it. That sequence was arrived at from the BSP and is now confirmed correct
   against the TRM.
 - **A failing core takes itself out of service.** On the error path: *"If any

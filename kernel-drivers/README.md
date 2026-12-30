@@ -59,11 +59,11 @@ flowchart TB
 
 | Sub-project | Covers | Scoped docs |
 |-------------|--------|-------------|
-| [`mpp/`](mpp/README.md) | The MPP service, RKVENC2/RKVDEC2 codec cores, and rewrite VPU981 AV1 backend; multi-core scheduling. | [`multicore-scheduling.md`](mpp/docs/multicore-scheduling.md) |
+| [`mpp/`](mpp/README.md) | The MPP service, RKVENC2/RKVDEC2 codec cores, and rewrite VPU981 AV1 backend; multi-core scheduling. | [`multicore-scheduling.md`](mpp/docs/multicore-scheduling.md), [`hard-ccu-test-plan.md`](mpp/docs/hard-ccu-test-plan.md) |
 | [`iep2/`](iep2/README.md) | RK3588 IEP2 deinterlacing, its MPP/libmpp path, distinction from VDPP, and forward-port scope. | [`rk3588-iep2-vdpp.md`](iep2/docs/rk3588-iep2-vdpp.md) |
 | [`rga/`](rga/README.md) | The RGA3/RGA2 2D blit/scale/convert driver. | [`userptr-iommu.md`](rga/docs/userptr-iommu.md), [`raw-physical-import-crash.md`](rga/docs/raw-physical-import-crash.md), [`rewrite-5.10-reconciliation.md`](rga/docs/rewrite-5.10-reconciliation.md), [`userspace-consumers.md`](rga/docs/userspace-consumers.md) |
-| [`av1/`](av1/README.md) | The separate RK3588 VPU981 AV1 decode path, the rewrite backend's open hardware proof, and the BSP bugs the AV1 port exposed. | [`av1-rk3588.md`](av1/docs/av1-rk3588.md), [`av1-rewrite-assessment.md`](av1/docs/av1-rewrite-assessment.md), [`av1-bsp-audit.md`](av1/docs/av1-bsp-audit.md) |
-| [`iommu/`](iommu/README.md) | CCU/IOMMU memory path: the net-new MMU plan and the SOFT/HARD CCU rewrite finding. | [`mpp-ccu-iommu-plan.md`](iommu/docs/mpp-ccu-iommu-plan.md), [`rewrite-hard-ccu-finding.md`](iommu/docs/rewrite-hard-ccu-finding.md) |
+| [`av1/`](av1/README.md) | The separate RK3588 VPU981 AV1 decode path, the rewrite backend, and the BSP bugs the AV1 port exposed. | [`av1-rk3588.md`](av1/docs/av1-rk3588.md), [`av1-rewrite-assessment.md`](av1/docs/av1-rewrite-assessment.md), [`av1-bsp-audit.md`](av1/docs/av1-bsp-audit.md) |
+| [`iommu/`](iommu/README.md) | CCU/IOMMU memory path: the net-new MMU plan, and what soft and hard CCU mean for the rewrite. | [`mpp-ccu-iommu-plan.md`](iommu/docs/mpp-ccu-iommu-plan.md), [`rewrite-hard-ccu-finding.md`](iommu/docs/rewrite-hard-ccu-finding.md) |
 | [`rknpu/`](rknpu/README.md) | End-to-end RKNN conversion/runtime and RKNPU memory, submission, multicore, IOMMU, SRAM, PM, and recovery. | [`how-rknpu-works.md`](rknpu/docs/how-rknpu-works.md) |
 
 The kernel work runs on three tracks across those sub-projects:
@@ -72,7 +72,7 @@ The kernel work runs on three tracks across those sub-projects:
 |-------|------------|-----------|
 | Forward-port | Rockchip 6.1 BSP MPP + RGA drivers carried to Linux 6.18, AV1 decode included. One maintained series carries the port: 75 files, contiguous `0001`–`0075`. The frozen two-patch pair is the superseded July 4 import kept for DKMS and provenance. Scope boundary — ported/unported blocks, deliberate non-support decisions, and where we are ahead of the BSP — in [`docs/forward-port-scope.md`](docs/forward-port-scope.md). | [`patches/`](patches/README.md), [`docs/forward-port-scope.md`](docs/forward-port-scope.md), [`docs/patch-catalog.md`](docs/patch-catalog.md), [`../kernel-versions/docs/vendor-forward-port.md`](../kernel-versions/docs/vendor-forward-port.md), [`docs/vendor-delta.md`](docs/vendor-delta.md), [`docs/bsp-6.1-6.6-comparison.md`](docs/bsp-6.1-6.6-comparison.md) |
 | Audit fixes | A reviewable 65-patch correctness/security cleanup series on top of the forward-port. | [`docs/bsp-audit.md`](docs/bsp-audit.md), [`patches/cleanup-split/`](patches/cleanup-split/README.md) |
-| Rewrite drivers | Public-API-only, downstream-ABI-compatible reimplementations of `/dev/mpp_service` and `/dev/rga`. Current source includes VPU981 AV1, stable reset domains and MPP cluster ownership, one typed `rk_mpp_activation` per physical MPP attempt, one typed `rk_rga_task_exec` per RGA task/core attempt, sealed MPP register images, immutable RGA task plans, and fail-closed quarantine. Cluster admission/coordinator-power policy, RGA2 large-segment staging, source organization, and current-tip runtime qualification remain open. | [`docs/rewrite-driver-architecture/`](docs/rewrite-driver-architecture/README.md), [`docs/driver-architecture-comparison.md`](docs/driver-architecture-comparison.md), [`docs/rewrite-ownership-refactor-plan.md`](docs/rewrite-ownership-refactor-plan.md), [`docs/rewrite-drivers.md`](docs/rewrite-drivers.md) |
+| Rewrite drivers | Reimplementations of `/dev/mpp_service` and `/dev/rga` that keep the userspace ABI and use public kernel interfaces, AV1 included. One file per responsibility; each job is owned by its file and by the core that runs it; one function per driver ends a job; a core that cannot be shown to have stopped is taken out of use. The refactored state of 2026-12-29 has not run on the board yet. | [`docs/rewrite-driver-architecture/`](docs/rewrite-driver-architecture/README.md), [`docs/rewrite-drivers.md`](docs/rewrite-drivers.md), [`docs/driver-architecture-comparison.md`](docs/driver-architecture-comparison.md), [`docs/rewrite-consolidation-plan.md`](docs/rewrite-consolidation-plan.md) |
 
 ## User path
 
@@ -108,8 +108,7 @@ Read in this order when changing or reviewing kernel behavior:
 | How do the BSP-derived and rewrite MPP/RGA architectures differ, and what are their pros and cons? | [`docs/driver-architecture-comparison.md`](docs/driver-architecture-comparison.md) |
 | How are the rewrite drivers structured, synchronized, and made safe to tear down? | [`docs/rewrite-driver-architecture/`](docs/rewrite-driver-architecture/README.md) |
 | How do the rewrite drivers use KUnit, and how is a booted result judged? | [`docs/rewrite-kunit.md`](docs/rewrite-kunit.md) |
-| How should the rewrite KUnit suites be reduced and made fixture-safe? | [`docs/rewrite-kunit-rationalization-plan.md`](docs/rewrite-kunit-rationalization-plan.md) |
-| How do the rewrite IRQ paths become minimal hard handlers (RT-nesting clean)? | [`docs/rewrite-minimal-hard-irq-plan.md`](docs/rewrite-minimal-hard-irq-plan.md) |
+| What is left to do before the hard interrupt handlers of the rewrite suit a real-time kernel? | [`docs/rewrite-minimal-hard-irq-plan.md`](docs/rewrite-minimal-hard-irq-plan.md) |
 | How are these drivers tested, and which owner answers each evidence question? | [`docs/validation-index.md`](docs/validation-index.md) (router to verdict, plan, runbooks, and evidence owners) |
 | How do I build any of the four local kernel flavors? | [`docs/kernel-builds.md`](docs/kernel-builds.md) |
 | How is a newly built or booted kernel validated, end to end? | [`docs/kernel-validation-runbook.md`](docs/kernel-validation-runbook.md) |
@@ -139,9 +138,10 @@ Read in this order when changing or reviewing kernel behavior:
 | How does the mainline V4L2 `rkvdec` decoder work (the other stack)? | [`../kernel-versions/docs/mainline-rkvdec-v4l2.md`](../kernel-versions/docs/mainline-rkvdec-v4l2.md) |
 | How do we resync to a new kernel or BSP? | [`docs/resyncing.md`](docs/resyncing.md) |
 | How do we validate the rewrite drivers to production readiness? | [`docs/rewrite-validation-plan.md`](docs/rewrite-validation-plan.md) |
-| How do we refactor the existing rewrite around explicit ownership objects? | [`docs/rewrite-ownership-refactor-plan.md`](docs/rewrite-ownership-refactor-plan.md) |
-| How do we add defense-in-depth (typed handles, stronger guards, simulated hardware edges, runtime self-checks) beyond the ownership refactor? | [`docs/rewrite-bug-resistance-plan.md`](docs/rewrite-bug-resistance-plan.md) |
-| What should be measured, bounded and removed in the rewrite drivers, and in what order? | [`docs/rewrite-consolidation-plan.md`](docs/rewrite-consolidation-plan.md) |
+| What became of the ownership refactor of August 2026 and of the KUnit cleanup? | [`docs/rewrite-ownership-refactor-plan.md`](docs/rewrite-ownership-refactor-plan.md), [`docs/rewrite-kunit-rationalization-plan.md`](docs/rewrite-kunit-rationalization-plan.md) |
+| Which extra checks against bugs in the rewrite are still worth adding? | [`docs/rewrite-bug-resistance-plan.md`](docs/rewrite-bug-resistance-plan.md) |
+| What is left to measure, bound and remove in the rewrite drivers, and what does the owner have to decide? | [`docs/rewrite-consolidation-plan.md`](docs/rewrite-consolidation-plan.md) |
+| Should hard CCU stay in the rewrite, and how do we find out? | [`mpp/docs/hard-ccu-test-plan.md`](mpp/docs/hard-ccu-test-plan.md) |
 | Which proof gaps did the 2026-07-17 conformance audit identify? | Frozen [`docs/rewrite-conformance-gap-audit.md`](docs/rewrite-conformance-gap-audit.md); use the validation plan for current disposition. |
 
 ## Shared files
@@ -165,13 +165,13 @@ each sub-project's `README.md`).
 | [`docs/rewrite-driver-architecture/`](docs/rewrite-driver-architecture/README.md) | Chaptered source-level MPP/RGA rewrite architecture and kernel-driver learning guide. [`docs/rewrite-driver-architecture.md`](docs/rewrite-driver-architecture.md) is a forwarding stub keeping the pre-split path alive for old links. |
 | [`docs/kernel-builds.md`](docs/kernel-builds.md) | The unified map of the four local kernel flavors and the single `build-kernel.sh` entry point. |
 | [`docs/rewrite-drivers.md`](docs/rewrite-drivers.md) | Public-API-only clean-room reimplementation track. |
-| [`docs/rewrite-kunit.md`](docs/rewrite-kunit.md) | How the embedded MPP/RGA KUnit suites are built, booted, parsed, log-gated, rerun, and preserved as YSP evidence. |
-| [`docs/rewrite-kunit-rationalization-plan.md`](docs/rewrite-kunit-rationalization-plan.md) | Staged plan to retain high-value KUnit contracts while removing production-singleton fixtures, hardening cleanup, relocating redundant checks, and consolidating repeated vectors. |
-| [`docs/rewrite-minimal-hard-irq-plan.md`](docs/rewrite-minimal-hard-irq-plan.md) | Staged plan to reduce every hard IRQ handler to claim/ack/stage, move slice/fence/wake work to threads, and re-enable PROVE_RAW_LOCK_NESTING as the per-boot enforcement. |
-| [`docs/rewrite-ownership-refactor-plan.md`](docs/rewrite-ownership-refactor-plan.md) | Object-first migration plan for shared MPP hardware, reset/IOMMU recovery, active lifetimes, RGA per-task execution, mapping ownership, and singular retirement paths. |
+| [`docs/rewrite-kunit.md`](docs/rewrite-kunit.md) | Where the KUnit suites of the rewrite are, how they run in a virtual machine and on the board, and what a green run proves. |
+| [`docs/rewrite-kunit-rationalization-plan.md`](docs/rewrite-kunit-rationalization-plan.md) | Closed plan to make the KUnit suites smaller and safer; says what became of it. |
+| [`docs/rewrite-minimal-hard-irq-plan.md`](docs/rewrite-minimal-hard-irq-plan.md) | What the hard interrupt handlers do now, and the few locks to change before `PROVE_RAW_LOCK_NESTING` can stay on. |
+| [`docs/rewrite-ownership-refactor-plan.md`](docs/rewrite-ownership-refactor-plan.md) | Closed plan of August 2026; says what became of each of its objects. |
 | [`docs/rewrite-validation-plan.md`](docs/rewrite-validation-plan.md) | What it would take to make the rewrite drivers production-ready. |
-| [`docs/rewrite-bug-resistance-plan.md`](docs/rewrite-bug-resistance-plan.md) | Proposed defense-in-depth plan layered on the source-complete ownership-refactor checkpoints (boot qualification still owned by status track 4): type-carried invariants, semantic source guards, device-free hardware-edge simulation, board-runtime self-verification, sanitizer/config additions, and stateful/differential fuzzing. |
-| [`docs/rewrite-consolidation-plan.md`](docs/rewrite-consolidation-plan.md) | Proposed 2026-12-20 plan answering the driver critique: run recovery on the board first, make every failure end in an error, decode each RGA request once, then remove unread MPP state and the hard-CCU machinery. Owns five open owner decisions. |
+| [`docs/rewrite-bug-resistance-plan.md`](docs/rewrite-bug-resistance-plan.md) | What is left of a plan for more checks: invariants on the board, options of the long run, fuzzing of call sequences. |
+| [`docs/rewrite-consolidation-plan.md`](docs/rewrite-consolidation-plan.md) | Plan of 2026-12-20: run recovery on the board, make every failure end in an error, simplify. The simplifying is done in the code; the board phases and four owner decisions are open. |
 | [`docs/rewrite-conformance-gap-audit.md`](docs/rewrite-conformance-gap-audit.md) | Frozen 2026-07-17 audit, with bounded 2026-07-22/23 dispositions, explaining the origin of ABI/codec, booted-evidence, counter, and lifetime gates. |
 | [`docs/rewrite-driver-adversarial-review-2026-08-02.md`](docs/rewrite-driver-adversarial-review-2026-08-02.md) | Complete MPP/RGA rewrite review: multi-SG comparison, repaired defects, open policy decisions, and hardware validation gaps. |
 | [`docs/debug-kernel.md`](docs/debug-kernel.md) | Capture a crash / run the KASAN debug kernel. |

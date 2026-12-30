@@ -7,21 +7,14 @@ for Linux 6.18. The **clean-room rewrite** keeps the current userspace contract
 but replaces the global BSP machinery with session/job ownership and public
 kernel APIs.
 
-This document compares architecture, not just feature lists. The forward-port
-side remains the 2026-07-26 comparison pin; the rewrite side was rechecked at
-the source-complete Phase 4/5 snapshots:
+This document compares architecture, not just feature lists. The forward port was read at
+`rk3588-video-6.18@12a7da02bea83` (2026-07-26). The rewrite was read on 2026-12-29, after its
+[split and refactor](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md); its
+driver files are the same on 6.18 and mainline.
 
-| Track | Pin |
-|-------|-----|
-| BSP-derived forward port | `rk3588-video-6.18@12a7da02bea83` |
-| 6.18 rewrite | `rk3588-rewrite-6.18@149a9ecd38f78daec7a2c6f8c6010e55ea8ad252` on `v6.18.42` |
-| Mainline rewrite cross-check | `rk3588-rewrite-mainline@280181e634a3a10a3a4f1659fe7c7287f7ee3760` on `v7.2-rc6`; the tracked rewrite sources, Kconfig, ABI ledgers, and UAPI are byte-identical to the 6.18 versions |
-
-The [current implementation comparison](./rewrite-drivers.md#current-comparison-2026-08-11)
-owns moving status, scope, exact source counts, and the production decision.
-The [forward-port driver guide](./how-the-drivers-work.md) and
-[rewrite architecture guide](./rewrite-driver-architecture/README.md) remain
-the detailed source-reading companions.
+The [current comparison](./rewrite-drivers.md#current-comparison-2026-08-11) has scope, sizes
+and status. The [forward-port driver guide](./how-the-drivers-work.md) and the
+[rewrite architecture guide](./rewrite-driver-architecture/README.md) explain the code.
 
 ## 1. Same external contract, different design centers
 
@@ -65,10 +58,10 @@ reset, fault recovery, or device removal.
 | Design question | BSP-derived answer | Rewrite answer |
 |-----------------|--------------------|----------------|
 | What is preserved? | The broad vendor subsystem and historical ABI behavior. | The observed current ROCK 5B ABI and hardware behavior. |
-| Where does state live? | Global service/request/memory managers plus per-device scheduler state. | Opening session and copied logical job, plus narrower MPP activation or RGA task-execution owners, retained imports/hardware, and explicit shared-hardware authorities. |
+| Where does state live? | Global service/request/memory managers plus per-device scheduler state. | In the session of the open file, in a job with copies of everything it needs, and in the core that runs the job. |
 | How is kernel drift handled? | Compatibility headers and narrow adaptations around BSP assumptions. | Public kernel APIs, with the same driver sources replayed on 6.18 and current mainline. |
 | How is unsupported behavior treated? | Usually inherited because the vendor surface is carried wholesale. | Classified in `ABI.rst` and rejected explicitly when no safe implementation exists. |
-| What is the main source of confidence? | Vendor history plus extensive board and production testing. | Executable invariants and source clarity; board qualification remains incomplete. |
+| What is the main source of confidence? | Vendor history plus extensive board and production testing. | Tests without hardware and code that is easy to check; the evidence from the board is still thin. |
 
 ## 2. MPP codec architecture
 
@@ -133,57 +126,41 @@ Important properties:
 
 ### 2.2 Rewrite MPP
 
-The rewrite makes each accepted unit of work a refcounted kernel-owned snapshot:
+The rewrite copies each piece of work into a job of its own:
 
 ```mermaid
 flowchart TB
   fd["open /dev/mpp_service"]
-  session["rk_mpp_session<br/>lock · imports · staged/active jobs · epoch"]
-  parse["strict V1 parser<br/>classify flags/commands · copy payloads"]
-  snapshot["rk_mpp_job<br/>copied request + open builder"]
-  validate["translate + seal const image<br/>topology + hardware-ID checks"]
-  queue["service scheduler queue"]
-  choose{"eligible least-loaded core"}
-  activation["rk_mpp_activation<br/>one attempt + exact resources"]
-  enc["rk_mpp_hw<br/>RKVENC2 + DCHS"]
-  decsoft["rk_mpp_hw<br/>RKVDEC2 soft CCU"]
-  dechard["CCU-owned coherent link tables<br/>hard CCU opt-in"]
-  active["per-core exact active_activation<br/>saved generation cookies"]
-  done{"IRQ · timeout · fault · teardown<br/>compete for typed activation claim"}
-  finish["terminal arbitration + drain<br/>publish DONE · wake poller"]
-  quarantine["stop/isolation unproved<br/>retain exact resources"]
+  session["rk_mpp_session<br/>imports · accepted jobs"]
+  parse["mpp_ioctl.c<br/>check flags and commands · copy data"]
+  job["rk_mpp_job<br/>register image · imports · result"]
+  image["mpp_image.c<br/>put in addresses · check"]
+  queue["mpp_sched.c<br/>one queue"]
+  slot["slot of a core<br/>at most one job"]
+  enc["mpp_rkvenc2*.c<br/>encoder pair"]
+  dec["mpp_rkvdec2.c<br/>decoder, soft CCU"]
+  av1["mpp_av1*.c"]
+  done{"interrupt · timeout · fault ·<br/>close · unbind<br/>one of them claims the job"}
+  finish["rk_mpp_hw_retire()<br/>power off · job done · waiter wakes"]
+  keep["not proved that the core stopped<br/>job and buffers stay in the slot"]
 
-  fd --> session --> parse --> snapshot --> validate --> queue --> choose
-  choose --> activation
-  activation --> enc --> active
-  activation --> decsoft --> active
-  activation --> dechard --> active
-  active --> done --> finish
-  done --> quarantine
-  session -. retains .-> snapshot
-  snapshot -. retains .-> choose
+  fd --> session --> parse --> job --> image --> queue --> slot
+  slot --> enc & dec & av1 --> done
+  done --> finish
+  done --> keep
 ```
 
-Important properties:
+- Everything a job needs is copied. A later message cannot change a job that was collected
+  before.
+- A job holds references to its session, its core and all its buffers until it is done.
+- Interrupt, timeout, fault, close and unbind do not each finish a job in their own way. One
+  function decides who may end it, and one function ends it.
+- Each run has a number. A timer or a fault that belongs to an earlier run does nothing.
+- If a reset cannot show that the core stopped, the core is cut off from memory or keeps the
+  job with its buffers. It gets no more work.
 
-- Message payloads and session controls are copied into kernel-owned staged
-  jobs. Later messages cannot retroactively change an already staged job.
-- A job retains every dma-buf import and its aggregate userspace result. Each
-  activation retains the selected hardware and attempt-bounded resources until
-  no asynchronous path can use them.
-- Queue publication, core removal, session reset, and active-slot publication
-  are coordinated so an accepted job cannot disappear between owners.
-- IRQ, timeout, fault, close, and removal do not independently “finish” a job.
-  They contend on the same typed activation slot; one claim owns retirement
-  and all successful paths converge on one completion tail.
-- A generation and retained activation address identify one attempt. Hard-CCU
-  retry gets distinct successor storage, so delayed work cannot observe a
-  replacement through a reused job pointer.
-- Terminal reasons use stable-priority arbitration; attempt resources drain or
-  transfer coherently before `DONE`, and predecessor storage is reclaimed only
-  after external activation references are gone.
-- If reset cannot prove the engine stopped DMA, the rewrite quarantines the
-  core—or the dependent decoder group—rather than returning it to scheduling.
+Hard CCU, where the hardware hands frames to the cores by itself, is a separate file that the
+rest of the driver calls in one place.
 
 ### 2.3 MPP object-ownership contrast
 
@@ -200,12 +177,11 @@ flowchart LR
 
   subgraph RW["rewrite ownership"]
     rs["session"] --> ri["imports"]
-    rs --> rj["submitted jobs"]
+    rs --> rj["accepted jobs"]
     rj --> ri
-    rj --> ract["activation(s)"]
-    ract --> rh["retained hardware + attempt resources"]
-    rh --> rslot["exact active slot"]
-    rslot --> rc["central retirement/completion"]
+    rj --> rh["its core"]
+    rh --> rslot["slot: the job that runs"]
+    rslot --> rc["one function ends it"]
   end
 ```
 
@@ -222,9 +198,9 @@ Both architectures must implement the same RK3588 coordination:
 
 | Path | BSP-derived forward port | Rewrite |
 |------|--------------------------|---------|
-| RKVENC2 | Taskqueue selects a core; DCHS IDs link dependent work across the two VEPU580 cores. | Service queue chooses an eligible least-loaded core; activation-owned DCHS state is drained by the central completion owner. |
-| RKVDEC2 soft CCU | Shared queue; software finds an idle VDPU381 core while the CCU owns common hardware state. | Software selection with per-core activation slots; reset/error recovery is serialized around the exact attempt. |
-| RKVDEC2 hard CCU | Vendor link tables and CCU dispatch machinery. | Opt-in coherent link tables recreated with public DMA APIs, explicit shared-domain checks, sentinel reservation, and coordinator-wide ownership. |
+| RKVENC2 | Taskqueue selects a core; DCHS IDs link dependent work across the two VEPU580 cores. | The job goes to the core with the least work. The driver gives each running frame its own DCHS number. |
+| RKVDEC2 soft CCU | Shared queue; software finds an idle VDPU381 core while the CCU owns common hardware state. | The driver picks a core for each frame; every running decode keeps both cores powered. |
+| RKVDEC2 hard CCU | Vendor link tables and CCU dispatch machinery. | Written again with public DMA functions, in a file of its own; off by default and [never run on the board](../mpp/docs/hard-ccu-test-plan.md). |
 | Contention | Vendor queueing/task state decides when a core becomes available. | Accepted work remains on an internal queue rather than returning `-EBUSY`. |
 
 The rewrite changes software containment more than scheduling theory. It does
@@ -296,62 +272,38 @@ intersections.
 ```mermaid
 flowchart TB
   fd["open /dev/rga"]
-  session["rk_rga_session<br/>request IDR · import IDR · submitted jobs"]
-  config["copy and validate request<br/>own task/fence/import references"]
-  request["session-owned configured request"]
-  submit["clone logical rk_rga_job<br/>aggregate result + fence"]
-  acquire["rk_rga_acquire_set<br/>callback/cancel zero crossing"]
-  select{"capability/load selection"}
-  execution["rk_rga_task_exec<br/>one task/core attempt"]
-  materialize["execution mappings + immutable plan<br/>coherent command buffer"]
-  q0["RGA3 core 0 queue"]
-  q1["RGA3 core 1 queue"]
-  q2["RGA2 queue"]
-  active["typed active/IRQ/timeout/fault refs<br/>exact execution + generation"]
-  emit["plan-consuming RGA2/RGA3 emitter<br/>publish ownership, START last"]
-  finish{"one execution retirement engine<br/>destroy or quarantine"}
-  next{"whole-job orchestrator<br/>next task or final result?"}
-  complete["signal job-owned fence<br/>remove from session · drop refs"]
-  quarantine["reset failed<br/>quarantine core"]
+  session["rk_rga_session<br/>buffer handles · request ids · unfinished jobs"]
+  job["rk_rga_job<br/>copied tasks · imports · fences · result"]
+  fence["rga_fence.c<br/>wait for acquire fences"]
+  select{"least busy core<br/>that can run the task"}
+  q0["queue RGA3 core 0"]
+  q1["queue RGA3 core 1"]
+  q2["queue RGA2"]
+  run["rk_rga_run<br/>power on · map · plan · commands · deadline · start"]
+  stop["one event takes the job<br/>out of the slot"]
+  finish["rk_rga_run_end()<br/>unmap · free · power off"]
+  next{"another task?"}
+  complete["fence signals<br/>job leaves the session"]
+  dead["core did not stop:<br/>it is dead and keeps the job"]
 
-  fd --> session --> config --> request --> submit --> acquire --> select
-  select --> q0 --> execution
-  select --> q1 --> execution
-  select --> q2 --> execution
-  execution --> materialize --> active --> emit --> finish --> next
-  next -->|yes: allocate successor| select
+  fd --> session --> job --> fence --> select
+  select --> q0 & q1 & q2 --> run --> stop --> finish --> next
+  next -->|yes| select
   next -->|no| complete
-  finish --> quarantine
-  session -. owns .-> request
-  session -. tracks .-> submit
+  stop --> dead
 ```
 
-The rewrite deliberately changes request execution:
+What the rewrite does differently, on purpose:
 
-- Configured request IDs and imported-buffer IDs belong to the opening session,
-  not a global pending-request namespace.
-- Submission clones kernel-owned job configuration. The configured request may be
-  reconfigured or destroyed without altering already submitted work.
-- A job owns its imports, release fence, aggregate result, current-task index,
-  retained execution list, and session-list membership. Its acquire callbacks
-  are encapsulated in one `rk_rga_acquire_set`.
-- Each `rk_rga_task_exec` owns the selected core, mappings/MMU table, immutable
-  task plan, coherent command buffer, USERPTR copyback, power, generation, IRQ
-  observations, and retirement state.
-- Multi-task jobs progress serially. Each next task can be rerouted to the
-  appropriate RGA2/RGA3 core, but two tasks from the same submitted request are
-  not fanned out concurrently.
-- Each next task or same-task RGA2-to-RGA3 fallback receives distinct execution
-  storage. Retired records remain on the bounded whole-job list until final job
-  release so lockless final observer puts cannot race an eager free. Only the
-  whole-job orchestrator advances `current_task` or signals the release fence.
-- The selected core is known before execution mappings and command buffers are
-  finalized, so DMA ownership is attached to the device that will actually run
-  the task.
-- Validators publish an immutable task plan. Production emitters do not accept
-  raw `rga_req` input, and owner-specific publication arms the exact timeout
-  before issuing START last.
-- Physical-address imports and unimplemented command profiles fail closed.
+- Buffer handles and request ids belong to the open file, not to a global list.
+- A request id is only a number. Every submit brings its own tasks, and the job copies them.
+- Tasks of one job run one after another, each perhaps on another core. Two tasks of the same
+  request never run at the same time.
+- The core is chosen before a buffer is mapped, so the mapping belongs to the core that uses
+  it, and it exists only while that core is powered.
+- What an engine cannot do is refused at submit. The code that writes command words reads only
+  the finished plan and cannot fail.
+- Physical addresses are refused.
 
 ### 3.3 RGA request-model tradeoff
 
@@ -370,11 +322,11 @@ flowchart LR
   end
 
   subgraph R["rewrite: serial handoff"]
-    rr["one submitted job"] --> rt1["task 1 execution"]
-    rt1 --> rc0["eligible core"]
-    rc0 --> rt2["fresh task 2 execution"]
-    rt2 --> rc1["possibly different core"]
-    rc1 --> rt3["fresh task 3 execution"]
+    rr["one submitted job"] --> rt1["run of task 1"]
+    rt1 --> rc0["a core"]
+    rc0 --> rt2["run of task 2"]
+    rt2 --> rc1["perhaps another core"]
+    rc1 --> rt3["run of task 3"]
     rt3 --> rdone["job completion"]
   end
 ```
@@ -413,19 +365,19 @@ flowchart TB
 
 | Concern | BSP-derived architecture | Rewrite architecture |
 |---------|--------------------------|----------------------|
-| dma-buf reuse | Session/global caches avoid remapping. | Jobs retain import capabilities; every task execution creates a selected-device mapping with explicit role/copyback state. |
-| Core selection vs mapping | Mapping and scheduler association are mediated through the global memory subsystem. | The concrete core/DMA device is selected before execution-owned mapping. |
+| dma-buf reuse | Session/global caches avoid remapping. | MPP maps a buffer once per session and IOMMU group. RGA keeps the import and maps it for each run. |
+| Core selection vs mapping | Mapping and scheduler association are mediated through the global memory subsystem. | The core is chosen before the buffer is mapped. |
 | Scattered userptr | Vendor memory/MMU modes support a broad historical surface. | Normal DMA mapping is tried first; RGA3 may build a driver-owned contiguous IOVA span through the public IOMMU API. |
 | Literal addresses | Broad vendor behavior, with later hardening around apertures and physical imports. | Literal IOVAs must be proven inside a retained session mapping; raw physical imports are rejected. |
 | Decoder peer visibility | Vendor shared-domain/CCU model. | Hard-CCU admission verifies that every possible executing peer sees the same DMA/IOMMU domain. |
-| Fault attribution | Vendor-derived fault and recovery plumbing, hardened in the forward port. | Provider-local callbacks identify the exact physical source and retain the exact activation/task execution plus generation before deferred recovery. |
+| Fault attribution | Vendor-derived fault and recovery plumbing, hardened in the forward port. | The callback finds the core that faulted and marks the run it was working on. A work item then ends that run and no other. |
 
 The rewrite's central invariant is:
 
 ```text
 no hardware-visible address without provenance
 no provenance without a retained import
-no execution mapping without a selected DMA device
+no mapping without a chosen core (RGA)
 no final put until DMA is stopped or isolated
 ```
 
@@ -463,46 +415,33 @@ idempotent or serialized, but it retains this basic topology.
 
 ```mermaid
 flowchart TB
-  irq["IRQ"]
-  timeout["timeout worker"]
-  fault["IOMMU fault worker"]
-  close["session close/reset"]
-  remove["platform remove"]
-  claim{"under owner locks:<br/>exact execution + generation active?"}
-  lose["not owner<br/>drop typed reference"]
-  win["winner moves typed slot ref<br/>into terminal claim"]
-  stop{"DMA stopped or<br/>terminally isolated?"}
-  retire["copyback/readback<br/>drain execution resources"]
-  finish["retire execution resources<br/>retain record · orchestrate job"]
-  isolate["quarantine exact execution<br/>retain DMA-visible resources"]
-  drain["disable admission/IRQ<br/>fail dependent work"]
+  irq["interrupt"]
+  timeout["timeout"]
+  fault["IOMMU fault"]
+  close["close, reset"]
+  remove["unbind"]
+  claim{"one claim function:<br/>does this event concern<br/>the job in the slot?"}
+  lose["do nothing"]
+  stop{"did the core stop?"}
+  finish["free what the run had<br/>complete the job, or next task"]
+  keep["job stays in the slot<br/>core gets no more work"]
 
-  irq --> claim
-  timeout --> claim
-  fault --> claim
-  close --> claim
-  remove --> claim
+  irq & timeout & fault & close & remove --> claim
   claim -->|no| lose
-  claim -->|yes| win --> stop
-  stop -->|yes| retire --> finish
-  stop -->|no| isolate --> drain
+  claim -->|yes| stop
+  stop -->|yes| finish
+  stop -->|no| keep
 ```
 
-The rewrite separates three ideas that are easy to conflate:
+Three ideas are easy to mix up, and the rewrite keeps them apart:
 
-1. A **reference** proves the activation/task execution and containing job
-   remain allocated.
-2. A **lock/active-slot claim** chooses which contender owns retirement.
-3. A **generation** proves delayed work belongs to this attempt rather than a
-   successor on the same core.
-4. A **state/closure record** proves whether retirement, reclamation, restore,
-   or quarantine is legal.
+1. A **reference** says that an object still exists.
+2. A **claim** says who may end the job. It is one function per driver.
+3. The **number of the run** says that an event belongs to this run and not to the one before.
 
-This is a stronger recovery architecture, but it is also more code. Hard-CCU
-peer execution, deferred fault recovery, reset failure, and removal all need
-their own exact-reference handoffs. The rewrite's large recent recovery churn
-and its KUnit-discovered fixture problems are reminders that explicit state
-machines can still be implemented incorrectly.
+Until December 2026 the rewrite had many more objects for this: attempts, tokens, records of
+proof, tombstones. They worked, but they were most of what a reader had to learn. They are gone
+([what became of them](rewrite-ownership-refactor-plan.md)).
 
 ## 6. Session close and device removal
 
@@ -527,18 +466,18 @@ backend and manager structures after the file operation returns.
 ```mermaid
 flowchart LR
   close["file close"] --> gate["mark session closing<br/>reject new tracking"]
-  gate --> pending["cancel acquire set<br/>remove queued jobs"]
-  pending --> active["claim exact active executions<br/>retire or quarantine"]
-  active --> handoff["wait for dispatch and job-list drain"]
-  handoff --> ids["destroy configured requests/import IDs"]
+  gate --> pending["cancel waits for fences<br/>remove queued jobs"]
+  pending --> active["end running jobs"]
+  active --> handoff["wait until no job is left"]
+  handoff --> ids["release handles and request ids"]
   ids --> free["drop final session reference"]
 ```
 
 Removal applies the same principle one level higher:
 
 ```text
-remove from routing → reject admission → quiesce IRQ/work → abort exact jobs
-                    → wait for retained hardware refs → release devm resources
+off the list of cores → end its jobs → wait until nobody holds a reference
+                      → release interrupts, clocks and memory
 ```
 
 The rewrite therefore makes teardown easier to state as an invariant. The BSP
@@ -549,65 +488,52 @@ unbind/rebind and close/reset board evidence to prove its source-level model.
 
 ```text
 BSP-derived MPP                   rewrite MPP
-├── mpp_common.[ch]              ├── mpp_rewrite.c
-├── mpp_service.c                ├── ABI.rst
-├── mpp_iommu.[ch]               ├── Kconfig
-├── mpp_rkvenc2.c                └── Makefile
-├── mpp_rkvdec2.[ch]
-├── mpp_rkvdec2_link.[ch]
-├── mpp_av1dec.c
+├── mpp_common.[ch]              ├── mpp_ioctl.c, mpp_session.c, mpp_poll.c
+├── mpp_service.c                ├── mpp_job.c, mpp_image.c, mpp_import.c
+├── mpp_iommu.[ch]               ├── mpp_sched.c, mpp_run.c
+├── mpp_rkvenc2.c                ├── mpp_power.c, mpp_reset.c, mpp_irq.c, mpp_iommu.c
+├── mpp_rkvdec2.[ch]             ├── mpp_rkvenc2*.c, mpp_rkvdec2*.c, mpp_av1*.c
+├── mpp_rkvdec2_link.[ch]        ├── a *_kunit.c beside each
+├── mpp_av1dec.c                 └── ABI.rst
 ├── compat/
 └── hack/
 
 BSP-derived RGA                   rewrite RGA
-├── rga_drv.c                    ├── rga_rewrite.c
-├── rga_job.c                    ├── ABI.rst
-├── rga_mm.c                     ├── Kconfig
-├── rga_policy.c                 └── Makefile
-├── rga_fence.c
-├── rga2_reg_info.c
-├── rga3_reg_info.c
-├── debugger / IOMMU helpers
+├── rga_drv.c                    ├── rga_ioctl.c, rga_resolve.c, rga_import.c
+├── rga_job.c                    ├── rga_job.c, rga_fence.c
+├── rga_mm.c                     ├── rga_sched.c, rga_run.c, rga_core.c
+├── rga_policy.c                 ├── rga_map.c, rga_userptr*.c, rga_dma.c
+├── rga_fence.c                  ├── rga_format.c, rga_task.c
+├── rga2_reg_info.c              ├── rga2*.c, rga3*.c
+├── rga3_reg_info.c              ├── a *_kunit.c beside each
+├── debugger / IOMMU helpers     └── ABI.rst
 └── include/
 ```
 
-| Source property | BSP-derived forward port | Rewrite |
+| | BSP-derived forward port | Rewrite |
 |-----------------|--------------------------|---------|
-| MPP code/build lines | 18,442 at the forward-port comparison pin, including AV1, compatibility headers, and legacy-SoC helpers | 25,594 C lines at the Phase 4/5 snapshot, including the embedded KUnit block, activation refactor, sealed builder, and VPU981 AV1 backend |
-| RGA code/build lines | 21,160 at the forward-port comparison pin | 27,277 C lines at the Phase 4/5 snapshot, including the embedded KUnit block, task-execution owner, acquire set, and immutable plans |
-| ABI ledger | External project documentation and vendor headers | 395-line MPP and 345-line RGA in-tree `ABI.rst` files |
-| In-driver KUnit | None comparable | Exact source manifest: 111 MPP + 152 RGA cases |
-| Primary verification style | Board conformance, sanitizer builds, hostile reproducers, production runs | KUnit/build profiles first, then the same board suites and differential artifacts |
+| Size | [see the size table](./rewrite-drivers.md#size-today) | [see the size table](./rewrite-drivers.md#size-today) |
+| ABI | documented outside the driver, and in vendor headers | `ABI.rst` beside each driver |
+| Tests in the driver | none | KUnit suites, one per file ([manifest](../tests/rewrite-kunit-manifest.tsv)) |
+| How it is verified | conformance on the board, sanitizer builds, hostile reproducers, production | the same suites on the board, after KUnit in a virtual machine and a comparison on simulated hardware |
 
-The modular BSP layout is easier to browse file by file. The rewrite keeps an
-ownership transition close to the state it changes, but its single-file
-drivers are harder to review as diffs and more likely to create merge
-conflicts. Embedded KUnit explains much of their apparent size, but not all of
-it: on 2026-12-20 the production code alone is 17,402 MPP and 16,465 RGA lines,
-which puts MPP within 5% of the forward port's RK3588 core
-([size accounting](./rewrite-drivers.md#size-accounting-at-the-2026-12-20-tip)).
-KUnit also interleaves test and runtime code in unusually large translation
-units.
+The two layouts look alike now. The difference is what a file may do. In the rewrite each
+file owns some state, and others ask it through functions; for example, only `mpp_reset.c` moves
+a reset line. [`rewrite-layering-check.py`](../tests/rewrite-layering-check.py) checks a table of
+such rules. In the forward port a job crosses several global managers.
 
-### 7.1 Ownership-refactor result and remaining boundary
+### 7.1 What is still open
 
-The Phase 0–5 source refactor implements the narrow runtime owners described in
-the [ownership-refactor plan](rewrite-ownership-refactor-plan.md):
+- **Hardware.** The refactored drivers have not run on the board. Recovery has never been
+  provoked there, neither before nor after.
+- **RGA2 staging.** A piece of memory larger than the bounce buffer allows fails with `-EIO` on
+  RGA2; the task is then offered to RGA3.
+- **Design.** What to do when a stop cannot be proved, limits per open file, and who owns the
+  address space of RGA3 are [decisions D2 to D4](rewrite-consolidation-plan.md#decisions-for-the-owner).
 
-| Responsibility | As built at the Phase 4/5 snapshots | Remaining boundary |
-|----------------|-----------------------------------------|--------------------|
-| Shared decoder CCU, reset, IOMMU, and power state | Cluster topology/group-reset validation, reset-domain epochs, typed single/group recovery, DMA-group refresh/isolation, and a refcounted member-core power lease | Cluster admission, coordinator power, and broader recovery policy remain divided authorities. |
-| One MPP hardware run | `rk_mpp_activation` owns typed async references, selected core, attempt resources, retry handoff, terminal arbitration/evidence, drain, quarantine, and reclaim | Exact-tip runtime recovery/sanitizer/media qualification remains open. |
-| One RGA task/core attempt | `rk_rga_task_exec` owns mappings/MMU/command/plan/power/copyback/IRQ state and one retirement engine; the job orchestrates successors and final fences | RGA2 large-segment staging and exact-tip runtime race/output qualification remain open. |
-| Acquire-fence callback retirement | `rk_rga_acquire_set` owns waiters, sentinel/zero crossing, cancellation, work, and result | Callback/close/cancel KCSAN and board stress remain open. |
-| Command representation | MPP backends consume const sealed images with separate results; RGA emitters consume immutable task plans | Real immediate-IRQ and byte-exact artifact differential remain open. |
-
-These are current source objects, not proposed names. The remaining distinction
-is evidence: source/compile gates establish that the ownership graph exists,
-while board qualification must establish that its hardware assumptions are
-true. See the architecture guide's
-[as-built/remaining boundary](rewrite-driver-architecture/04-design-lessons.md#61-as-built-ownership-after-the-refactor)
-and [refactor case study](rewrite-driver-architecture/07-ownership-refactor-case-study.md).
+The [design lessons](rewrite-driver-architecture/04-design-lessons.md#61-what-owns-what) say
+which object owns what, and the
+[case study](rewrite-driver-architecture/07-ownership-refactor-case-study.md) how it got there.
 
 ## 8. Pros and cons
 
@@ -626,12 +552,12 @@ and [refactor case study](rewrite-driver-architecture/07-ownership-refactor-case
 
 | Pros | Cons |
 |------|------|
-| Public kernel APIs and near-identical driver sources across 6.18 and current mainline reduce forward-maintenance coupling. | Current scope includes a source-only RKMPP AV1 backend, but still omits JPEG/legacy VPU blocks, physical imports, and some historical RGA profiles; AV1 has no hardware evidence yet. |
-| Session/job plus activation/task-execution ownership makes asynchronous lifetime and close/remove order locally auditable. | Refcount, lock, generation, work-cancel, and quarantine state machines add substantial implementation complexity. |
+| Public kernel APIs and near-identical driver sources across 6.18 and current mainline reduce forward-maintenance coupling. | No JPEG or legacy VPU blocks, no physical addresses, and not all of the vendor's RGA profiles. |
+| A job and the core that runs it own everything that matters, so close and unbind can be checked by reading few files. | What to do when hardware does not stop is still the hardest part of both drivers. |
 | Fail-closed ABI, address-provenance, topology, hardware-ID, and reset checks reduce silent unsafe behavior. | Strict rejection can expose compatibility gaps only when real userspace reaches them. |
-| Exact active-slot claims and generation-aware recovery directly address bug classes seen in the BSP architecture. | Clearer architecture has not prevented rewrite-specific recovery, fixture, DT-resource, and shared-IRQ defects. |
-| 263 named KUnit cases, ownership source audits, and explicit ABI ledgers make assumptions executable and reviewable. | Large single-file drivers and embedded tests are a review/merge burden; KUnit cannot prove real register recipes, IRQ wiring, or DMA reset behavior. |
-| Sealed MPP images, immutable RGA plans, and singular retirement owners mechanically reject several missed-twin classes. | No successful current-tip media-hardware, production-performance, fuzz, or soak record yet. |
+| One claim and one ending per driver remove a class of bugs that the BSP had. | A clearer design has not prevented defects of its own in recovery, device-tree resources and shared interrupts. |
+| KUnit suites, layering rules and written ABI contracts make assumptions checkable. | None of them proves register recipes, interrupt wiring or what a reset does to DMA. |
+| Small files, one responsibility each. | No board run since the refactor; no performance, long-run or unbind record at all. |
 | Better long-term candidate if hardware parity is demonstrated. | Higher immediate qualification risk. |
 
 ## 9. Decision matrix
@@ -641,9 +567,9 @@ and [refactor case study](rewrite-driver-architecture/07-ownership-refactor-case
 | Ship a working ROCK 5B media stack | BSP-derived forward port | It is the only broadly hardware- and production-validated implementation. |
 | Preserve every vendor/legacy behavior | BSP-derived forward port | Its scope is intentionally wider. |
 | Minimize kernel-version coupling | Rewrite | Public APIs and the same source on 6.18/current mainline reduce compatibility surface. |
-| Audit one job's attempts and recovery | Rewrite | Activation/task-execution owners, exact typed claims, generations, and quarantine make the proof local. |
-| Navigate subsystem code by responsibility | BSP-derived forward port | Its many focused files separate policy, memory, jobs, backends, and debugging. |
-| Execute parser/register-emission/error invariants without the board | Rewrite | Embedded KUnit and explicit ABI ledgers provide that layer. |
+| Audit one job's attempts and recovery | Rewrite | One claim, one ending and a number for each run keep the proof in one file. |
+| Navigate the code by responsibility | Rewrite | Each file opens with what it owns and which lock protects it. |
+| Execute parser/register-emission/error invariants without the board | Rewrite | KUnit and the written ABI contracts provide that layer. |
 | Establish behavioral truth on real RK3588 silicon | BSP-derived forward port | Its output and performance are already measured; it remains the differential oracle. |
 | Long-term replacement after parity | Rewrite, conditionally | Its maintenance model is preferable only after equivalent hardware, recovery, performance, fuzz, and soak evidence exists. |
 
@@ -655,11 +581,9 @@ them incrementally. Its main weakness is distributed global ownership, which
 makes races and future kernel integration expensive to reason about.
 
 The rewrite optimizes for **containment and maintainability**. It narrows scope,
-ties logical results to copied jobs and physical resources to exact
-activations/task executions, uses public APIs, and treats unsupported or
-unprovable states as errors. Its main weakness is that the
-cleaner model has grown into two large implementations and has not yet earned
-the forward port's hardware evidence.
+ties results to copied jobs and hardware resources to one run on one core, uses
+public APIs, and treats unsupported or unprovable states as errors. Its main
+weakness is that it has not yet earned the forward port's hardware evidence.
 
 The sound transition strategy is therefore not an early winner-take-all choice:
 
@@ -678,311 +602,86 @@ its ownership and kernel-integration model is better suited to long-term
 maintenance. Promote it only when those architectural advantages and equivalent
 hardware evidence exist at the same time.
 
-## 11. Quality comparison with upstream media and vendor drivers (updated 2026-08-11)
+## 11. Quality comparison with upstream media and vendor drivers
 
-The rewrite is a better **source design** than the original BSP MPP/RGA stack,
-but it is not yet a better **delivered driver** than the BSP-derived forward
-port. Against mature upstream video drivers, it is unusually strong in explicit
-ownership, fail-closed validation, documentation, and KUnit coverage, but below
-the upstream bar in UAPI design, framework integration, source organization,
-independent review, and hardware maturity.
+First written on 2026-08-11, shortened and corrected on 2026-12-29. The upstream drivers read
+for it were `rockchip/rkvdec`, Hantro, Wave5, Venus, MediaTek vcodec, Allegro and Amphion in
+the Linux 7.2-rc5 time frame. They are examples of how a driver should be built, not of the same
+features. These are judgments.
 
-This quality judgment extends the architecture comparison above with later
-evidence:
+| | Rewrite | BSP-derived forward port | Mature upstream media drivers |
+|---|---|---|---|
+| Structure of the source | good | fair | very good |
+| Userspace interface | careful implementation of a risky private ABI | weak | excellent |
+| Lifetime and recovery | good on paper, unproven on hardware | fair; crosses global managers | good, helped by common frameworks |
+| Features | broad but incomplete | best for the RK3588 | narrower |
+| Tests without hardware | excellent for this kind of driver | weak | modest |
+| Experience on hardware | little | much | much |
+| Following new kernels | good | costly | best |
+| Public review | none by subsystem maintainers | little | strongest |
+| Ready for upstream | no | no | they are there |
 
-| Input | Pin or evidence boundary |
-|-------|--------------------------|
-| Rewrite 6.18 | `rk3588-rewrite-6.18@149a9ecd38f78daec7a2c6f8c6010e55ea8ad252` on `v6.18.42`; 25,594-line MPP and 27,277-line RGA translation units |
-| Rewrite mainline replay | `rk3588-rewrite-mainline@280181e634a3a10a3a4f1659fe7c7287f7ee3760` on `v7.2-rc6`; tracked rewrite sources, Kconfig, ABI ledgers, and UAPI are byte-identical |
-| Rockchip BSP donor | `develop-6.1@b4ef083dc0c3` |
-| Upstream-style comparators | Linux `v7.2-rc5`-era `rockchip/rkvdec`, Verisilicon Hantro, Chips&Media Wave5, Qualcomm Venus, MediaTek vcodec, Allegro DVT, and Amphion sources in the mainline replay tree |
-| Runtime boundary | All eight warning-fatal build profiles pass. The ownership audit passes at 2,312 signals/tree, fixture debt at 306/tree, and the exact source manifest is 109 MPP + 152 RGA cases. The Phase 4/5 tips, including activation/task-execution ownership, sealed/immutable recipes, and AV1/VSI, are not boot-verified. |
+### 11.1 Where the rewrite is stronger than the vendor driver
 
-The upstream comparators are reference designs for kernel-boundary and
-maintenance quality, not feature- or performance-equivalent implementations.
-Likewise, no claim is made that every silicon-vendor BSP has Rockchip's exact
-strengths or weaknesses. The comparison separates what the source proves from
-what has run on RK3588 hardware.
+- One owner for each job and each core, instead of several global managers.
+- The boundary to userspace: unknown flags, wrong sizes, unsupported operations, addresses
+  that no mapping proves, and wrong hardware ids are refused before the hardware sees them.
+- When something cannot be proved, the driver loses a capability; it does not go on with a
+  guess.
+- Tests: suites beside each file, written contracts, counters, and comparison of outputs.
 
-### 11.1 Comparative scorecard
+The dated [assessment of the BSP](../../findings/2026-07-16-rockchip-bsp-driver-quality.md)
+records what was found there.
 
-| Dimension | Rewrite | BSP-derived forward port | Mature upstream media drivers |
-|-----------|---------|--------------------------|-------------------------------|
-| Source architecture | Good to very good | Fair | Very good |
-| UAPI and client boundary | Good implementation of a risky private ABI | Weak | Excellent |
-| Lifetime and recovery model | Very good conceptually | Fair; ownership crosses global managers | Generally good, aided by common frameworks |
-| Hardware and feature coverage | Broad but incomplete and unevenly proven | Best for RK3588 | Narrower and hardware-dependent |
-| Driver-local unit testability | Excellent by media-driver standards | Weak | Usually modest |
-| Real-hardware maturity | Poor at this gate | Strong | Generally mature on each driver's supported platforms |
-| Source organization | Weak to fair: two unusually large translation units | Modular, but cross-file ownership is difficult to follow | Usually split by core, queue, codec, firmware, and platform responsibility |
-| Kernel-version maintenance | Good: mostly shared sources across 6.18/mainline | Weak: compatibility and resync work remain structural | Best |
-| Public review traceability | Limited; extensive local audit, no subsystem review lineage | Weak in the public BSP history | Strongest |
-| Upstream readiness | Low without architectural changes | Very low | Already follows subsystem conventions |
+### 11.2 Why upstream media drivers rarely have so many unit tests
 
-The scorecard is deliberately split. Calling the rewrite simply “higher
-quality” would erase the forward port's much stronger functional evidence;
-calling it “not ready, therefore poor” would erase substantial improvements at
-the userspace/kernel boundary.
+They do not need as many. V4L2, vb2, media requests and mem2mem own the lifetimes that the
+rewrite has to own itself, and those are tested once for all. Maintainers ask for
+`v4l2-compliance` and real streams. Much of the risk is in firmware, DMA, interrupts and reset,
+where a fake proves little. At the version read there was no KUnit suite anywhere under
+`drivers/media`.
 
-### 11.2 Where the rewrite is genuinely stronger
-
-The rewrite's principal strength is local ownership. Sessions own configured
-state and imports; accepted jobs own copied request state and retain the
-hardware and mappings that asynchronous paths may still use. IRQ, timeout,
-fault, reset, close, and removal contend for the same exact active slot instead
-of independently retiring a globally managed task. Activation generations keep
-delayed recovery from attacking a replacement job, and failed reset proof
-quarantines a core or decoder group rather than returning uncertain hardware to
-the scheduler.
-
-The userspace boundary is also materially safer than the original BSP:
-
-- unknown flags, malformed message sizes, unsupported secure operation, and
-  unimplemented RGA profiles fail closed;
-- register indices, offsets, image extents, IOVA spans, 32-bit apertures, MMIO
-  windows, hardware IDs, core masks, and CCU/IOMMU topology are checked before
-  hardware admission;
-- literal codec IOVAs require provenance from retained session mappings;
-- raw physical RGA submissions are rejected;
-- dma-buf mappings are tied to the selected DMA device and retained until no
-  job or asynchronous path can use them; and
-- probe or recovery failures generally remove capability instead of continuing
-  with guessed hardware state.
-
-These properties directly improve on confirmed BSP defect classes:
-session-fd type confusion, unchecked userspace-derived indexes and sizes,
-raw-physical-import crashes, global request/fence retirement races, error-pointer
-probe bugs, and mappings outliving or underliving their hardware users. The RGA
-rewrite also deliberately fixes the BSP's shared release-fence timeline:
-independently completing cores receive independent fence contexts, so a merged
-sync file cannot signal merely because a later-submitted sibling completed
-first. The dated
-[BSP quality assessment](../../findings/2026-07-16-rockchip-bsp-driver-quality.md)
-records the inspected defects and the boundary of that comparison.
-
-The verification support is exceptional for this driver class. Two explicit
-ABI ledgers, 246 embedded KUnit cases, clean-source memory/race build profiles,
-debug counters, an event journal, differential artifact comparators, and
-fail-closed fixture audits make assumptions executable. None of the inspected
-`rkvdec`, Hantro, Wave5, Venus, MediaTek, Allegro, or Amphion directories had a
-comparable embedded KUnit suite. This does not make those upstream drivers less
-reliable overall—their framework reuse, review history, and hardware use are
-different evidence—but it makes the rewrite unusually inspectable.
-
-#### Why upstream media drivers rarely carry suites this large
-
-The missing driver-local KUnit blocks are not normally replaced by equally
-large private suites kept elsewhere. Some vendors and CI systems have
-non-public tests that cannot be assessed here, but the visible upstream media
-test strategy is weighted differently:
-
-- V4L2, vb2, media-request, control, and mem2mem behavior is implemented in
-  shared frameworks. A driver reuses those lifetimes and state machines instead
-  of unit-testing another private implementation of them.
-- The media maintainer checklist requires the external `v4l2-compliance` tool
-  from `v4l-utils`; codec drivers are additionally exercised through real
-  streams, codec-conformance tools, FFmpeg/GStreamer userspace, CI, and board
-  testing.
-- Much of a media driver's highest-risk behavior depends on real firmware,
-  DMA/IOMMU topology, interrupt timing, reset semantics, and register effects.
-  A small fake often gives less confidence than a hardware integration test.
-- KUnit is best suited to small, self-contained white-box units. Many mature
-  media drivers predate KUnit, and retrofitting unit seams into hardware-bound
-  code has competed with functional and conformance work.
-
-At the inspected `v7.2-rc5`-era pin, no registered KUnit suite was found
-anywhere under `drivers/media`, not merely in the selected codec comparators.
-That is a statement about subsystem practice, not a recommendation that media
-drivers should remain un-unit-tested.
-
-The rewrite also owns substantially more unit-testable policy than a normal
-V4L2 codec driver. Its private ABIs require custom message and task parsing,
-register-image classification, fd/import identity, literal-IOVA provenance,
-core routing, fences, polling, timeout/fault generations, and RGA command
-emission. Tests for those contracts are justified; deleting them merely to
-resemble the upstream case count would reduce confidence without reducing the
-production attack surface.
-
-The current suite is nevertheless overbuilt in **shape**, though not simply in
-raw case count. The RGA KUnit region is about 10,700 lines and the MPP region
-about 4,600 lines—roughly 15,300 test lines embedded in approximately 40,700
-driver lines. Several costs are now demonstrated:
-
-- consumer-named FFmpeg, GStreamer, RKNN, display, and librga cases sometimes
-  reach the same normalized validator/emitter recipe instead of sharing one
-  parameterized golden table;
-- compile-time ABI properties and behavior fully visible through public ioctls
-  have consumed boot KUnit cases despite stronger `static_assert` or
-  userspace-test owners;
-- large lifecycle cases manually constructed partial sessions, devices, jobs,
-  imports, work items, files, and fences, producing fixture bugs that poisoned
-  later cases or the live service; and
-- tests embedded in the production `.c` files have unrestricted access to
-  static internals, encourage fixture duplication, and make both production
-  review and test-only diffs harder to navigate.
-
-The right correction is rationalization, not deletion. Keep device-free KUnit
-for deterministic parsing, bounds, layout, routing, address provenance, and
-independent register goldens. Keep isolated lifecycle KUnit for ownership,
-fence, abort, timeout, and recovery transitions that are difficult to trigger
-reliably. Move ABI-visible behavior to `abi-probe`/fuzz tests, compile-time
-layout to assertions, and hardware truth—pixels, bitstreams, IRQ wiring, DMA,
-IOMMU, clocks, and reset—to conformance. Consolidate equivalent vectors into
-named parameter tables, build lifecycle fixtures through complete shared
-constructors, and move tests into separate translation units.
-
-The target should therefore not be “246 cases” or an arbitrary smaller number.
-It should be the minimum set of independently-oracled cases that uniquely owns
-each material contract at the lowest safe layer. A parameterized case with 30
-named boundary vectors can be stronger and much cheaper than 30 copied
-consumer-profile fixtures.
+The rewrite has more to test on its own: a private message parser, buffer identity, address
+checks, core choice, fences, timeouts, and the command words of RGA. The rules for these tests
+are in the [KUnit page](rewrite-kunit.md#rules-for-fixtures).
 
 ### 11.3 Why mature upstream drivers still set a higher bar
 
-The preserved BSP ABI is the rewrite's structural ceiling. `/dev/mpp_service`
-accepts low-level message streams and register images; `/dev/rga` accepts a
-large private image-operation structure. Even a carefully validated
-implementation must own a bespoke parser, fd/import cache, scheduler, polling
-contract, fence model, and recovery state machine.
+The private ABI is the ceiling. `/dev/mpp_service` takes register images and `/dev/rga` a large
+private structure. However careful the driver is, it needs its own parser, buffer cache,
+scheduler, polling, fences and recovery. Stateless decoders such as `rkvdec` and Hantro use
+typed controls, requests and vb2 buffers, and that removes whole classes of private code. The
+rewrite cannot have this and remain a drop-in for libmpp and librga. A V4L2 driver would be
+another design, not a cleanup.
 
-Mainline stateless decoders such as `rkvdec` and Hantro instead express work
-through typed codec controls, media requests, vb2 buffers, and V4L2 mem2mem
-ownership. Stateful encoder/decoder drivers such as Wave5, Venus, MediaTek
-vcodec, and Amphion use the same queue/control framework around
-firmware- or hardware-specific backends. Those abstractions do not make the
-drivers bug-free, and firmware protocols can hide complexity outside the
-kernel, but they remove whole classes of private request, buffer, and
-per-client lifetime machinery.
+Other points against it: it needs functions in the Rockchip and VSI IOMMU drivers that no
+IOMMU maintainer has reviewed; it changes device-tree nodes of the board and adds procfs files
+for old userspace; and review by its own author's tools is no substitute for independent review.
 
-The rewrite cannot receive that framework advantage while remaining a drop-in
-`libmpp`/`librga` compatibility driver. It can become a high-quality downstream
-compatibility implementation, but the private register-job ABI is unlikely to
-be the preferred upstream media architecture. A V4L2-facing path would be a
-separate design, not a cleanup patch.
+The mainline RGA driver has about 3,000 lines because it does one thing, scale and convert one
+image. Its size says nothing about what a complete `/dev/rga` needs.
 
-Other upstream-readiness costs remain:
+### 11.4 How mature it is
 
-- the MPP and RGA implementations are concentrated in approximately 16k- and
-  24.5k-line files; embedded tests explain much of the size, but production
-  responsibilities are still harder to review, merge, and assign than in
-  normally split upstream drivers;
-- precise recovery uses new Rockchip/VSI IOMMU provider hooks. They avoid
-  carrying private BSP internals, but remain bespoke cross-subsystem interfaces
-  that need independent IOMMU review;
-- board-level DT retyping and private procfs compatibility markers are
-  downstream integration devices, not clean standard interfaces; and
-- local adversarial audits have been productive, but they are not a substitute
-  for sustained independent review by media, DMA, IOMMU, locking, and hardware
-  maintainers.
+Reviews in July, November and December 2026 each found a dozen or more real defects, some of
+them caused by the fixes before. The first dual-core decode on the board made the whole system
+hang in July ([finding](../../findings/2026-07-29-rewrite-soft-ccu-dual-core-wedge.md)): clock and
+power of a sibling core, which no unit test models. That was repaired, and on 2026-12-28 a release build
+passed conformance. The refactor of 2026-12-29 starts that count again from simulation.
 
-The mainline-style Rockchip RGA driver illustrates the feature tradeoff. Its
-roughly 3k-line V4L2 path is much smaller and cleaner because it exposes a
-narrow one-source scale/convert/blit contract. It lacks most `/dev/rga`
-composition, compression, tiling, rotation, synchronization, and multicore
-behavior, so its size is not evidence that a feature-compatible rewrite should
-also be 3k lines.
+The tests had faults too: fixtures that broke the live driver, and expectations computed with
+the code under test. That is why the refactor planted faults in the drivers and looked at
+whether a test notices.
 
-### 11.4 The present implementation-maturity penalty
+### 11.5 Decision
 
-The rewrite's architecture has not yet stabilized at the hardware boundary.
-The
-[2026-07-24 full-file audit](../../findings/2026-07-24-rewrite-driver-multi-agent-defect-audit.md)
-confirmed and fixed 17 distinct lifetime, DMA, command-emission, UAPI,
-scheduling, IRQ, and recovery defects. The
-[2026-07-29 review](../../findings/2026-07-29-rewrite-driver-review-round-2.md)
-confirmed another 12 defects, including a hard-CCU chain dual writer, an abort
-path that failed to restart scheduling, incorrect RGA fence timelines,
-shared-IRQ unpowered MMIO, and a legacy rotation convention that made every
-genuine portrait 90°/270° submission fail.
+The forward port stays what ships, and the reference to compare with. The rewrite becomes the
+better driver when the refactored code has passed conformance, byte-exact comparison, hostile
+recovery, fuzzing, performance and a long run. Until then the fair description is:
 
-Finding and fixing those defects is evidence of a healthy review process. Their
-number and severity are also evidence that the implementation had not
-stabilized. Several were regressions introduced during recent hardening rather
-than inherited unknowns.
-
-The board result is more important than the audit count. The first multicore
-media qualification found a repeatable full-system interconnect wedge. The
-[first dual-core finding](../../findings/2026-07-29-rewrite-soft-ccu-dual-core-wedge.md)
-records the original discriminator and source model; the later 2026-07-30
-sequence narrowed the surviving trigger:
-
-1. the exact KUnit gate completes;
-2. H.264 and multithreaded H.264 pass after the first soft-CCU correction;
-3. H.265 at the next session's first submission wedges the board;
-4. H.265 alone passes, and the reduced `mpi_dec_mt_h264` → `mpi_dec_h265`
-   pair reproduces the wedge; and
-5. the current group-power fix is source-reasonable but unbooted.
-
-That failure is precisely the boundary KUnit cannot model: coordinator
-registration, clock gating, sibling power, interrupts, and register ordering on
-real silicon. The current source-level recovery model remains a strength, but
-it is not yet runtime proof.
-
-The tests themselves have also revealed oracle debt. Early fixtures poisoned
-the live service or freed production-owned objects twice; the gate initially
-misparsed real KTAP and misreported live lockdep; incorrect RGA rotation
-fixtures hid a real ABI-wide failure; and several emitter tests compute
-expectations through helpers shared with the production emitter. The suite is
-valuable infrastructure, but the case count must not be treated as independent
-functional certification.
-
-### 11.5 Feature, performance, and vendor-driver comparison
-
-The BSP still wins on breadth and observed behavior. It carries mature
-multicore RKVENC2/RKVDEC2 coordination, the AV1 path, broad RGA composition and
-format support, legacy hardware helpers, and product-specific power and memory
-knowledge. The forward port has bit-exact decode, multicore encode, RGA,
-transcode, KASAN, root-gate, and production-performance evidence. The rewrite
-now contains an AV1 backend in source, but AV1 has no rewrite hardware result;
-JPEG, legacy VPU codecs, secure mode, and parts of the RGA operation matrix
-remain outside scope. Rewrite RGA also advances tasks within one submitted
-multi-task request serially, while the BSP can fan them across cores; the
-performance effect is unmeasured.
-
-Compared with vendor-only accelerator drivers, the rewrite is well above the
-inspected Rockchip MPP/RGA/RKNPU boundary quality: it does not trust exported
-kernel pointers, accept unchecked physical channels, silently ignore unknown
-flags, or depend on the same broad global ownership model. That does not mean
-all vendor code is poor. Rockchip's framework-led DRM display sample is much
-closer to ordinary mainline quality, and vendor stacks often know hardware
-quirks, clock sequencing, firmware behavior, and product workloads that a
-rewrite learns only through failures. The current CCU wedge is a concrete
-example of the BSP's operational knowledge outperforming a cleaner abstraction.
-
-Upstreamed vendor-origin drivers occupy the middle ground. Wave5, Venus,
-MediaTek, and Amphion are still complex vendor hardware integrations with
-custom firmware protocols and substantial platform data, but their external
-contract, buffer ownership, and scheduling entry points use common media
-frameworks and have subsystem review history. The rewrite is more transparent
-than a firmware-heavy driver and better unit-instrumented than many of them; it
-is weaker at the public interface and qualification layers.
-
-### 11.6 Graded assessment and deployment decision
-
-These grades are judgments; the source and runtime boundaries above are the
-durable evidence.
-
-| Dimension | Grade |
-|-----------|-------|
-| Source design | B+ |
-| Kernel-boundary validation | B+ |
-| Testability and documentation | A- |
-| Code organization | C+ |
-| Current runtime correctness and qualification | C- / D+ |
-| Upstream readiness as code | C- |
-| Suitability of the preserved private UAPI for upstream | D |
-| Long-term downstream replacement potential | B+ / A-, conditional on qualification |
-
-The forward port should remain the shipping implementation and differential
-oracle. The rewrite becomes the better overall driver only after the current
-dual-core sequence passes, followed by full MPP/RGA/AV1 conformance, byte-exact
-comparison, hostile recovery, coverage-guided fuzzing, production performance,
-and soak. Until then the fair description is:
-
-> The rewrite is substantially better engineered at the kernel boundary than
-> the original BSP, and promising as the long-term downstream implementation,
-> but it has not yet reached mature upstream-driver quality as a delivered
-> driver.
+> The rewrite is much better engineered at the kernel boundary than the original BSP, and
+> promising as the long-term downstream driver. As a delivered driver it has not reached the
+> quality of mature upstream drivers.
 
 ## 12. Current mainline and maxline Rockchip codec audit (2026-07-30)
 
@@ -1373,8 +1072,8 @@ those are review-shape issues, not functional evidence.
 | A consumer must not free provider-owned infrastructure | Exposes the borrowed SRAM `gen_pool` destruction |
 | A per-core lifetime transition must not mutate an unowned sibling | Exposes maxline's all-core runtime callbacks |
 | Finishing a software scheduling slot does not prove DMA has stopped | Exposes maxline streamoff ordering and mainline timeout recovery |
-| A retained pointer is not activation identity | Motivates generation-aware late-IRQ handling |
-| Unit-test deterministic policy; prove silicon behavior on hardware | Supports a tiny arithmetic/error-unwind suite, not a 253-case transplant |
+| A retained pointer does not say which run it belongs to | Motivates generation-aware late-IRQ handling |
+| Unit-test deterministic policy; prove silicon behavior on hardware | Supports a tiny arithmetic/error-unwind suite, not a transplant of the rewrite's suites |
 | Private register-job ABI validation | Does not transfer to V4L2 request drivers, which reuse typed controls, vb2, requests, and mem2mem ownership |
 | VEPU580 DCHS/slice-FIFO invariants | No current mainline VEPU580 encoder exists to patch |
 
