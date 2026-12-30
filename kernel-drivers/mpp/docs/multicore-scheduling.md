@@ -252,16 +252,23 @@ What each stack does with one stream today:
 | Stack | Cores used by one stream | Frames overlap? |
 |---|---|---|
 | Vendor MPP driver and our forward port, `fast_parse` on | both | yes |
-| Our rewrite, since `8fdb00c973403` | both, taking turns | no: one dispatched decode job per session |
+| Our rewrite, as last run on the board (since `8fdb00c973403`) | both, taking turns | no: one dispatched decode job per session |
+| Our rewrite, in the code since December | both | yes, **not yet tested on the board** |
 | Mainline multicore series (§ 8) | one at a time | no: one job per context |
 
-The rewrite serializes because corruption persisted after start order was
-fixed, and the remaining cause is still open. With the limit in place the
-repeat-decode gate
+The rewrite took turns because pictures still came out wrong after the start
+order was fixed. With that limit the repeat-decode gate
 [passed all six December board runs](../../../findings/2026-08-07-rewrite-mpp-same-session-dual-core-dispatch-race.md#board-results-with-serialization).
-The limit is a gap in the rewrite's use of the handshake, not evidence that the
-hardware lacks it. The throughput
-the rewrite gives up on a single stream has not been measured on our board.
+
+A likely cause is known now. The rewrite mapped each buffer once per *core*, so
+the two cores saw the same reference frame at two different addresses. The
+handshake finds the producer of a reference by its address, so the reading core
+found none and ran ahead. Rockchip's driver maps every buffer through core 0 and
+does not have the problem. In the code the rewrite now maps a buffer once for both
+cores, and the limit is gone
+([finding](../../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md)).
+Whether that is the whole cause, and what a single stream gains, only the board
+can show.
 
 ### The two facts that decide the strategy
 
@@ -273,11 +280,12 @@ the rewrite gives up on a single stream has not been measured on our board.
    a real HARD-only reset bug
    (`900dde95ad88`, task re-added to `running_list` on decoder reset). Building
    on HARD depends on a path the vendor themselves avoid, on closed silicon. The
-   clean-room rewrite now honors `rockchip,ccu-mode`, defaults to SOFT, and keeps
-   HARD opt-in, but HARD still needs differential soak testing before it can be
-   treated as a safe performance path. See
-   [rewrite-hard-ccu-finding.md](../../iommu/docs/rewrite-hard-ccu-finding.md) for the vendor
-   git evidence, the fixed divergence, remaining test-coverage gap, and validation/fuzz plan.
+   clean-room rewrite honors `rockchip,ccu-mode`, defaults to SOFT, and keeps
+   HARD opt-in; HARD has never run there. The vendor git evidence and the possible
+   gain are in
+   [rewrite-hard-ccu-finding.md](../../iommu/docs/rewrite-hard-ccu-finding.md).
+   How to test HARD, and how to decide whether to keep it, is in the
+   [hard-CCU test plan](hard-ccu-test-plan.md).
 2. **Mainline's multicore series does SOFT's dispatch — without the CCU, and so
    without overlapping one stream's frames.** The
    vendor's `rkvdec2_attach_ccu` shares the IOMMU domain by attaching non-main
@@ -342,10 +350,12 @@ counts, and none has been run here. 8K60 has the pixel rate of 4K at 240 fps, so
   scale to 17 and 30, against a rating of 30.
 - **It is a peak, not a guarantee.** Results differ by more than 2x with the clip
   and the stack. Scaling from 4K also ignores memory bandwidth and display.
-- **On our kernels** (`INFERRED`), the rewrite should fall short of 8K60 on one
-  stream because it never overlaps that stream's frames. The forward port does
-  overlap them, so it has a chance. VP9 is the exception on both, because our
-  MPP pin turns `fast_parse` off for it. None of this was measured.
+- **On our kernels** (`INFERRED`), the rewrite as last run on the board should
+  fall short of 8K60 on one stream, because it never overlapped that stream's
+  frames. The forward port does overlap them, so it has a chance, and so does the
+  rewrite if the overlap that is now in its code passes on the board. VP9 is the
+  exception on both, because our MPP pin turns `fast_parse` off for it. None of
+  this was measured.
 
 Reviews with 8K files add little. CNX Software played 8K30 HEVC cleanly, but an
 8K24 VP9 file froze at times. A Ugoos SK3 review ticks off many 8K60 files as
@@ -430,9 +440,9 @@ for any capability.
   `rkvdec2_hard_ccu_prepare`/`_enqueue`/`_dequeue`/`_worker`). An earlier answer
   here also said there was no dependency gate; there is one, in the decoder
   registers rather than in the driver.
-- **OPEN:** why the rewrite still saw corruption with same-session frames started
-  in order, when the vendor scheduler allows the same overlap. Until that is
-  explained the rewrite cannot safely stop serializing sessions.
+- **OPEN:** whether the rewrite decodes correctly now that the frames of one
+  session overlap again. The likely cause of the earlier corruption, two addresses
+  for one buffer, is gone in the code (§ 7); the board test is still to be done.
 - The corruption mechanism (§ 7 footnote) is inferred from the patch shape.
 - Vendor findings are from `develop-6.1`; other branches may differ.
 - Framework-slot design (§ 4) is a sketch, not the path taken — the shipped series

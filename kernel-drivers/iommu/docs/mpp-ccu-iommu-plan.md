@@ -86,9 +86,12 @@ using the public DMA API; no `driver_managed_dma`, private mapper, or MPP-owned
 
 The property is opt-in. Other Rockchip IOMMUs retain one group per provider, and
 the provider rejects self-links and chained owners while deferring an unresolved
-owner. The rewrite's HARD-CCU equal-domain check remains a runtime verifier: a
-mixed-domain or partially probed cluster is not advertised and descriptor
-staging returns `-EXDEV`.
+owner. For hard CCU the rewrite also checks at run time that all cores of a
+coordinator have the same domain; if not, a start fails with `-EXDEV`.
+
+An imported buffer is mapped once per domain in the rewrite, not once per core. So
+both decoder cores see it at the same address, which the hardware needs when it
+holds one core back until the other has written the rows of a reference frame.
 
 ## Current forward-port state
 
@@ -368,7 +371,7 @@ Minimum pre-merge checks:
 
 Nice-to-have checks after the minimum matrix:
 
-- HARD CCU opt-in decode stress;
+- HARD CCU decode, as in the [hard-CCU test plan](../../mpp/docs/hard-ccu-test-plan.md);
 - repeated open/close while secondary cores probe/defer;
 - remove/unbind of a secondary core after the cluster has accepted sessions;
 - kmemleak or lockdep runs around attach/detach and reset paths.

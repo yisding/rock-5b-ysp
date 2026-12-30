@@ -224,8 +224,8 @@ fail-closed before RGA userptr-IOMMU fallback, but it made raw-malloc
 
 - [`mpp-ccu-iommu-plan.md`](mpp-ccu-iommu-plan.md) — the net-new CCU MMU/IOMMU
   shared-domain plan.
-- [`rewrite-hard-ccu-finding.md`](rewrite-hard-ccu-finding.md) — the RKVDEC2
-  SOFT/HARD CCU finding.
+- [`rewrite-hard-ccu-finding.md`](rewrite-hard-ccu-finding.md) — soft and hard CCU
+  in the rewrite, with the [plan to test hard CCU](../../mpp/docs/hard-ccu-test-plan.md).
 - [`../../rga/docs/userptr-iommu.md`](../../rga/docs/userptr-iommu.md)
   — the RGA3 MMU-fault root-cause + the scattered-buffer limitation.
 - [`../../patches/rga-userptr-iommu/architecture.md`](../../patches/rga-userptr-iommu/architecture.md)
