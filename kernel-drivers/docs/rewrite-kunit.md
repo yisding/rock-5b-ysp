@@ -26,8 +26,8 @@ flowchart LR
 
 For the broader testing ladder and the boundary between unit and hardware
 evidence, see the
-[observability and testing architecture](rewrite-driver-architecture/05-observability-and-testing.md)
-and the [rewrite validation plan](rewrite-validation-plan.md). The proposed
+[observability and testing chapter](rewrite-driver-architecture/05-observability-and-testing.md)
+of the driver guide (written for the refactored drivers) and the [rewrite validation plan](rewrite-validation-plan.md). The proposed
 [KUnit rationalization and fixture-hardening plan](rewrite-kunit-rationalization-plan.md)
 defines how to retain the high-value contracts while removing production
 singleton reuse, making resource cleanup failure-safe, relocating redundant

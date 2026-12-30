@@ -5,660 +5,414 @@
 
 ## 3. MPP architecture
 
-MPP userspace builds most codec-specific register recipes. The kernel therefore
-acts primarily as a validated register-job transport:
+`librockchip_mpp` works out nearly all register values for a frame and hands
+them to the kernel. The driver does not know what motion search or a slice
+header is. Its work is to
+
+- copy what userspace sent and check it;
+- replace buffer file descriptors by addresses the hardware can use;
+- run the job on a core that is free;
+- return the registers userspace asked for;
+- make sure that memory is not given back while the hardware may still use it.
+
+The library is the expected caller, but any process can open the device. The
+checks do not assume that the library was used.
+
+All of it is in `drivers/video/rockchip/mpp-rewrite/`. Every `.c` file opens
+with a comment of a few lines: what the file owns, which lock protects it, and
+what it does **not** do. Read those first.
+
+### 3.1 Layers and files
 
 ```mermaid
-flowchart LR
-    L["librockchip_mpp"] --> V["MPP message collection"]
-    V --> T["fd/IOVA translation"]
-    T --> S["seal immutable register image"]
-    S --> Q["validate + service queue"]
-    Q --> B["RKVENC2, RKVDEC2, or AV1 backend"]
-    B --> MMIO["register write + start"]
-    MMIO --> IRQ["IRQ/readback"]
-    IRQ --> POLL["POLL_HW_FINISH / POLL_HW_IRQ"]
+flowchart TB
+    subgraph front["Userspace side"]
+        IO["mpp_ioctl.c<br/>messages, batch"]
+        SE["mpp_session.c<br/>open file"]
+        PO["mpp_poll.c<br/>results, slices"]
+    end
+    subgraph job["One job, in memory"]
+        JO["mpp_job.c<br/>life, result"]
+        IM["mpp_image.c<br/>register image"]
+        IP["mpp_import.c<br/>dma-buf to address"]
+    end
+    subgraph run["One job on one core"]
+        SC["mpp_sched.c<br/>queue"]
+        RU["mpp_run.c + mpp_slot.h<br/>start, watchdog, every ending"]
+    end
+    subgraph codec["What a codec does its own way"]
+        BE["mpp_rkvenc2*.c<br/>mpp_rkvdec2*.c<br/>mpp_av1*.c"]
+    end
+    subgraph hw["What every core has"]
+        PW["mpp_power.c<br/>clocks, register window"]
+        RS["mpp_reset.c<br/>reset, proof of stop"]
+        IR["mpp_irq.c<br/>interrupt lines"]
+        MM["mpp_iommu.c<br/>DMA groups, isolation"]
+        RI["mpp_regio.c<br/>image to registers and back"]
+        TO["mpp_topology.c<br/>list of cores"]
+    end
+    IO --> SE & JO & IM & PO & SC
+    IM --> IP
+    SC --> RU --> BE
+    BE --> RI & PW
+    RU --> PW & RS & IR
+    RS --> MM
+    SC --> TO
 ```
 
-The kernel is not deciding H.264 motion-search policy or constructing a decoder
-recipe. It is protecting the kernel and hardware while transporting a recipe
-normally created by `librockchip_mpp` through an untrusted syscall boundary.
-The library is the expected producer, but the kernel applies the same checks if
-a test or hostile process constructs the ioctl directly.
+Only the main calls are drawn. An interrupt comes in from below: `mpp_irq.c` calls
+`mpp_run.c`.
 
-A simplified decode submission looks like this:
+| File | What it is for |
+|------|----------------|
+| `mpp_drv.c` | module init and exit, the one service object, `/dev/mpp_service` |
+| `mpp_hw.c` | the platform driver: probe, remove, shutdown, system sleep |
+| `mpp_topology.c` | list of cores, references to them, choosing one, marking one as failed |
+| `mpp_ioctl.c` | reads messages, checks them, runs one command after another |
+| `mpp_session.c` | an open file: create, reset, close |
+| `mpp_import.c` | file descriptor to device address, cached per session |
+| `mpp_image.c` | the register image of a job: copy in, put in addresses, offsets, row buffers (RCB: scratch memory for block edges) |
+| `mpp_job.c` | a job from allocation to its result |
+| `mpp_sched.c` | admission, the queue, handing a job to an idle core |
+| `mpp_run.c`, `mpp_slot.h` | the job on a core: start, watchdog, and every way it can end |
+| `mpp_regio.c` | register image to hardware, results back |
+| `mpp_poll.c` | waits for a job, copies results out, encoder slice lengths |
+| `mpp_irq.c` | interrupt entry; masks the lines around recovery |
+| `mpp_power.c` | clocks, runtime PM, when registers may be touched |
+| `mpp_reset.c` | reset lines, and whether a core has really stopped |
+| `mpp_iommu.c` | which cores share an IOMMU group, faults, cutting a core off from memory |
+| `mpp_rkvenc2.c`, `mpp_rkvenc2_dchs.c` | the encoder; the handshake between its two cores |
+| `mpp_rkvdec2.c` | the decoder on one core, alone or under the soft CCU |
+| `mpp_rkvdec2_link.c` | the decoder's link registers and the layout of a descriptor |
+| `mpp_rkvdec2_hard_ccu.c` | hard CCU only: the chain of descriptors (§3.9) |
+| `mpp_av1.c`, `mpp_av1_afbc.c` | the AV1 decoder and its output compressor |
+| `mpp_debug.c`, `mpp_debugfs.c`, `mpp_procfs.c` | events, counters, `/proc/mpp_service` |
+
+`*_regs.h` holds register offsets, `ABI.rst` the ioctl contract, `*_kunit.c`
+the tests of the file next to it, and `mpp_fixtures_kunit.c` what the tests
+share.
+
+The files of one codec know registers. The files above them do not, apart from a
+few single registers. The seam is `struct rk_mpp_backend_ops` in `mpp.h`: `init`,
+`prepare`, `validate`, `start`, `stop`, `release`, `irq`, `progress`, `collect`,
+and for a second interrupt line `aux_irq` and `quiesce_aux_irq`. There is no hook
+for "end the job", because ending a job is the same for all of them (§3.6).
+
+### 3.2 Objects
+
+| Object | Made by | What it holds |
+|--------|---------|---------------|
+| `rk_mpp_service` | module init, one | list of cores, queue, DMA groups, counters, the reset lock |
+| `rk_mpp_hw` | probe | one core, or the coordinator (CCU) of two cores (§3.8): registers, clocks, interrupts, IOMMU, its slot |
+| `rk_mpp_slot` | probe, in `rk_mpp_hw` | the one job the core runs, its run number, its deadline, a pending fault |
+| `rk_mpp_session` | `open()` | client type, imports, list of accepted jobs |
+| `rk_mpp_import` | first use of a file descriptor | dma-buf, mapping, device address, and for which DMA group it is valid |
+| `rk_mpp_job` | a batch of messages | register image, results, its core, state `STAGED` → `ACTIVE` → `DONE` |
+| `rk_mpp_dma_group` | probe | the cores that share an IOMMU group and so see the same addresses; an empty translation table for the worst case (§3.7) |
+
+A job holds its session, its core and the imports behind every address in its
+image. Closing the file therefore cannot free memory under a running job. The
+session's list holds a job too, until its result has been fetched or the session
+is reset or closed.
+
+The register image has two parts. `job->reg_image` is what userspace wants
+written. One task writes it until the job is queued; from then on nobody
+changes it. `job->reg_result` is what the hardware reported. Results never go
+back into the image.
+
+### 3.3 Life of one job
+
+```mermaid
+sequenceDiagram
+    participant U as userspace
+    participant I as mpp_ioctl.c
+    participant Q as mpp_sched.c
+    participant R as mpp_run.c
+    participant B as backend
+    participant H as hardware
+    U->>I: MPP_IOC_CFG_V1, messages
+    I->>I: copy, check, collect jobs
+    I->>I: choose core, put in addresses
+    I->>Q: rk_mpp_job_submit()
+    Q-->>U: ioctl returns
+    Q->>R: rk_mpp_hw_start_job()
+    R->>B: ops->start
+    B->>R: install job, power on
+    B->>H: write registers
+    B->>R: rk_mpp_hw_start()
+    R->>R: arm watchdog, open register window
+    R->>H: START
+    H-->>R: interrupt
+    R->>B: ops->progress, ops->collect
+    R->>R: rk_mpp_hw_retire()
+    R-->>U: job DONE, waiter wakes
+    U->>I: poll message copies results out
+```
+
+**Collect.** The ioctl takes one or more fixed-size messages, each a command
+with a pointer to its data. `rk_mpp_collect_msgs()` copies them one by one and
+runs each through the table `rk_mpp_commands[]`. Register messages build a job;
+nothing starts until the whole batch is read. An error half way leaves no
+half-made job behind.
+
+**Choose a core.** `rk_mpp_job_select_hw()` takes the core with the least work.
+Cores that are equal take turns. This comes before the addresses, because an
+address belongs to an IOMMU. A job that brings addresses of its own goes to the
+core they were made for.
+
+**Put in addresses.** `rk_mpp_job_translate_reg_image()` walks the registers
+that carry buffers. One function, `rk_mpp_job_walk_codec_addresses()`, knows
+which ones these are for each codec and format. Each file descriptor becomes a
+device address, plus the offset userspace asked for, and the result must lie
+inside the buffer. (One register may point just behind it: the upper limit of the
+encoder's output.) The job keeps a reference to the buffer. If userspace sends
+addresses itself, every one must lie in a buffer that this session has mapped. The
+encoder could also fetch its registers from a table in memory. A job that asks for
+that is refused with `-EINVAL`, because nobody has checked the addresses in there.
+
+**Submit.** `rk_mpp_job_submit()` lets the backend complete and check the image.
+Then it takes `hw_lock`, looks once more whether the core still takes jobs
+(`-ENODEV` if not), and puts the job into the queue of the service. Removing a core
+takes the same lock, so the job is either refused or found and ended by the removal.
+
+**Start.** `rk_mpp_scheduler_work()` takes the oldest job whose core is idle.
+Jobs of one session start in the order they were sent, on whichever cores.
+`rk_mpp_hw_start_job()` is the only way onto a core. The backend writes the
+registers, and `rk_mpp_hw_start()` does the last steps in an order that matters:
+deadline and watchdog, register window, write barrier, START. From the moment of
+START an interrupt can come, so everything that handles one must be ready. An AV1
+frame that goes through the compressor has a start function of its own (§3.10).
+
+The core keeps register values between jobs. So if a job leaves out a register that
+the driver has checked, the driver writes the checked value all the same. Otherwise
+the value of the last job would be used.
+
+**Result.** A poll message waits until the oldest job of the session is done and
+copies back the registers that the job had asked for.
+
+### 3.4 The slot
+
+Each core has one `struct rk_mpp_slot`. It answers "what does this core run?"
+and belongs to `mpp_run.c` alone. Other files ask through functions.
+
+- `job` holds a reference and stays until the hardware has provably stopped.
+- `generation` is a new number for each run. A fault that was noted for an
+  earlier run has the wrong number and does nothing.
+- `deadline` is when the job is overdue. A timer that was armed for the job before
+  finds a deadline that has not passed and does nothing.
+- `ending` is set while someone ends the job. Anyone else then finds no job.
+
+### 3.5 Interrupts and the register window
+
+If a register is read while the clocks are off, the RK3588 bus stalls and the
+CPU hangs without a message. An interrupt can arrive at any time. So the hard
+interrupt handler needs to know, without sleeping, whether it may touch registers.
+
+That is the **register window** in `mpp_power.c`. It opens right before START.
+It closes before a reset line moves and before the last clock stops. The handler
+holds `io.lock` while it looks at the window and uses the registers, and closing
+the window takes the same lock.
+
+The window also remembers the run it was opened for. A decoder core can stay
+powered for its sibling's sake after its own job is over; an interrupt that
+comes then is not about the next job.
+
+The hard handler `rk_mpp_hw_irq()` lets the backend read and acknowledge the
+status, and stores it. The thread `rk_mpp_hw_handle_irq()` does the rest, where
+it may sleep.
+
+### 3.6 How a job ends
+
+An interrupt, the watchdog, an IOMMU fault, a close, a session reset, an unbind
+and a shutdown can all want to end the same job at the same time.
+
+```mermaid
+flowchart TB
+    IRQ["interrupt thread<br/>rk_mpp_hw_handle_irq()"]
+    TMO["watchdog"]
+    FLT["IOMMU fault work"]
+    SES["close, session reset"]
+    REM["remove, shutdown"]
+    END["rk_mpp_hw_end_job()"]
+    CLAIM{"rk_mpp_slot_claim()<br/>does this reason apply<br/>to what runs now?"}
+    NONE["nothing to do"]
+    RET["rk_mpp_hw_retire()"]
+    STOP{"stop needed:<br/>did the core stop, or is it<br/>cut off from memory?"}
+    DONE["power off, empty the slot<br/>rk_mpp_job_complete()"]
+    KEEP["core marked failed<br/>slot keeps job and buffers"]
+    TMO & FLT & SES & REM --> END --> CLAIM
+    IRQ --> CLAIM
+    CLAIM -- no --> NONE
+    CLAIM -- yes --> RET --> STOP
+    STOP -- "yes, or not needed" --> DONE
+    STOP -- no --> KEEP
+```
+
+There is one rule for who may end a job, and it is in one function,
+`rk_mpp_slot_claim()`:
+
+- somebody else is ending it, or it is another job: no;
+- the watchdog, and the deadline has not passed: no;
+- the watchdog or the interrupt, and a fault is waiting: no, the fault says more;
+- a fault for an earlier run: no.
+
+There is one way for a job that ran to leave its core, `rk_mpp_hw_retire()`: stop
+the core if it may still be working, power off, empty the slot, complete the job.
+
+`rk_mpp_job_complete()` decides the result. Two reasons can meet, for example a
+close and a timeout. A fixed order of priority picks the winner
+(`rk_mpp_end_priority`: a fault first, a clean interrupt last), so the result
+does not depend on which CPU was faster. Then the job gives back its core and what
+the backend had borrowed, becomes `DONE`, wakes the waiter and lets the scheduler
+look again. It keeps its buffers until the last reference to it is gone.
+
+Close and session reset do not stop a healthy frame. They cancel the job and
+give it up to one second, twice the watchdog. A reset in the middle of a bus
+transfer is worse than a wait; on AV1 it would cost all users the decoder until
+the next boot (§3.7).
+
+A job that never reached a core is completed by whoever took it off the queue.
+
+### 3.7 When something goes wrong
+
+`rk_mpp_hw_stop_and_recover()` pulses the reset lines and then sets the IOMMU up
+again, because on this SoC the reset may also clear the IOMMU that sits in the
+codec. Every move of a reset line is made under one lock, `srv->reset_lock`. The
+reason is the decoder: a job also powers the sibling core, and powering a core
+takes it out of reset. Without the lock it could cut short a reset of the sibling.
+
+The driver frees a buffer only when the core has stopped using it. If the reset
+fails, that is not proved. For AV1, a reset that works does not prove it either
+(`reset_requires_terminal_isolation`). The driver then cuts the core off from
+memory: `rk_mpp_hw_terminal_isolate()` attaches an empty translation table, made
+at probe, to the IOMMU group. It stays until reboot. Every core of that group is
+lost, which for the decoder means both. But whatever they still do reaches no
+memory, and the job can be completed.
+
+`rk_mpp_hw_fail()` marks the core as soon as a reset has not proved that it
+stopped, also when cutting it off then works. It gets no new jobs, and those that
+wait for it end with `-EIO`.
+
+If the core cannot be cut off either, the job stays in its slot with its buffers.
+The driver has given back the power of the core by then, but that is no proof: a
+sibling can power the shared domain again. Unbind and shutdown try again every
+second and do not return before the core has stopped or is cut off.
+
+An **IOMMU fault** arrives in the IOMMU's own interrupt handler. The callback in
+`mpp_iommu.c` finds the core and only notes the fault in its slot; a work item
+ends the job. While a fault is noted, nothing new starts on that core.
+
+A start that fails is undone in one place, `rk_mpp_hw_undo_start()`. A backend's
+`start` just returns the error.
+
+**System suspend** does not end jobs. It first stops the scheduler, so nothing new
+starts. If a core still has work, suspend returns `-EBUSY` and the system stays
+awake. Jobs start again when the last core is back.
+
+### 3.8 Two decoder cores and the order of frames
+
+The RK3588 has two RKVDEC2 cores, and frames of one stream refer to earlier
+frames. If frame 2 needs rows of frame 1 that are not decoded yet, the decoder
+itself waits. It recognizes this by address: the row that frame 2 wants to read
+is one that the other core is about to write.
+
+This works only if both cores use the **same address for the same buffer**. Both
+are behind one IOMMU group, so one mapping serves both. An import therefore
+belongs to a DMA group and not to a core (`rk_mpp_import_visible_to()`).
+
+Frames of one session may be on both cores at once. **This has not been tested on
+the board yet.** The first versions allowed it and sometimes gave wrong pictures.
+From August to December 2026 the driver did not allow it; the
+[multicore document](../../mpp/docs/multicore-scheduling.md) says why.
+
+The hardware can wait only for a frame that has started. So the queue keeps the
+order within a session: no job starts while an older one of its session waits.
+
+**Soft CCU** is what the ROCK 5B uses. The coordinator (CCU) shares resources
+between the cores, and the driver still decides which core gets which frame.
+Every running decode holds the power of all cores of the coordinator, and arming
+the coordinator and starting the core is one step under the coordinator's
+`run_lock`.
+
+The two encoder cores have a handshake of their own, DCHS. A frame can wait for
+rows of the frame before it while the other core still encodes that one.
+Userspace numbers its frames from zero in every session, so
+`rk_mpp_rkvenc2_dchs_patch()` gives each running frame a number that is free on
+the hardware. `srv->rkvenc_dchs_lock` covers this from the choice of the number
+to the start of the job, and the whole end of an encoder job.
+
+### 3.9 Hard CCU: a part that can be taken out
+
+With hard CCU the driver writes a chain of descriptors, and the coordinator hands
+frames to cores by itself. That breaks two assumptions of the text above: the
+core with the interrupt need not be the one whose slot holds the job, and
+stopping one core means stopping the chain.
+
+All of it is in `mpp_rkvdec2_hard_ccu.c`. The rest of the driver calls one
+function of that file, `rk_mpp_rkvdec2_hard_ccu_init()`, and only if the device
+tree says `rockchip,ccu-mode` is hard. That function installs two tables: other
+backend hooks, and `struct rk_mpp_group_ops`, which stands for "one engine that
+is spread over several cores". The common files call its hooks at a few places,
+most of them in `mpp_run.c`, and skip them where the table is NULL.
+
+Hard CCU is off by default and has never run on hardware. Whether to keep it is
+decided after the [test plan](../../mpp/docs/hard-ccu-test-plan.md) has been
+carried out.
+
+### 3.10 AV1
+
+The AV1 decoder is another design from another vendor. Three things differ:
+
+- Its IOMMU is the VSI one, with its own driver. `mpp_iommu.c` has a table with
+  one row per IOMMU driver. Before START the driver asks the VSI IOMMU whether a
+  fault is left over, and keeps it awake, with its interrupt off, until START is
+  written.
+- Output may go through a compressor (AFBC) with its own interrupt. Its status
+  is only noted; the frame is done when the decoder says so. START and switching on
+  the compressor's interrupt have to happen under one lock, so such a frame uses
+  `rk_mpp_av1_start_afbc()` and not `rk_mpp_hw_start()`.
+- A reset does not prove that it stopped (§3.7). The driver resets the core after
+  every frame that ends with an error or without the status "frame ready". So one
+  such frame costs all users the AV1 decoder until the next boot.
+
+### 3.11 Locks
+
+Take them from the outside in. No path needs all of them:
 
 ```text
-userspace message: INIT_CLIENT_TYPE = RKVDEC
-userspace messages:
-    SET_REG_WRITE      (decoder register image)
-    SET_REG_ADDR_OFFSET
-    SET_RCB_INFO
-    POLL_HW_FINISH
-kernel:
-    copy messages -> build job -> select decoder core
-    translate designated dma-buf fds to that core's IOVAs
-    validate VDPU38x register ranges and topology
-    queue -> power -> write registers -> start
-hardware:
-    fetch bitstream/reference buffers -> decode -> IRQ
-kernel:
-    read requested result words -> mark job done -> wake poller
-userspace:
-    receive status/readback and use the decoded frame
+chain_lock                               hard CCU only
+  run_lock of a core
+    rkvenc_dchs_lock                     encoder only
+    run_lock of the coordinator          decoder only
+      reset_lock                         no other mutex inside
+      dma_group_lock
+        hw_lock
+          session->lock
+            sched_lock
+
+session->explicit_map_lock               before hw_lock and session->lock
+
+fault_lock -> io.lock -> irq.aux_lock, slot->lock
+                                         also taken in interrupts; never sleep
+                                         under them
 ```
 
-The messages describe one operation, but they are not executed piecemeal as
-they arrive. The driver first creates a complete, validated job. Otherwise an
-early message could publish a half-built register image before a later message
-fails.
-
-### 3.1 MPP object graph
-
-The principal objects are:
-
-| Object | Created by | Owns or tracks |
-|--------|------------|----------------|
-| `rk_mpp_service` | module init | hardware registry, global queue, stable reset-domain and shadow-cluster registries, DMA groups, ref-owning quarantine tombstones, counters, work item |
-| `rk_mpp_hw` | platform probe | device, MMIO, IRQ, clocks, resets, activation-typed active/timeout slots, fault work, CCU state |
-| `rk_mpp_session` | `/dev/mpp_service` `open()` | client type, imports, active jobs, translation table, RCB and codec metadata |
-| `rk_mpp_import` | fd translation | DMA-BUF, attachment, mapped scatterlist, device-specific IOVA |
-| `rk_mpp_job` | ioctl message collection | copied requests, private register image with the imports it uses, separate readback result, embedded first activation, current activation pointer, retained activation list, aggregate result, and the stable logical CCU list node |
-| `rk_mpp_reg_image` | job construction | private register recipe, written only while the job is assembled and translated; backends receive a const pointer. One binding per address register stores the IOVA the kernel put there and owns the import behind it (none for RCB memory) |
-| `rk_mpp_reg_result` | submission | cloned readback destinations and later IRQ/result data, so hardware observations never change the command image |
-| `rk_mpp_activation` | initial job allocation or hard-CCU retry successor allocation | parent identity, retained selected hardware, immutable attempt address/generation, deadline, dispatch/slot/claim references, typed closure and quarantine evidence, order-independent terminal arbitration, attempt-bounded CCU/link/DCHS/power/timing resources, coherent retry handoff, terminal drain, and reclaimability |
-| `rk_mpp_reset_domain` | first matching hardware probe | immutable node identity, member lifetime, mutex, single-target reset state/epoch, responsible hardware, operation counters, one epoch for each cluster-validated hard-CCU pulse, and the epoch supplied to typed single-core recovery |
-| `rk_mpp_cluster` | first matching CCU-identity probe | stable member topology, borrowed coordinator, learned core type, reset authority, derived DMA relationship count, hard-reset participant validation, deduplicated pinned-participant DMA recovery, coordinator running-list/link ownership, and soft/hard arm/START publication |
-| `rk_mpp_cluster_power_lease` | first member-core power acquisition for a CCU chain | refcounted exact member-core power and hardware references; transfers unchanged to the next listed job and releases once |
-| `rk_mpp_dma_group` | hardware probe | IOMMU group, original DMA domain, preallocated empty isolation domain, and terminal containment used by typed recovery |
-| `rk_mpp_cluster_recovery_result` | one stack-scoped reset/translation recovery | reset effect/epoch, distinct-group refresh/isolation counts and errors, and separate quiesced/reusable decisions |
-
-The important reference direction is:
-
-```text
-job -> session
-job -> retained activation list -> selected hardware + attempt resources
-job -> register image -> one binding per address register -> import
-job -> separate readback result
-```
-
-Consequently, closing a file or removing a handle cannot free memory still
-needed by an accepted job.
-
-This is the as-built graph. The ownership refactor moved attempt-bounded state
-out of the broad `rk_mpp_job`; remaining `rk_mpp_hw`/cluster debt concerns
-admission and shared-hardware policy rather than activation retirement.
-`rk_mpp_cluster` constructs topology, owns
-validation for one hard-CCU reset-domain pulse, and funnels coordinator
-running-list/link and soft/hard publication mechanics. Single-core reset and
-idle-fault paths now refresh translations through one typed result before
-reporting reusable. Hard-CCU group reset deduplicates the reference-pinned
-participants' DMA groups and refreshes each once before resend; terminal
-isolation reports quiesced without reuse. The
-cluster-validated power lease owns member-core holds through the exact
-activation resource record; the cluster does not own admission, coordinator
-per-job power, descriptor admission, or quarantine.
-
-Each activation now owns one immutable attempt identity, selected core,
-generation/deadline, typed active/timeout/claim references, terminal evidence,
-and its CCU/link/DCHS/power/timing resources. A committed hard-CCU retry gets a
-distinct successor and transfers the complete resource record; it never
-rewrites the predecessor in place. The highest-priority terminal reason is
-kept, then one completion owner drains resources, releases selected-core
-and session-dispatch ownership, and alone publishes `DONE`. Every attempt stays
-on its job's list and is freed with the job. Quarantine deliberately retains its exact references and resources through
-reboot. The [refactor case study](07-ownership-refactor-case-study.md) explains
-the checkpoint sequence that established these invariants.
-
-### 3.2 Session lifecycle
-
-`rk_mpp_open()` allocates a session, initializes its locks, import list,
-active-job list, waitqueue, state sequence, and reference count.
-
-At first the session has no codec type. `MPP_CMD_INIT_CLIENT_TYPE` binds it to a
-supported device type such as RKVENC or RKVDEC. Reinitializing an already-bound
-session as another type returns `-EBUSY`.
-
-The session's `state_seq` is a cancellation generation. A staged operation
-copies the current sequence. Reset/teardown can change session state, and later
-checks reject a job or mapping whose snapshot no longer matches. This is
-stronger than testing a pointer for non-NULL because a pointer may be reused
-across logical generations.
-
-`rk_mpp_release()`:
-
-1. cancels and drains the session's queued/active jobs;
-2. releases its cached DMA imports;
-3. drops the file's session reference.
-
-Step 1 does not preempt a frame that is executing. Since the 2026-11-22 tips,
-close and `RESET_SESSION` mark the job cancelled and then wait up to 1 s (twice
-the watchdog) for it to reach `DONE` through its own IRQ or timeout, on every
-core, and fall into the reset path only if it does neither. The driver uses no
-engine-level stop (the vendor has one for RKVENC2 and RKVDEC2), so the
-alternative is pulsing the reset lines of an engine that is still issuing bus transactions; on AV1, whose recovery is terminal,
-that cost every user the decoder until reboot. The wait holds no lock and is
-uninterruptible. Timeout, IOMMU-fault, error-IRQ, remove, and shutdown still
-reset without an engine-level stop.
-
-Shutdown does respect the hard-CCU coordinator, as remove and recovery do.
-For a hard-CCU core, or the coordinator itself,
-`rk_mpp_hw_shutdown_hard_ccu()` runs before the per-core abort: under the
-coordinator's recovery lock it force-stops a chain that lists a job, aborts
-the online dependents on the resulting group proof, and retires the
-shutting-down core's own job on that same proof. A failed stop skips the
-per-core abort and feeds the existing retry loop, so a core-only proof never
-releases a job the coordinator may still be running on a peer. This is in
-every tip since 2026-11-22, and has not run on ROCK 5B, which selects soft CCU.
-
-A job has exactly one completer. It leaves the scheduler queue once, under
-`sched_lock`, and whoever unqueued it — the scheduler worker, a queue sweep, or
-the session abort — owns its completion if it never reaches hardware. Once it
-is on hardware, the active-slot claim holder owns it. The abort therefore
-leaves alone a job it did not unqueue itself and one whose outcome is already
-finalized, instead of completing it a second time.
-
-Jobs retain their own session reference, so the allocation disappears only
-after all asynchronous owners drain.
-
-### 3.3 The MPP ioctl is a message stream
-
-`MPP_IOC_CFG_V1` points at one or more fixed-layout messages. Each message has:
-
-- a command;
-- transport/job flags;
-- payload size and offset;
-- a 64-bit userspace pointer.
-
-Static assertions pin structure sizes and offsets so a compiler or architecture
-change cannot silently alter the ABI.
-
-`rk_mpp_collect_msgs()` performs the transport layer:
-
-1. copies one descriptor at a time;
-2. validates command and flag combinations;
-3. enforces maximum message/request counts;
-4. handles multi-message and last-message framing;
-5. converts the ABI descriptor to an internal `mpp_request`;
-6. sends it to `rk_mpp_process_request()`;
-7. executes the staged jobs only after the complete message group is valid.
-
-The batch object is temporary ioctl state. It is not a hardware queue.
-
-### 3.4 Building a job
-
-Messages that describe one hardware operation are collected into an
-`rk_mpp_job`:
-
-- `SET_REG_WRITE` copies a register image fragment. Only the words inside a
-  write span are programmed from userspace data, and a core's register file is
-  not cleared between jobs. The words the kernel validates are the exception:
-  since the 2026-11-22 tips, `rk_mpp_job_write_owned_regs()` programs the
-  format selector, every register of the selected and custom address tables,
-  the RKVENC2 DCHS word, and the AV1 AFBC decision words from the validated
-  image whenever no span carried them, so validation cannot be sidestepped by
-  omission.
-- `SET_REG_READ` records which bytes must be copied back.
-- `SET_REG_ADDR_OFFSET` records address adjustments.
-- `SET_RCB_INFO` supplies row/column-buffer descriptors.
-- `POLL_HW_FINISH` or `POLL_HW_IRQ` records the wait/readback operation.
-
-Before submission, the driver:
-
-1. verifies the session generation and client type;
-2. chooses an eligible core;
-3. allocates/extends the kernel register image with overflow checks;
-4. translates buffer references or validates explicit IOVAs;
-5. applies address offsets and all pre-dispatch RCB information;
-6. clones the future readback destinations into a separate result object;
-7. passes the image, as a const pointer, to the hardware backend's validator;
-8. publishes the job to the queue.
-
-The staged register image lives in kernel memory. Hardware and IRQ code never
-dereference the original userspace pointer. More subtly, nothing may change the
-image after validation. Runtime-only DCHS state is an activation resource
-overlay, and readback goes to `rk_mpp_reg_result`; neither is a reason to write
-the command recipe again.
-
-Until 2026-12-23 an `OPEN`/`SEALED` state refused late writes at run time. No
-caller could reach the refusal: one thread assembles, translates and validates a
-job before it queues it, and backends only ever got a const pointer. The rule is
-now kept by the const pointer and by the ownership audit, which lists every
-function that can write the image. The locks around the job queue publish the
-image to the scheduler.
-
-### 3.5 DMA-BUF import and register translation
-
-MPP register images contain buffer references in selected register words.
-Translation tables identify those words for each codec profile.
-`rk_mpp_job_walk_addresses()` is the one place that picks the tables: fd
-translation, validation of the final addresses, and programming the words a job
-left out all use it, so none of them can miss a register the others know.
-
-Three kinds of address are easy to confuse:
-
-```text
-userspace virtual address -- meaningful to the process/CPU
-physical page address     -- location in system memory
-IOVA                      -- address emitted by this DMA device
-```
-
-An IOMMU translates the last address to physical pages. The same DMA-BUF may
-receive different IOVAs when attached to two devices, and an IOVA from one
-domain is just an unproven number in another. That is why the mapping belongs
-to a `(buffer, device)` pair rather than to the buffer alone.
-
-For an fd-backed word, the driver:
-
-1. calls `dma_buf_get(fd)`;
-2. attaches the DMA-BUF to the selected core's `struct device`;
-3. maps the attachment;
-4. verifies the mapped scatterlist forms one contiguous device-address span;
-5. verifies the span fits the hardware's 32-bit address space;
-6. caches the import by the tuple `(fd, device, dma_buf object)`;
-7. replaces the register word with the IOVA plus any validated offset;
-8. retains the import in the job.
-
-Including the `dma_buf` object in the cache identity matters. File descriptor
-numbers can be closed and reused; `fd == old_fd` does not prove it is the same
-buffer.
-
-The device is also part of the identity because an IOVA is meaningful in the
-mapping context of a particular DMA device/domain. A mapping produced for core
-0 is not automatically a valid mapping for core 1.
-
-The contiguous-span check is about the device-visible address range, not
-whether the buffer occupies adjacent physical RAM. An IOMMU may map scattered
-physical pages into one continuous IOVA window. The codec registers can then
-walk that window, but only after the DMA mapping API and driver have proved it
-covers the complete allocation and fits the 32-bit register aperture.
-
-#### Explicit IOVA mode
-
-Some ABI paths ask userspace to translate fds first and later submit literal
-IOVAs. The session pins an `explicit_map_dev` when it performs this translation.
-Later jobs using the explicit-IOVA flag must select the same device and prove
-that every literal address falls inside a retained import. This prevents an
-address translated in one IOMMU context from being sent to another core.
-
-`explicit_map_lock` serializes mapping changes and core affinity. It is taken
-outside `session->lock`.
-
-### 3.6 Core selection and the service scheduler
-
-The service holds one global list of queued jobs. Each job already retains its
-selected hardware.
-
-Core selection considers:
-
-- session client type;
-- online and non-quarantined state;
-- CCU availability;
-- hard-CCU shared-domain requirements;
-- queue load;
-- round-robin tie breaking;
-- explicit mapping affinity.
-
-Queue publication takes references for both the session-visible active list and
-the service scheduler list. The scheduler work item removes a runnable job,
-then calls the backend's `submit()` method.
-
-RKVDEC additionally stores one non-refholding activation-owner pointer per
-session from scheduler take until complete hardware retirement. The pointer is
-read or written only under `srv->sched_lock`: acquire stores
-the job's exact current activation, ownership is exact pointer equality, and
-release clears it
-only for that exact job. This forbids even in-order overlap between
-frames of one decode session, while independent sessions can still occupy both
-decoder cores. RESET_SESSION releases the token only after abort proves that
-the dispatch can no longer start or own hardware; an unproved stop keeps it
-held fail-closed. Final job release also refuses to free an activation still
-named by the session, avoiding a dangling pointer or slab-reuse ABA. Hard-CCU
-retry transfers the pointer directly to the distinct retained successor under
-the scheduler/admission lock, so no same-session admission window opens.
-Quarantine keeps that exact owner pointer and its containing job alive until
-reboot rather than releasing dispatch after an unproved restore.
-
-MPP uses a small backend interface:
-
-```c
-struct rk_mpp_backend_ops {
-        int (*validate)(struct rk_mpp_job *job,
-                        const struct rk_mpp_reg_image *image);
-        int (*submit)(struct rk_mpp_job *job,
-                      const struct rk_mpp_reg_image *image);
-        irqreturn_t (*irq)(struct rk_mpp_hw *hw,
-                           const struct rk_mpp_irq_register_lease *lease);
-        irqreturn_t (*thread)(struct rk_mpp_hw *hw);
-        void (*quiesce_aux_irqs)(struct rk_mpp_hw *hw);
-};
-```
-
-This is a good use of an operations table: scheduling and lifetime rules are
-common, while register layout, start, IRQ status, auxiliary-IRQ shutdown, and
-readback differ between encoder and decoder backends.
-
-### 3.7 The active slot and generation numbers
-
-Each core has one `active_activation`. The independent watchdog target is
-`timeout_activation`. Each non-NULL slot retains one reference to the
-activation's containing job, so both naming the same address owns two job
-references. Publication is protected by `hw->lock`, a spinlock visible to hard
-IRQ context. `hw->run_lock` serializes process-context start, completion,
-timeout recovery, abort, and removal.
-
-`rk_mpp_hw` owns a monotonic `activation_generation_seq` allocator. Installing
-the job slot assigns the next nonzero value to the current activation under
-`hw->lock`; timeout and IOMMU-fault paths capture that value and act only if all
-of these still match:
-
-```text
-same hardware
-AND same active activation
-AND same non-zero activation generation
-```
-
-This closes the classic stale-timer race:
-
-```text
-job A starts
-timer A is delayed
-job A completes
-job B starts
-timer A finally runs
-```
-
-Without a generation check, timer A could reset job B.
-
-Each activation also owns an absolute watchdog deadline plus an
-explicit validity bit. Canceling and restoring the timeout target for the same
-attempt preserves that deadline; installing a new current attempt clears it.
-The active slot, watchdog, claim token, retry token, and quarantine tombstone
-all carry typed `{activation, generation}` references. Each such reference also
-retains the containing job. `clone` takes both references, `move` transfers
-them without changing the count, and `put` releases both. This is deliberately
-stronger than copying a pointer and hoping the job remains alive.
-
-The normal state progression is:
-
-```text
-UNINSTALLED -> SLOTTED -> CLAIMED -> RETIRED
-                      \-> QUARANTINED
-SLOTTED -> SUPERSEDED   (hard-CCU retry predecessor)
-```
-
-One claim helper owns every active-slot detach. A failed stop may restore the
-same claim to `SLOTTED`; it may not quietly release it. Clean completion records
-an immutable `NOT_PUBLISHED`, `IRQ_ACCEPTED`, or `CCU_DONE_ACCEPTED`
-observation. Recovered completion instead requires typed core or group/core
-quiescence evidence. RKVDEC `BUS_IDLE` is diagnostic evidence only, never a
-DMA-retirement proof.
-
-A hard-CCU retry allocates a distinct successor and atomically transfers the
-current, dispatch, active-slot, and complete attempt-resource ownership. The
-predecessor's address, generation, deadline, and closure evidence remain
-unchanged while stale callbacks drain. Only the terminal
-reason with the highest priority is kept, so arrival order between IRQ,
-timeout, fault, and teardown does not change policy.
-
-`RETIRED` means the attempt has terminal proof; it does not by itself permit
-freeing. Reclaim additionally requires drained or handed-off resources, no
-typed external references beyond the list bias, no selected-core reference,
-and no dispatch identity. The embedded first activation remains part of the
-job; dynamically allocated retry predecessors stay on the job's list and are freed
-with it.
-`QUARANTINED` is the fail-closed alternative: the driver retains exact
-references and DMA-visible resources rather than manufacturing safe cleanup.
-
-START publication also creates a bounded IRQ/register lease under
-`hw->regs_lock`. The lease records the live reset epoch and, for direct-core
-work, the active generation. Hard IRQ may acknowledge and record status only
-while registers are powered and that lease is live; the threaded handler then
-requires the recorded epoch and generation to match before it can claim the
-active slot. Reset and the final register-power release revoke the lease first,
-so an old hard-IRQ record cannot retire a post-reset activation. Hard-CCU
-physical members use generation zero because their coordinator chain owns the
-descriptor lifetime, but remain reset-epoch bound.
-
-### 3.8 Encoder backend
-
-The RKVENC2 backend:
-
-1. validates required MMIO ranges, IRQ, core clock, writes, and readbacks from
-   the const image;
-2. claims the core's exact activation under `run_lock`;
-3. powers the core;
-4. clears old state/counters;
-5. patches dual-core DCHS identifiers;
-6. writes all registers except the start register;
-7. programs the hardware watchdog from resolution and clock rate;
-8. arms the exact activation-generation timeout;
-9. issues a write barrier;
-10. writes the start value.
-
-The owner-specific `publish_and_start()` operation keeps those final steps
-together, and the start register is written last. This is a general
-hardware-driver rule: fully construct and publish visible ownership, use the
-required memory ordering, and only then ring the doorbell/start bit.
-
-Encoder slice mode is a second completion stream. Hard IRQ acknowledges and
-records the lease-bound status, then the threaded handler pushes slice lengths
-into a per-job `kfifo` protected by a spinlock and wakes `POLL_HW_IRQ` waiters
-before final frame completion. The last slot of the `kfifo` is kept for the final
-slice; when a slow reader leaves no other room, a slice's length is added to the
-next record instead, as in the vendor driver. The terminal interrupt follows the
-same lease check before the thread reads result registers and completes the job.
-
-### 3.9 Decoder backends and CCU modes
-
-RKVDEC2 is more complicated because two cores may be coordinated.
-
-#### Soft CCU
-
-In soft mode the selected core remains the software owner:
-
-- power the core and coordinator;
-- configure cache/RCB state;
-- program the selected core in the CCU;
-- write the core's register image;
-- arm timeout;
-- start that core.
-
-Completion is attributed directly to the core's active activation.
-
-#### Hard CCU/link mode
-
-In hard mode the driver creates a DMA-coherent link-table descriptor. The CCU
-can execute the descriptor on a core different from the software-side owner.
-The activation therefore retains:
-
-- the selected core;
-- the exact coordinator;
-- its link-table allocation;
-- CCU list membership;
-- power references for participating cores.
-
-Hard-CCU admission and recovery use this lock order:
-
-```text
-ccu->ccu_recovery_lock
-  -> core->run_lock
-  -> core->lock only for short IRQ-visible state changes
-```
-
-The same order is used by submission, error recovery, and removal. Establishing
-one order prevents an ABBA deadlock.
-
-The threaded interrupt drains completed CCU descriptors rather than assuming
-the interrupting core owns the completed job.
-
-#### AV1/VSI admission and AFBC observation
-
-AV1 uses the VSI IOMMU provider and a separate AFBC register/IRQ block. Its
-START transaction is ordered as follows:
-
-1. `vsi_iommu_prepare_dma()` catches an already-latched provider fault;
-2. decoder and AFBC registers are programmed without ringing START;
-3. `vsi_iommu_reserve_dma()` takes the provider admission mutex, resumes it,
-   disables/drains its IRQ, and performs the final fault snapshot;
-4. MPP publishes the active activation and generation;
-5. one raw-spinlocked auxiliary transaction drains stale AFBC status, requires
-   it to deassert, publishes the AFBC generation, writes VCD START, and unmasks
-   the dedicated AFBC IRQ;
-6. `vsi_iommu_release_dma()` snapshots a fault once more before restoring the
-   provider IRQ/PM state and may synchronously dispatch the consumer callback
-   while the MPP activation is still owned.
-
-The provider retains fault address/status/domain state until exactly one
-delivery path claims it. Callback in-flight accounting covers IRQ and
-process-context replay, so consumer teardown is `set handler NULL -> sync ->
-remove token/list state`. Paging-domain replacement and device release retire
-pending fault records and drain callbacks before the old domain can be freed.
-
-AFBC acknowledge bit 0 is treated as an **observation**, not as proof that
-downstream writes retired. The BSP also completes jobs from the VCD interrupt
-and only opportunistically acknowledges AFBC, but its source supplies no
-architectural DMA-retirement guarantee. The rewrite therefore records
-before/after-VCD, at-VCD, and final-quiesce observation counters without using
-the AFBC bit to complete a job. A status bit that cannot be drained before
-START is an unknown AFBC state: normal cleanup is forbidden, the AV1 engine is
-reset and terminally isolated, and ownership is retained if isolation itself
-cannot be proved.
-
-### 3.10 Completion and polling
-
-The hard IRQ snapshots the live register lease, acknowledges hardware, and
-records status with that epoch/generation. The threaded handler rejects a
-missing, consumed, or stale record before it claims the exact activation, then
-cancels its timeout, writes hardware observations into the separate result
-object, handles error/reset requirements, and converges on the central
-completion owner.
-
-Completion:
-
-1. records elapsed hardware time and the terminal reason's candidate result;
-2. applies the stable terminal-priority policy once;
-3. drains activation-owned DCHS/link/CCU/power/timing resources;
-4. releases the exact selected-core and RKVDEC dispatch identities;
-5. stores the chosen result and changes the logical job state to `DONE`;
-6. wakes the session waitqueue and schedules the next queued work;
-7. drops its job reference; retired predecessor storage goes with the job's last one.
-
-Quarantine never enters this successful terminal tail. That exclusion is what
-makes `DONE` mean the driver completed the required cleanup rather than merely
-decided that the operation failed.
-
-The session's active-job list preserves userspace submission order.
-`POLL_HW_FINISH` waits until the first job is done, removes it from that list,
-copies only the previously validated readback spans to userspace, and drops the
-list's job reference.
-
-The visible state machine is:
-
-```text
-STAGED
-  -> ACTIVE + on session list + on scheduler list
-  -> ACTIVE + selected core's active_activation
-  -> DONE + still on session list
-  -> reaped by poll
-  -> freed when final reference drops
-```
-
-Queue/list placement distinguishes queued from running; the enum does not need
-to encode every internal substate.
-
-### 3.11 Timeout and IOMMU-fault recovery
-
-Timeout and IOMMU fault processing runs in workqueue context, not in the fault
-or timer callback's most constrained context.
-
-The recovery path:
-
-1. disables/synchronizes the IRQ as needed;
-2. takes CCU recovery and core run locks in the defined order;
-3. proves that the captured job/generation is still active;
-4. records status;
-5. stops or resets the exact core/coordinator;
-6. restores the IOMMU of every core a reset pulsed, or flushes its TLB on the
-   idle-fault path where no reset happened;
-7. releases power only after DMA is known stopped;
-8. completes the failed job;
-9. reenables scheduling if the hardware remains usable.
-
-Step 6 changed on the 2026-11-22 tips. A reset can clear the MMU embedded in
-the codec, and the Rockchip provider's flush is only a TLB zap: it never
-rewrites the directory address or re-enables paging, while autosuspend and
-cluster power leases keep the MMU resumed between jobs. The driver now calls
-`rockchip_iommu_restore()`, which reruns the provider's disable-then-enable
-sequence (under `dma_group_lock` on the single-core and soft-CCU path), and
-treats a failure like a failed reset (§3.12). In hard-CCU mode every reset participant of a DMA group is restored,
-not only the group owner. Whether the reset pulse really clears the MMU on
-RK3588 has not been measured; the restore does not depend on the answer. A
-decoder status outside the error mask completes without a driver reset and so
-without a restore. See the [review finding](../../../findings/2026-11-22-rewrite-6-18-64-7-4-rc3-rebase-and-driver-review.md).
-
-The important rule is: **do not free DMA-visible memory merely because software
-decided a job failed**. First prove the engine can no longer fetch from it.
-If a stop attempt cannot supply that proof, recovery restores or quarantines
-the exact activation and fault-generation owner, fails queued work, and keeps
-the DMA-visible resources pinned for a later fail-stop remove/shutdown retry.
-
-### 3.12 Reset failure and permanent DMA isolation
-
-Reset itself can fail. At that point the driver cannot assume DMA stopped.
-MPP treats this as a terminal safety event:
-
-1. mark the core or CCU and its dependents `recovery_failed`;
-2. quarantine their IRQs;
-3. stop admitting new work;
-4. fail queued work;
-5. attach the entire validated IOMMU group to a preallocated empty paging
-   domain, or prove that a coordinator with no DMA group is physically off;
-6. leave a successfully isolated group wedged until reboot.
-
-Why the entire IOMMU group? Isolation is a group property. Attaching an empty
-domain to only one conceptual core is not enough if a sibling or coordinator
-shares the group and may still issue DMA.
-
-An **IOMMU domain** is an address-translation table. An **IOMMU group** is the
-kernel's statement that a set of devices cannot safely be isolated from one
-another at finer granularity. Moving the group to an empty domain gives every
-member a translation table with no valid memory mappings. A stray DMA request
-then faults instead of reaching a buffer that software may soon free.
-
-Why preallocate the empty domain at probe? Allocation may fail, sleep, or be
-unsafe when the fatal path already needs a guaranteed containment mechanism.
-
-Why intentionally leak the isolated domain/group reference at module unload?
-Detaching or freeing the domain would reopen DMA after an unproved stop. A
-reboot is safer than attempting recovery from an unknown hardware state.
-
-This is an example of a deliberate fail-closed policy: availability is lost to
-preserve memory safety.
-
-### 3.13 MPP locking map
-
-| Lock | Protects | Context |
-|------|----------|---------|
-| `service.hw_lock` | hardware registry, topology/support, admission vs removal | process/workqueue |
-| `service.dma_group_lock` | IOMMU group registry and terminal isolation | process/workqueue |
-| `service.quarantine_lock` | service quarantine tombstone list and transferred claim references | process/workqueue/IRQ thread mutex; claim transfer takes it under one core's `run_lock` and before that core's `hw.lock` |
-| `service.sched_lock` | global queued-job list and queue counters | process/workqueue |
-| `service.fault_lock` | fault-handler hardware list | hard/fault callback safe spinlock |
-| `service.rkvenc_dchs_lifecycle_lock` | encoder DCHS consumer patch-through-START versus producer reset/completion/power-off | process/workqueue/IRQ thread mutex; nested inside one core's `run_lock` |
-| `service.rkvenc_dchs_lock` | encoder DCHS ownership table | IRQ-safe spinlock |
-| `session.explicit_map_lock` | explicit mappings and selected DMA device | process context |
-| `session.lock` | session state, imports, active-job list, generations | process/workqueue |
-| `hw.ccu_recovery_lock` | shared coordinator admission/recovery | process/IRQ thread |
-| `hw.run_lock` | one core's start, completion, abort, recovery, removal | process/IRQ thread |
-| `reset_domain.lock` | reset state/epoch and physical reset transaction | innermost sleepable mutex; only bounded `regs_lock` lease revocation nests beneath it before a reset write |
-| `hw.lock` | typed active/timeout activation references, claim state, generations, and small IRQ-visible transition data | hard IRQ and process |
-| `hw.regs_lock` | register power count, published reset/generation lease, and recorded IRQ lease/status | raw spinlock shared by reset, START, hard IRQ, and thread |
-| `hw.aux_lock` | AV1 AFBC mask/status/generation and START handoff | raw spinlock shared with dedicated hard IRQ; nested inside `regs_lock` when both are held |
-| `job.rkvenc_slice_lock` | slice FIFO flags/data | IRQ thread and process |
-
-Keep critical sections small. Never call a sleeping API while holding
-`hw->lock` or another spinlock.
+| Lock | What it keeps still |
+|------|---------------------|
+| `chain_lock` | hard CCU: starting and stopping the chain of descriptors |
+| `srv->hw_lock` | which cores there are and which are online |
+| `session->lock` | session state, imports, list of jobs, state and result of a job |
+| `session->explicit_map_lock` | the device that a session maps buffers for on request |
+| `srv->sched_lock` | the queue |
+| `hw->run_lock` | start and end of the job on this core |
+| `srv->rkvenc_dchs_lock` | which encoder jobs take part in the handshake |
+| `srv->reset_lock` | every move of a reset line |
+| `hw->io.lock` | the register window and the stored interrupt status |
+| `slot->lock` | the slot |
+| `hw->irq.aux_lock` | the AV1 compressor's registers and state |
+| `srv->dma_group_lock` | the DMA groups |
+| `srv->fault_lock` | the list that the IOMMU fault callback searches |
+| `srv->debug_lock` | the event ring; innermost |
 
 ---
 

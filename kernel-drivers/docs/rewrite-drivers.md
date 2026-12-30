@@ -408,10 +408,10 @@ to explain why raw line count did not motivate it. It uses the common 6.18 forwa
 `12a7da02bea83` and rewrite tip `835b19f81d2b` from
 [source-tree pins](../../docs/source-trees.md) §8. It counts tracked `*.c`,
 `*.h`, `Kconfig`, and `Makefile` lines from Git objects, so ignored build
-products in either worktree cannot inflate it. The Phase 4/5 source is larger
-and is accounted in the
-[architecture comparison](./driver-architecture-comparison.md#7-source-structure-and-test-architecture);
-the 2026-12-20 tip is accounted in the section above.
+products in either worktree cannot inflate it. The section above accounts for the
+2026-12-20 tip, and the
+[architecture comparison](./driver-architecture-comparison.md#7-source-structure-and-test-architecture)
+for the refactored drivers.
 
 | Content | Forward-port `rga3/` | Rewrite `rga-rewrite/` |
 |---------|---------------------:|-----------------------:|
@@ -1484,9 +1484,9 @@ records the staged migration and its checkpoint history. Phases 1-5 are now in
 the source: write funnels; MPP reset/cluster ownership; MPP activations and
 retirement; RGA task executions, mappings, retirement, and acquire sets; and
 sealed MPP images plus immutable RGA task plans. The teaching
-[ownership-refactor case study](./rewrite-driver-architecture/07-ownership-refactor-case-study.md)
-explains why those changes were coupled, how to read the resulting code, and
-what a new kernel-driver developer should do differently. Phase 6 source
+[case study](./rewrite-driver-architecture/07-ownership-refactor-case-study.md)
+explains what that work solved, and what the refactor of December 2026 kept
+and dropped. Phase 6 source
 organization is done only on a [local, unpublished
 branch](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md), and
 Phase 7 runtime qualification remains open.

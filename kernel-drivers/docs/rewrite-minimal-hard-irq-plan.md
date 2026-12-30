@@ -17,9 +17,10 @@
 
 > **Boundary.** This is a target plan, not the as-built interrupt model. The
 > inventory below was read at the source named above and was not run on
-> hardware. Read the
-> [current architecture guide](rewrite-driver-architecture/README.md) to
-> interpret present source.
+> hardware. The [architecture guide](rewrite-driver-architecture/README.md)
+> describes the refactored drivers, not the source of this inventory; its
+> [table of versions](rewrite-driver-architecture/README.md#which-drivers-this-guide-describes)
+> links the guide for that one.
 
 ## Result
 

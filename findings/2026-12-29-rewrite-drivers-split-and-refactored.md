@@ -11,9 +11,11 @@
 **Board result: open.** The refactored drivers HAVE NOT RUN ON THE BOARD yet. Everything
 below comes from builds, from tests in a virtual machine, and from reading.
 
-**Not published.** The branches are local. The fork, the packages and the documents in this
-repository still have the one-file drivers. The refactored drivers' own guide, build checks
-and test list are on a local documentation branch and land together with them.
+**Not published.** The branches are local. The fork and the packages still have the one-file
+drivers. The [driver guide](../kernel-drivers/docs/rewrite-driver-architecture/README.md) and the
+[architecture comparison](../kernel-drivers/docs/driver-architecture-comparison.md) describe the
+refactored drivers since 2026-12-30. All other documents here describe the published ones; the
+new build checks and test list are on a local documentation branch and land with the drivers.
 
 ## Result
 
@@ -22,7 +24,7 @@ subject, and a test file beside most of them. The interface to userspace is the 
 
 | | MPP before | MPP after | RGA before | RGA after |
 |---|---:|---:|---:|---:|
-| Driver code, lines | 16,423 | 13,113 | 12,889 | 10,893 |
+| Driver code, lines | 16,423 | 13,056 | 12,889 | 10,860 |
 | Longest function, lines | 315 | 66 | 293 | 69 |
 | Functions over 80 lines | 27 | 0 | 18 | 0 |
 | KUnit cases | 111 | 148 | 155 | 189 |

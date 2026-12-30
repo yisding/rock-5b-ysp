@@ -5,330 +5,153 @@
 
 ## 5. Comparing the two designs
 
-| Concern | MPP rewrite | RGA rewrite |
-|---------|-------------|-------------|
-| Userspace supplies | Register-oriented message stream | Semantic image operations |
-| Kernel builds hardware recipe | Mostly no | Yes |
-| Main queue | One service queue | One queue per core |
-| Backend abstraction | `validate/submit/irq/thread` ops | Explicit RGA2/RGA3 validator/emitter dispatch |
-| Buffer path | DMA-BUF fd to selected-core IOVA | DMA-BUF or USERPTR import plus per-task/core mapping |
-| Async result | poll/readback; slice polling | `dma_fence`/`sync_file` and optional synchronous wait |
-| Multi-operation model | Messages form one register job | Task array progresses serially inside one job |
-| Multicore complication | Encoder DCHS; decoder soft/hard CCU | Capability/load routing across RGA2/RGA3 |
-| Fatal reset failure | Quarantine plus permanent group isolation | Quarantine failed core and reroute/fail work |
-| Close boundary | abort jobs, release imports, drop session ref | close flag, dispatch drain, cancel fences/jobs, release IDRs |
+| Question | MPP | RGA |
+|----------|-----|-----|
+| What does userspace send? | register values | image operations |
+| Who works out the commands? | mostly the library | the kernel |
+| Queue | one for all cores | one per core |
+| When is the core chosen? | before addresses are put in | when the job is queued, per task |
+| What differs per hardware | `struct rk_mpp_backend_ops` | `struct rk_rga_engine` |
+| Buffers | dma-buf, cached per session and DMA group | dma-buf or user pages, mapped anew for each run |
+| Result | poll copies registers out | fence, or the ioctl waits |
+| Several cores for one stream | decoder cores watch each other's rows; encoder handshake | tasks of one request run one after another |
+| Slot | `hw->slot` | `hw->active` |
+| Claim | `rk_mpp_slot_claim()` | `rk_rga_run_claim()` |
+| The one ending | `rk_mpp_hw_retire()` | `rk_rga_run_end()` |
+| Core that does not stop | cut off from memory, or keeps its job | keeps its job |
+| Close | lets the running frame finish, at most one second | resets the engine |
 
-The common as-built strengths are more important than the differences:
-
-- copy user state into kernel-owned snapshots;
-- validate once into immutable plans or const images before publication;
-- make asynchronous ownership explicit;
-- give each physical attempt a narrower owner than the logical job;
-- select a concrete DMA device before mapping;
-- serialize each active hardware slot;
-- use generation numbers for delayed recovery;
-- route all terminal contenders through one retirement/completion owner;
-- do not complete until DMA-visible resources are safe;
-- stop routing before teardown;
-- wait for references before freeing device-managed resources.
-
----
+The last row differs for a reason. A frame of video is short and a reset of the
+AV1 decoder costs it until reboot, so waiting is cheap. An RGA engine recovers
+well from a reset.
 
 ## 6. How to design a driver like this
 
-### 6.1 As-built ownership after the refactor
+### 6.1 What owns what
 
-The source-complete Phase 0–5 refactor changed ownership altitude without
-changing the userspace ABI or replacing the working backends. The broad job is
-still the logical transaction, but it is no longer the convenient owner of
-every resource touched while that transaction runs.
+Write this table before the code. If a resource has no line, or a line has no
+last column, the design is not finished.
 
-| Boundary | As-built owner now | Why that owner fits | Remaining boundary |
-|----------|--------------------|---------------------|--------------------|
-| MPP shared decoder hardware | `rk_mpp_cluster`, `rk_mpp_reset_domain`, `rk_mpp_dma_group`, and a refcounted cluster power lease divide topology, reset epochs, translation recovery, isolation, and member-core power | Shared physical effects cannot be modeled safely as a field on one job or core. | Cluster admission, coordinator power, and broader recovery policy are not yet one composed authority. |
-| One MPP run | `rk_mpp_activation` owns identity, generation/deadline, selected hardware, typed async references, terminal evidence/arbitration, attempt resources, retry handoff, drain, and reclaim | A retry is a new physical attempt even when userspace sees one logical job. | Source architecture is complete; board media and KASAN conformance pass since 2026-12-17; injected recovery and unbind under load remain open. |
-| One RGA task | `rk_rga_task_exec` owns one selected core, mappings/MMU table, command allocation, immutable plan, power, USERPTR copyback, IRQ/fault/timeout observations, and retirement | A multi-task job and same-task fallback can create several non-overlapping hardware lifetimes. | The direct/staged ownership states exist, but the RGA2 large-segment staging algorithm remains a separate feature gate. |
-| RGA acquire callbacks | `rk_rga_acquire_set` owns callback/sentinel/work/cancel state while the job owns the aggregate dependency result | Callback lifetime ends before or independently of hardware execution lifetime. | Runtime callback/cancel/close race qualification remains open. |
-| Hardware recipe | MPP backends get a const `rk_mpp_reg_image` and write results elsewhere; `rk_rga_task_plan` is immutable emitter input | The type says validation is over; backends need not remember it. | On the board in December 2026 all 29 librga artifacts were byte-identical to the forward port's, and FFmpeg-suite decode was bit-exact against software. |
+| Resource | Owner | Given back when |
+|----------|-------|-----------------|
+| open file (session) | the file, and each of its jobs | file closed and last job gone |
+| buffer (import) | the handle or cache, and each job that uses it | last of them gone |
+| job | who created it, and who must complete it | both are done |
+| core | probe, and each job that has chosen it | removed and last job gone |
+| power, mappings, command words | the run | the hardware has stopped |
+| place in the slot | the run | the hardware has stopped |
 
-The structural change is easier to see as a before/after graph:
+The last two rows carry the weight. "Has stopped" means proved: an interrupt that
+says so, a reset that is known to end memory access, or no access to memory any
+more. "We gave up waiting" is not a proof.
 
-```mermaid
-flowchart LR
-  subgraph before["Before the ownership refactor"]
-    bm["MPP job<br/>logical work + attempt leases"]
-    br["RGA job<br/>request + current task resources"]
-    bc["validated recipe<br/>still mutable"]
-  end
-  subgraph after["After Phase 5"]
-    mj["MPP job"] --> ma["activation"] --> mc["cluster authorities"]
-    rj["RGA job"] --> re["task execution"] --> rh["one core"]
-    rj --> ra["acquire set"]
-    sb["job assembly"] --> si["const image"]
-    rr["raw RGA request"] --> rp["immutable task plan"]
-  end
-  bm -. narrowed .-> ma
-  br -. narrowed .-> re
-  bc -. made one-way .-> si
-```
+### 6.2 Five tools that are easy to confuse
 
-This does not mean the drivers are production-qualified. It means their
-source-level ownership model now encodes the intended runtime boundaries.
-Phase 6 file/test rationalization and Phase 7 board qualification remain
-separate work. The [refactor case study](07-ownership-refactor-case-study.md)
-explains why the sequence mattered; the
-[ownership-refactor plan](../rewrite-ownership-refactor-plan.md) preserves the
-implementation checkpoints and acceptance gates.
+| Tool | Question it answers | What it does not answer |
+|------|---------------------|-------------------------|
+| reference | May this be freed? | May I change it? |
+| lock | May I look at or change it now? | Does it still exist after I let go? |
+| run number, or state reset for each run | Is this event about the current run? | Is the object still allocated? |
+| cancelling work | Can this callback still run? | Has somebody else ended the job? |
+| fence, wait queue | May the next one go on? | Was the memory tidied up before? |
 
-Several kernel mechanisms appear together because they solve different
-problems:
+### 6.3 One way to end
 
-| Mechanism | Question it answers | What it does not answer |
-|-----------|---------------------|-------------------------|
-| Reference count | “May this object be freed yet?” | Whether its fields may be changed concurrently |
-| Lock | “Who may inspect or mutate this state now?” | Whether a pointer remains alive after the lock is dropped |
-| Generation number | “Does this delayed event belong to the current activation?” | Whether the object itself remains allocated |
-| Work cancellation/drain | “Can this callback still start or be running?” | Whether some other callback owns the same job |
-| Fence/waitqueue | “When may another participant continue?” | Whether memory cleanup happened before the signal |
-
-A robust design often needs all five. For example, a timeout worker retains a
-typed activation/task-execution reference plus its containing job, takes a lock
-to compare the active slot, compares a generation to reject stale work, is
-drained during removal, and completes through the same retirement engine that
-eventually wakes the waiter. Replacing any of those steps with “the pointer is
-probably still valid” leaves a different race open.
-
-### 6.2 Start with an ownership table
-
-Before writing functions, list every resource:
-
-| Resource | Initial owner | Async owners | Final release condition |
-|----------|---------------|--------------|-------------------------|
-| file/session | open file | submitted jobs | file closed and job refs zero |
-| imported buffer | session ID/list | configured request, job, mapping | all refs zero after DMA stops |
-| job | ioctl submitter | session list, queue, acquire set, poll/fence owner | aggregate completion visible and every owner drops its ref |
-| activation/task execution | job storage | active slot, IRQ, timeout, fault, claim/quarantine owner | terminal proof, resources drained/handed off, and typed refs gone |
-| hardware object | platform probe | executions, mappings, command buffers, recovery | removed from routing and refs return to probe owner |
-| IRQ | devres/probe | hard and threaded handlers | hardware quiesced and handlers synchronized |
-| coherent command/descriptor | activation/task execution | active engine | DMA stopped or ownership handed off, then free |
-
-If a resource has no named final-release condition, the design is incomplete.
-
-### 6.3 Draw every asynchronous edge
-
-Search for APIs that outlive the calling stack:
-
-- `schedule_work()`
-- `mod_delayed_work()`
-- `dma_fence_add_callback()`
-- `request_threaded_irq()`
-- IOMMU fault callbacks
-- waitqueues
-- object publication to a global or per-core list
-
-For each edge, answer:
-
-1. What object does the callback dereference?
-2. Which reference keeps it alive?
-3. How is cancellation synchronized?
-4. Can cancellation race with callback execution?
-5. Who owns completion if both paths meet?
-
-### 6.4 Separate state protection from operation serialization
-
-A spinlock can protect `active_activation` but cannot safely cover reset, PM, or DMA
-unmap. A mutex can serialize reset but cannot be acquired in hard IRQ context.
-
-The common two-lock pattern is:
+Interrupt, deadline, fault, close and unbind all want to end the same job. Do not
+write five endings that are alike. Write
 
 ```text
-spinlock:
-    publish/claim pointer and small scalar state
-
-mutex:
-    perform the slow start/stop/reset/unmap transaction
+claim    under the lock of the slot: does my reason apply, and am I first?
+stop     if the hardware may still be working
+release  mappings, commands, power
+complete result, fence, wake-up, next job
 ```
 
-The IRQ top half records state under the spinlock; the IRQ thread performs the
-transaction under the mutex.
+once, and let each of the five pass in a reason. A loser of the claim has nothing
+to do. When every ending goes through one function, a fix there is a fix
+everywhere. When each path had its own version, the same bug was found and
+fixed in one path and lived on in the next.
 
-### 6.5 Make one path own completion
+### 6.4 The hardware that does not stop
 
-IRQ, timeout, close, fault, and remove may all try to end one job. They must
-first atomically claim the same active slot or transition.
+Decide early what happens then, because it shapes the rest. Both drivers simply
+do not finish: the job stays in its slot and keeps its buffers. (RGA keeps the
+power on too. MPP gives it back, §3.7.) That needs no
+extra object and no extra state, because "a job in the slot" already means "the
+hardware may be using this". The core is marked, gets no new work, and unbind and
+shutdown keep trying.
 
-Bad:
+### 6.5 Two locks per core
+
+A spinlock for what an interrupt reads: the slot, the noted status, the register
+window. (MPP splits it in two: `slot->lock` for the slot, `io.lock` for the rest.) A
+mutex for the steps that sleep: starting, stopping, unmapping. The interrupt notes;
+the thread acts.
+
+If you mask an interrupt line and wait for its thread, do it before taking the
+mutex that the thread takes.
+
+### 6.6 Deadline first, START last
 
 ```text
-IRQ sees job pointer
-timeout sees job pointer
-both free it
+job in the slot -> registers written -> deadline and timer -> window -> barrier -> START
 ```
 
-Good:
+After START an interrupt can come before the next line of C runs. Everything that
+handles it must be ready. Put these steps into one function, so that no backend
+can get them wrong.
+
+### 6.7 Check once, then do not change
+
+The checked form of a request is not modified afterwards. MPP: the register image
+is written until the job is queued. RGA: the checks yield a profile. Each run puts
+it into its plan, next to the request with device addresses, and the command words
+are made from the plan alone. Results of the hardware go to a place of their own.
+Otherwise "it was checked" is only a statement about the past.
+
+### 6.8 Undo from marks, not from positions
+
+A start has six or seven steps, and each can fail. A chain of `goto` labels has
+to be right for each. The drivers set a field when a step is done, and one function
+undoes what is set. In RGA the fields are `powered`, `cmd`, `view` and `attach`, and
+the same function, `rk_rga_run_end()`, serves the failed start and the normal end. In
+MPP they are `maybe_started` and `powered`; a failed start has a function of its own,
+`rk_mpp_hw_undo_start()`.
+
+### 6.9 Different parts in tables, not in `if`
+
+"If this is an AV1 core" in the scheduler is a sign that a hook or a property is
+missing. The hard-CCU mode of the decoder is the extreme case: a second way to
+run the same cores. It is reached through two tables, so the rest of the
+driver can be read without knowing it, and it can be deleted.
+
+## 7. Error paths worth copying
+
+**Publish last.** Fill in an object completely before it goes on a list or gets a
+number that userspace can use.
+
+**Take it off the list first.** When something goes away, remove it from lookup
+under the lock, then release it without the lock.
+
+**Shut the door before you wait.** Unbind marks the core as leaving, then ends its
+jobs. The other way round new jobs could keep coming.
+
+**Cancelling is not waiting.** `cancel_delayed_work()` returns while the callback
+may still run. Before freeing what it uses, call the `_sync` form, and not under
+a lock that the callback takes.
+
+**Memory first, then the signal.**
 
 ```text
-IRQ/timeout/removal contend on protected active execution + generation
-winner moves its typed reference into a claim and owns retirement
-loser observes NULL or generation mismatch
+hardware stopped -> sync and copy back -> unmap -> store the result -> signal
 ```
 
-References keep the object alive while contenders inspect it; the claim decides
-who performs terminal actions.
+Userspace takes a fence as a promise that the pixels are there.
 
-### 6.6 Treat recovery as another state machine
-
-Do not write recovery as a collection of best-effort calls after an error.
-Define its invariants:
-
-```text
-running
-  -> IRQ disabled/synchronized
-  -> exact activation/task execution claimed
-  -> DMA stopped or reset proved
-  -> mappings/descriptors may be released
-  -> job completed
-  -> hardware usable again
-
-or
-
-running
-  -> stop/reset proof failed
-  -> hardware quarantined
-  -> DMA isolated/power proven off where required
-  -> no future admission
-```
-
-The second branch is as important as the normal recovery branch.
-
-### 6.7 Validate topology, not just individual resources
-
-Probe should reject inconsistent systems early:
-
-- undersized MMIO windows;
-- missing IRQs or required clocks;
-- wrong hardware IDs;
-- duplicate/missing core aliases;
-- invalid core masks;
-- core pointing at an incompatible or disabled coordinator;
-- hard-CCU cores not sharing the required DMA/IOMMU context;
-- no IOMMU-group containment strategy for fatal recovery.
-
-A device can have valid registers and still be unusable because its relationship
-to sibling devices is wrong.
-
-### 6.8 Preserve error meanings
-
-Useful conventions in these drivers are:
-
-- `-EINVAL`: malformed argument or inconsistent request.
-- `-ERANGE`/`-EOVERFLOW`: address/size arithmetic cannot be represented.
-- `-EOPNOTSUPP`: valid concept, but no implemented safe hardware path.
-- `-ENODEV`: required hardware disappeared or no eligible core exists.
-- `-EAGAIN`: nonblocking poll has no result yet.
-- `-ECANCELED`/`-ESHUTDOWN`: a session generation or close transition won.
-- `-EIO`: hardware/fault recovery failed.
-
-Distinct errors make tests and field diagnosis much better than returning
-`-EINVAL` for everything.
-
-### 6.9 Make validation a one-way transition
-
-“Validated” should describe a representation, not a past event that later code
-can invalidate:
-
-```text
-untrusted/canonical input -> job assembly -> immutable plan or const image
-                                             -> publish/start
-hardware observations     -> separate result storage
-```
-
-Backend interfaces should accept const input, and runtime overlays must live
-with the activation rather than patch the recipe. A run-time state that makes
-mutators refuse a finished object is only worth having if some caller could try;
-MPP had one that nothing could reach, and dropped it. Keeping result storage separate prevents IRQ/readback from turning a
-command snapshot back into a mutable scratch buffer.
-
-### 6.10 Give independently replaceable work distinct storage
-
-A generation can reject a stale callback, but it cannot make one allocation
-represent two attempts at once. If retry, fallback, or multi-task progression
-can replace the current hardware lifetime while delayed events still exist,
-allocate a successor and retain the predecessor until its owners drain. This
-is why MPP retries and RGA task/fallback progression now use distinct
-activation or execution objects even though userspace still sees one job. Both
-drivers keep the attempt records until whole-job release, which avoids an
-eager-free race among lockless final puts; until 2026-12-22 MPP freed a drained
-retry predecessor earlier.
-
----
-
-## 7. Error-path patterns worth copying
-
-### 7.1 Fully initialize before publication
-
-Allocate and initialize private state, then add it to a list/IDR only after all
-required fields and references are valid.
-
-### 7.2 Unwind in reverse ownership order
-
-For a DMA-BUF mapping:
-
-```text
-dma_buf_get
-  -> attach
-  -> map
-  -> validate
-```
-
-Failure unwinds:
-
-```text
-unmap
-  -> detach
-  -> dma_buf_put
-```
-
-Guard every step so partial initialization is safe.
-
-### 7.3 Remove from lookup before dropping references
-
-For IDRs and lists:
-
-1. remove the object while holding the lookup lock;
-2. release the lock;
-3. perform potentially sleeping teardown;
-4. drop the ownership reference.
-
-This prevents new users from finding an object once teardown begins without
-holding a broad lock across complex release code.
-
-### 7.4 Disable admission before draining
-
-Hardware remove first marks `online = false` or `removing = true` and removes
-the core from routing. Only then does it abort queues and active work. Otherwise
-new work can arrive forever while remove tries to drain.
-
-### 7.5 Do not confuse cancel with synchronization
-
-`cancel_delayed_work()` prevents pending execution but may not wait for an
-already-running callback. Teardown paths that free callback state need
-`cancel_delayed_work_sync()` or an equivalent ownership handshake, used from a
-context where waiting cannot deadlock.
-
-### 7.6 Do not signal completion before memory is coherent
-
-The safe order is:
-
-```text
-hardware stopped
-  -> device-to-CPU synchronization
-  -> DMA unmap/bounce copyback
-  -> publish result
-  -> signal fence/wake waiter
-```
-
-Userspace treats a fence or wakeup as a memory-visibility promise.
+**Keep errno meanings apart.** `-EINVAL`: the request is wrong. `-EOPNOTSUPP`: a
+sensible request that this hardware cannot do. `-ENODEV`: no core. `-EIO`: the
+hardware failed. `-ETIMEDOUT`: it did not answer (RGA says `-EBUSY` for this). Where the ABI forces everything
+into one errno, as for RGA requests, record the real one in debugfs.
 
 ---
 
