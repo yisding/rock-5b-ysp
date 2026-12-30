@@ -220,8 +220,7 @@ The drivers use what the kernel exports to any driver: DMA-BUF, the DMA API,
 IOMMU groups, runtime PM, clocks and resets, threaded interrupts, `dma_fence`
 and `sync_file`. Beyond that they need a few small exports that their kernel
 branches add: fault callbacks and "restore after a reset" from the two IOMMU
-drivers of the RK3588, and access to the DMA API's address allocator for RGA's
-route B.
+drivers of the RK3588.
 
 ---
 

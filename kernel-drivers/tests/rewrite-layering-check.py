@@ -38,7 +38,7 @@ LAYERS = {
         rga_map.c rga_resolve.c
         rga2.c rga2_validate.c rga2_emit.c rga2_mmu.c rga2_format.c
         rga3.c rga3_validate.c rga3_emit.c rga3_format.c
-        rga_task.c rga_userptr.c rga_userptr_iommu.c rga_import.c
+        rga_task.c rga_userptr.c rga_import.c
         rga_core.c rga_format.c rga_dma.c rga_debugfs.c
     """,
 }
@@ -138,15 +138,13 @@ RULES = {
          "an import owns its memory"),
         ("word", r"dma_buf_(attach|detach) dma_buf_(un)?map_attachment\w*",
          "rga_map.c", "a run owns its mappings"),
-        ("store", "on_device", "rga_map.c",
+        ("store", "on_device", "rga_userptr.c",
          "it says whether the CPU or the engine has the pages"),
-        # Route B may be removed one day: this file and its three callers.
         ("word", r"alloc_iova\w* free_iova\w* iommu_dma_get_iova_domain"
-                 r" iommu_map\w* iommu_unmap\w*", "rga_userptr_iommu.c",
-         "only route B maps memory without the DMA API"),
-        ("word", r"rk_rga_userptr_iommu_\w+",
-         "rga_userptr_iommu.c rga_userptr.c rga_mem.h",
-         "route B stays behind three functions"),
+                 r" iommu_map\w* iommu_unmap\w* arch_sync_dma_\w+", "",
+         "the DMA API alone hands out addresses and maps memory"),
+        ("word", r"dma_iova_\w+", "rga_userptr.c rga_mem.h",
+         "only user memory gets an address range from the driver"),
         ("word", r"dma_fence_(?!cb|ops|put)\w+ sync_file_(create|get_fence)",
          "rga_fence.c", "the rules of fences and their fds are in one place"),
         ("word", r"debugfs_create_\w+", "rga_debugfs.c",

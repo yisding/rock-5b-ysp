@@ -111,7 +111,7 @@ For every change:
 | **reference count** | how many users an object has |
 | **register window** | MPP: the time in which an interrupt handler may touch registers |
 | **release fence** | signals when a job and its memory are done |
-| **route B** | RGA: user pages mapped by the driver at one address range |
+| **route B** | RGA: user pages linked into one address range that the driver reserved |
 | **run** | one trip of a job through a core |
 | **runtime PM** | the kernel's counting of who needs a device powered |
 | **scatterlist** | list of the pieces of memory behind a buffer |

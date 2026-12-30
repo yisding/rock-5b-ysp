@@ -69,8 +69,7 @@ Only the main calls are drawn.
 | `rga_sched.c` | which cores can run a task, which one gets it, the queue of each core |
 | `rga_run.c` | one task on one core, from start to end |
 | `rga_map.c` | the buffers a run has mapped, on their way to the engine and back |
-| `rga_userptr.c` | user pages as one run sees them, with copies of the pages at the ends |
-| `rga_userptr_iommu.c` | "route B": one address range for user pages the DMA API would split |
+| `rga_userptr.c` | user pages as one run sees them: copies of the pages at the ends, and one address range for all of them |
 | `rga_dma.c` | what a mapped buffer must look like for an engine |
 | `rga_core.c` | references, power, interrupt line and reset of a core |
 | `rga_format.c`, `rga_task.c` | rules that both engines share; pure functions |
@@ -209,10 +208,11 @@ its TLB flush when the power domain is off.
 a bounce buffer would be copied back over data that somebody else had written.
 
 **RGA3** needs one address range without gaps. The IOMMU normally gives that. For
-user memory the DMA API sometimes does not. `rga_userptr_iommu.c` then takes a
-range from the DMA API's own allocator and maps the pages itself. This is called
-"route B" in the counters. A dma-buf never goes this way, because its exporter
-owns the mapping.
+user memory `dma_map_sgtable()` sometimes does not. `rga_userptr.c` then reserves
+one range with `dma_iova_try_alloc()` when the run is mapped, and links the pages
+into it with `dma_iova_link()` for as long as they are the engine's. Linking and
+unlinking also do the cache maintenance. This is called "route B" in the
+counters. A dma-buf never goes this way, because its exporter owns the mapping.
 
 **RGA2** takes memory with gaps through a page table that `rga2_mmu.c` builds for
 each run. The table has guard entries on both sides of the image that point to
@@ -225,8 +225,8 @@ share a line with data the program is changing at that moment, and cache
 maintenance could destroy it. The engine gets a private copy of such a page (a
 shadow). If the engine was to write there, the bytes of the buffer that it changed
 are copied back. All of that is in `rga_userptr.c`. While a run is mapped, the
-pages belong either to the CPU or to the engine, and `run->mem.on_device` says
-which.
+pages belong either to the CPU or to the engine, and `on_device` in each mapping
+says which.
 
 If mapping a buffer for RGA2 fails with `-EIO`, for example because a piece is
 larger than the bounce buffer allows, the task is offered to RGA3 instead. RGA2

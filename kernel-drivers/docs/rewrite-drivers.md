@@ -41,9 +41,10 @@ What the track does claim, and what an audit can check:
 > [driver critique](../../findings/2026-12-20-rewrite-driver-critique-recovery-ownership-rule-duplication.md#4-two-headline-claims-are-overstated).
 > The third claim holds for MMIO, IRQ, clock, reset, dma-buf and runtime PM. It
 > does not hold for the IOMMU: the drivers call functions this branch adds to
-> `rockchip-iommu.c`, `vsi-iommu.c` and `dma-iommu.c`, and RGA allocates IOVA by
-> hand on the domain the DMA API owns. The
-> [consolidation plan](./rewrite-consolidation-plan.md) owns the follow-up.
+> `rockchip-iommu.c` and `vsi-iommu.c`, for faults and for the restore after a
+> reset. Until 2026-12-29 RGA also allocated IOVA by hand, through an export added
+> to `dma-iommu.c`; it uses the public `dma_iova_*` functions now
+> ([decision D4](./rewrite-consolidation-plan.md#decisions-for-the-owner)).
 
 The accurate one-line description is *"an independent implementation written
 against the BSP source as a behavioural reference, with no vendor expression

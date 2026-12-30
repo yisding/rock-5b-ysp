@@ -57,7 +57,10 @@ job that ended could take many paths. What was simplified:
   nothing, a test was added if one was possible. A few faults still go unnoticed; most need a real device.
 - **Threads.** Many threads submitted, cancelled and closed RGA requests at once, under KASAN and
   lockdep.
-- Builds without warnings, with sparse, without the tests, and as modules.
+- **Real address translation.** The way RGA3 gets user memory in one piece was also run against an
+  emulated Arm SMMUv3: buffers from 2 KiB to 9 MiB arrive whole, and a failure half way is undone.
+- Builds without warnings, with sparse, and without the tests. Both drivers were loaded and
+  unloaded as modules 50 times, under KASAN and lockdep.
 
 One thing is unexplained. Three times a run of the simulation reported a stalled CPU in the guest
 (RCU stall), twice together with a warning from a self-test of the kernel
@@ -111,7 +114,9 @@ In code that runs today:
   removed.
 - RGA left an interrupt line masked, or unmasked on a dead core, after some failed recoveries.
 - On the mainline line, RGA did not wait for the end of cache maintenance before a start, when it
-  had mapped user memory itself. Since Linux 7.1 the driver has to do this.
+  had mapped user memory itself. Since Linux 7.1 the driver had to do this. It could also not be
+  linked as a module. RGA now leaves both the addresses and the cache maintenance to the DMA API
+  (`dma_iova_link()`), and needs no export from `dma-iommu.c` any more.
 - Unloading the RGA module did not wait for work that was still waiting for a fence.
 
 In hard CCU, which no board uses: an interrupt could be lost, a fault handler could read a register

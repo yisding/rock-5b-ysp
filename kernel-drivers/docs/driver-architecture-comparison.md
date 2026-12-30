@@ -532,8 +532,8 @@ such rules. In the forward port a job crosses several global managers.
   load was tried, with the old code.
 - **RGA2 staging.** A piece of memory larger than the bounce buffer allows fails with `-EIO` on
   RGA2; the task is then offered to RGA3.
-- **Design.** What to do when a stop cannot be proved, limits per open file, and who owns the
-  address space of RGA3 are [decisions D2 to D4](rewrite-consolidation-plan.md#decisions-for-the-owner).
+- **Design.** What to do when a stop cannot be proved, and limits per open file, are
+  [decisions D2 and D3](rewrite-consolidation-plan.md#decisions-for-the-owner).
 
 The [design lessons](rewrite-driver-architecture/04-design-lessons.md#61-what-owns-what) say
 which object owns what, and the

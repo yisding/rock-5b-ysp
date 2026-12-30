@@ -79,7 +79,7 @@ flowchart LR
 | D1 | Keep hard CCU in the rewrite? | **Decided by the owner on 2026-12-28:** "Keep it, isolate it, and come up with a plan for us to test hard CCU so that we can make a decision as to whether to keep it (and maybe even turn it on by default) or remove it." | The recommendation had been to remove it: the device tree selects soft CCU, the vendor defaults to soft, and [hard CCU has no hardware result](../iommu/docs/rewrite-hard-ccu-finding.md). | It is isolated now: all of it is in `mpp_rkvdec2_hard_ccu.c`, and one line in `rk_mpp_rkvdec2_init()` chooses it. Removing it was tried and takes about 1,700 lines and a dozen small edits. The [test plan](../mpp/docs/hard-ccu-test-plan.md) leads to the second decision. |
 | D2 | What happens when DMA stop cannot be proved? | Retain what the engine may still touch, return an error, never block the caller, never widen beyond the device. | The loops that retry for ever turn an unproved stop into a hung unbind, a hung reboot or a process that never exits. Retaining memory is the safe part of the policy; waiting is not. Three such loops are left. | The loops stay. |
 | D3 | How are per-opener limits sized? | Fixed per-session caps, set from measured high-water marks with margin, and a per-opener pin budget. | No limit exists today. `RLIMIT_MEMLOCK` is the conventional charge for long-term pins, but its usual default is probably smaller than one 4K frame; measure before choosing it. | Charge `RLIMIT_MEMLOCK` and document the limit userspace must raise. |
-| D4 | Who owns the RGA3 IOVA space? | Decide after the Phase 5 experiment. Prefer the DMA API alone. | The hand-rolled IOVA path needs an export from `dma-iommu.c` that hands out the DMA layer's private allocator. It is alone in `rga_userptr_iommu.c` now, so removing it is a small change. | Own a paging domain outright and map every buffer through it. |
+| D4 | Who owns the RGA3 IOVA space? | **Decided by the owner on 2026-12-29:** "Yes go ahead and make the switch as its own commit." The DMA API owns it alone. | The driver took addresses from the DMA layer's private allocator, through an export of our own, and mapped the pages itself. The public `dma_iova_*` functions do the same, in 6.18 and in 7.4. The driver can now also be linked as a module, which it could not before. | Done in the code; the board run is open. The mainline line no longer needs the export. The 6.18 line keeps it for the forward port. |
 | D5 | Which rotate encodings are accepted where RGA2 and RGA3 decode them differently? | Accept the encodings the recorded librga, GStreamer and FFmpeg traffic contains; refuse the rest. | Today one encoding gives a mirror on one core and identity on the other, and the scheduler picks the core. | Keep per-core vendor semantics and refuse such requests unless the caller forces a core. |
 
 ## Phases
@@ -91,7 +91,7 @@ flowchart LR
 | 2. Bound every failure | The Phase 1 matrix rerun in a loop with the hung-task detector armed: every row ends in an error code, no wait is unbounded, and unbind then rebind returns after an injected quarantine. | Phase 1, D2, D3. | Planned. |
 | 3. RGA decodes once | Corpus replay equal before and after, except a listed set of intended verdict changes; no policy refusal remains in an emitter; conformance and both fuzz cores green on the board. | Phase 2. | Code done on 2026-12-23 and 2026-12-29, compared with the old code on random requests in place of the corpus; the board runs are open. |
 | 4. MPP subtracts | The Phase 2 loop and bit-exact decode green on the board; the metrics below at their targets. | Phase 2. | Code done on 2026-12-29, except that hard CCU stays (D1) and "one power count" was not tried; the board runs are open. |
-| 5. Tests, files, IOMMU surface | A release build with no test-only branch in production code; the public-interface statement in [`rewrite-drivers.md`](rewrite-drivers.md) names the exact provider surface. | Phases 3 and 4, D4. | Files and tests done on 2026-12-29; the IOMMU surface is open. |
+| 5. Tests, files, IOMMU surface | A release build with no test-only branch in production code; the public-interface statement in [`rewrite-drivers.md`](rewrite-drivers.md) names the exact provider surface. | Phases 3 and 4, D4. | Code done on 2026-12-29; the board run is open. |
 
 ### Phase 0 — baseline (no driver change)
 
@@ -220,14 +220,11 @@ a file stand beside it, and there is no test hook in the control flow. The regul
 auditors are replaced by a [layering check](../tests/rewrite-layering-check.py) with two small
 tables: who may call whom, and who may touch what. MPP has cases that go through its ioctl.
 
-Open:
+The hand-rolled IOVA path of RGA is gone (R14, D4): `rga_userptr.c` uses `dma_iova_try_alloc()`,
+`dma_iova_link()` and `dma_iova_unlink()`. It was checked against an emulated Arm SMMUv3 with
+buffers from 2 KiB to 9 MiB, also with a failure half way through linking.
 
-- **IOMMU surface** (R14, D4). Test whether giving shadowed boundary pages
-  whole-page scatterlist entries keeps `dma_map_sgtable()` contiguous. If it
-  does, delete the hand-rolled IOVA path and the `dma-iommu.c` export. This is
-  an untested idea from the review.
-- Correct the public-interface statement in `rewrite-drivers.md` to name the
-  provider surface that remains.
+Open: a board run with `route_b/force_remap` set, which sends all user memory for RGA3 this way.
 
 ## Metrics
 
@@ -242,7 +239,7 @@ Open:
 | Write-only fields in register row M8 | 9 | 0 | 0 | 0 |
 | KUnit hooks in RGA production control flow | 6 sites | 0 | 0 | 0 |
 | Functions longer than 80 lines, MPP + RGA | – | 45 | 0 | 0 |
-| Production lines, MPP + RGA | 33,867 | 29,312 | 24,297 | lower still if D1 or D4 removes something |
+| Production lines, MPP + RGA | 33,867 | 29,312 | 24,297 | lower still if D1 removes something |
 
 ## Relationship to the existing plans
 

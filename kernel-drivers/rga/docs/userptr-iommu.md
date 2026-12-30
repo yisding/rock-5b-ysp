@@ -231,8 +231,12 @@ stay fail-closed on "one 32-bit-safe DMA span"; the fallback is scoped to
 - **forward-port** (patch 0001): the fallback lives in the shared
   `rga_dma_map_sgt()` helper, covering `virt_addr` userptr imports and the
   physical-address IOMMU path (both are driver-owned sg-tables).
-- **rewrite** (patch 0002; today the file `rga_userptr_iommu.c`): for the pages of
-  user memory only, for one run at a time. A dma-buf that does not map as one
+- **rewrite** (patch 0002): for the pages of user memory only, for one run at a
+  time. **Since 2026-12-29 the rewrite does this with the public functions
+  `dma_iova_try_alloc()`, `dma_iova_link()` and `dma_iova_unlink()`** in
+  `rga_userptr.c`. What this section says below about `iommu_map_sg()`, the
+  allocator and explicit cache maintenance holds for the forward port, and for
+  the rewrite before that date. A dma-buf that does not map as one
   32-bit-safe span is refused on RGA3. Patch 0002 also sets the RGA3 40-bit streaming DMA mask,
   32-bit coherent mask, and `bus_dma_limit` clamp at `DMA_BIT_MASK(32) - SZ_512M`.
 
