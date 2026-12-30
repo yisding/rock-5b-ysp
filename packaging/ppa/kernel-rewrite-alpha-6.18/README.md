@@ -20,7 +20,7 @@ line first, then applies the clean-room rewrite series.
 | Binary packages | `linux-image-ysp-alpha-6.18-rockchip64`, `linux-dtb-ysp-alpha-6.18-rockchip64`, `linux-headers-ysp-alpha-6.18-rockchip64` |
 | Kernel release | `6.18.71-ysp-alpha-6.18-rockchip64` |
 | Debian version | `6.18.71+rk3588rewritealpha20261230-0ubuntu1` |
-| Publication state | Uploaded 2026-12-30 (10:24 UTC); accepted at 10:25 UTC as source publication [`19271121`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+sourcepub/19271121/+listing-archive-extra); arm64 build [`34782755`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+build/34782755). The build succeeded (10:25–11:19 UTC, gcc 15.2.0); the binaries were not published yet at 11:52 UTC. Not installed. [W05](../../../status.md#watch-w05) owns the live archive record. |
+| Publication state | Uploaded 2026-12-30 (10:24 UTC); accepted at 10:25 UTC as source publication [`19271121`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+sourcepub/19271121/+listing-archive-extra); arm64 build [`34782755`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+build/34782755). The build succeeded (10:25–11:19 UTC, gcc 15.2.0); the source and all three arm64 binaries were `Published` at 13:23 UTC. Not installed. [W05](../../../status.md#watch-w05) owns the live archive record. |
 
 ## Source inputs
 

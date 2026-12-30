@@ -30,8 +30,8 @@ SHA-256 values:
 accepted them as source publication
 [`19271147`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+sourcepub/19271147/+listing-archive-extra); arm64 build
 [`34782768`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+build/34782768) started at 10:32 UTC. It
-succeeded at 11:23 UTC (gcc 15.2.0) without a compiler warning, and the three arm64
-binaries were `Pending` publication at 11:52 UTC.
+succeeded at 11:23 UTC (gcc 15.2.0) without a compiler warning, and the source
+and its three arm64 binaries were `Published` at 13:17 UTC.
 [W05](../../../status.md#watch-w05) owns later observations.
 
 **Uploaded 2026-12-15:**

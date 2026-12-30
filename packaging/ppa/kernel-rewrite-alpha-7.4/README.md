@@ -19,7 +19,7 @@ the clean-room rewrite series. It replaces
 | Binary packages | `linux-image-ysp-alpha-7.4-rockchip64`, `linux-dtb-ysp-alpha-7.4-rockchip64`, `linux-headers-ysp-alpha-7.4-rockchip64` |
 | Kernel release | `7.4.0-ysp-alpha-7.4-rockchip64` |
 | Debian version | `7.4.0+rk3588rewritealpha20261230-0ubuntu1` |
-| Publication state | Uploaded 2026-12-30 (11:50 UTC); accepted at 11:54 UTC as source publication [`19271335`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel72rc2-rewrite/+sourcepub/19271335/+listing-archive-extra); arm64 build [`34783142`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel72rc2-rewrite/+build/34783142) was queued at 11:54 UTC. Not installed. [W05](../../../status.md#watch-w05) owns later observations. |
+| Publication state | Uploaded 2026-12-30 (11:50 UTC); accepted at 11:54 UTC as source publication [`19271335`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel72rc2-rewrite/+sourcepub/19271335/+listing-archive-extra); arm64 build [`34783142`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel72rc2-rewrite/+build/34783142) succeeded (11:54–12:49 UTC, gcc 15.2.0); the source was `Published` at 13:07 UTC and all three arm64 binaries at 14:19 UTC. Not installed. [W05](../../../status.md#watch-w05) owns later observations. |
 
 ## Source inputs
 
@@ -83,7 +83,10 @@ the repository's checked-out branch does not affect the export.
   touches, 98 match the branch tip; `rockchip-iommu.c` and `rk3588-base.dtsi` differ
   only by Armbian's own changes. SHA-256 of the source `.changes`:
   `f0273ed91ec6f19039ca027a3c1cf9cd13e261fca74f27f6fe4c75c53bf6826a`.
-- **Launchpad arm64 build:** build `34783142` is the first compile of this pin.
+- **Launchpad arm64 build:** build `34783142` is the first compile of this pin. It
+  succeeded in 55 minutes. The log has no warning or error in `drivers/video/rockchip/`
+  or `drivers/iommu/`; its 49 compiler warnings are all in Armbian's `rtl8852bs`
+  wireless driver.
 
 ## Runtime behavior and post-reboot validation
 

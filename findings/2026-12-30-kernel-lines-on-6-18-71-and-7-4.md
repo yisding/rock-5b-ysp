@@ -88,7 +88,8 @@ kernel was compiled here first.
 | `linux-rockchip64-ysp-alpha-6.18` 6.18.71 | `rock5b-kernel618-rewrite` | `rk3588-rewrite-armbian-6.18.71@5a91e72195a0` |
 | `linux-rockchip64-ysp-alpha-7.4` 7.4.0 | `rock5b-kernel72rc2-rewrite` | `rk3588-rewrite-armbian-7.4@3481c20b1216` |
 
-Both 6.18 builds succeeded without a warning in our drivers or the IOMMU code.
+All three builds succeeded without a warning in our drivers or the IOMMU code, and the
+packages are published.
 [W05](../status.md#watch-w05) has the publication and build state of all three.
 
 Two things are new in the 7.4 package
@@ -101,7 +102,7 @@ Two things are new in the 7.4 package
 
 ## Verification gate
 
-1. Launchpad builds all three sources without a warning in
+1. Done on 2026-12-30: Launchpad built all three sources without a warning in
    `drivers/video/rockchip/` and `drivers/iommu/`.
 2. On the board, boot the 6.18 alpha: 112 + 155 KUnit, then the conformance run.
    The new KUnit case has run nowhere yet.
