@@ -38,7 +38,7 @@ LAYERS = {
         rga_map.c rga_resolve.c
         rga2.c rga2_validate.c rga2_emit.c rga2_mmu.c rga2_format.c
         rga3.c rga3_validate.c rga3_emit.c rga3_format.c
-        rga_task.c rga_userptr.c rga_import.c
+        rga_req.c rga_userptr.c rga_import.c
         rga_core.c rga_format.c rga_dma.c rga_debugfs.c
     """,
 }
@@ -55,9 +55,8 @@ UPWARD = {
         "mpp_iommu.c": "rk_mpp_hw_report_iommu_fault rk_mpp_hw_flush_iommu_fault",
         # A finished job wakes who waits for it, and lets its session go.
         "mpp_job.c": "rk_mpp_session_poll_notify rk_mpp_session_put",
-        "mpp_poll.c": "rk_mpp_poll_interrupt_result",
         # Power, reset lines and auxiliary interrupts change together.
-        "mpp_power.c": "rk_mpp_hw_leave_reset rk_mpp_hw_deactivate_aux_irqs"
+        "mpp_power.c": "rk_mpp_hw_leave_reset rk_mpp_hw_deactivate_aux_irq"
                        " rk_mpp_hw_runs_generation",
         # To choose a core, or give one up, one must know what it does.
         "mpp_topology.c": "rk_mpp_hw_is_idle rk_mpp_hw_disable_irq",
@@ -156,8 +155,8 @@ RULES = {
         ("word", "rk_rga_cmd_write", "rga2_emit.c rga3_emit.c rga_drv.h",
          "only an emitter writes command words"),
         ("word", r"rk_rga[23]_\w+",
-         "rga2* rga3* rga_drv.c rga_sched.c rga_resolve.c"
-         " rga_drv.h rga_image.h rga_mem.h",
+         "rga2* rga3* rga_drv.c rga_sched.c"
+         " rga_drv.h rga_mem.h",
          "the rest of the driver reaches an engine through hw->engine"),
         # rga2_validate.c has a field of this name in a struct of its own.
         ("store", "active", "rga_sched.c rga_run.c rga2_validate.c",
