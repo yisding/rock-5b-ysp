@@ -268,6 +268,7 @@ The source uses common kernel conventions:
 | `list_head` | Intrusive linked list embedded in the owned object |
 | `refcount_t`, `kref` | Checked lifetime reference counting |
 | `READ_ONCE`, `WRITE_ONCE` | Prevent unsafe compiler merging/reloading of shared scalar accesses; not a lock by themselves |
+| `guard(mutex)(&lock)`, `scoped_guard()` | Take a lock and release it at the end of the block, on every way out |
 | `goto` cleanup labels | Structured reverse-order unwind after partial acquisition |
 | `devm_*` | Device-managed resource released after device removal |
 
@@ -343,8 +344,7 @@ The dangerous moment is usually not the initial failure. It is cleanup running
 concurrently with a late callback that still believes the old object or DMA
 mapping exists.
 
-This is why the next chapter describes a driver as an **ownership machine**
-rather than a register-programming function.
+This is why the next chapter starts with ownership and not with registers.
 
 ## 0.11 How to read a large driver without reading every line
 
@@ -363,11 +363,11 @@ Do not start at line 1 and attempt to retain every helper. Follow one lifecycle:
 Use symbol search rather than scrolling:
 
 ```bash
-rg -n 'struct rk_mpp_(service|session|job|hw|import)' \
-  drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c
+rg -n '^struct rk_mpp_(service|session|job|hw|import) \{' \
+  drivers/video/rockchip/mpp-rewrite
 
-rg -n 'rk_rga_(open|ioctl|job_submit|hw_dispatch|release)' \
-  drivers/video/rockchip/rga-rewrite/rga_rewrite.c
+rg -n '^(static |VISIBLE_IF_KUNIT )?\w+ rk_rga_(open|ioctl|job_submit|sched_dispatch|release)\(' \
+  drivers/video/rockchip/rga-rewrite
 ```
 
 At each function, write down:

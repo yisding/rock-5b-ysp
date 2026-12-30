@@ -3,10 +3,10 @@
 [← Kernel development primer](00-kernel-development-primer.md) ·
 [Guide home](README.md) · [Next: MPP rewrite driver →](02-mpp-driver.md)
 
-This chapter builds the common model used by both rewrite drivers before
-introducing either hardware-specific implementation.
+What both rewrite drivers have in common, before either piece of hardware comes
+in.
 
-## 1. The central lesson: a driver is an ownership machine
+## 1. The central lesson: a driver is about ownership
 
 A first driver often looks like this:
 
@@ -14,394 +14,210 @@ A first driver often looks like this:
 probe -> map registers -> write registers -> wait for interrupt -> done
 ```
 
-Real drivers spend much more code answering harder questions:
+Most of a real driver answers other questions:
 
-- Who owns a userspace buffer after an ioctl returns?
-- Can an interrupt run while `close()` is freeing the session?
-- What happens if the device is removed while work is queued?
-- What if a timeout from an old job fires after a new job starts?
-- Which lock protects a pointer that is read in hard-IRQ context?
-- When is DMA definitely stopped after reset fails?
-- Can a file descriptor be reused for a different object during an ioctl?
-- When may a fence be signaled relative to DMA unmapping and copyback?
+- Who owns a userspace buffer after the ioctl has returned?
+- Can an interrupt run while `close()` frees the session?
+- What if the timeout of an old job fires after a new one has started?
+- What if the hardware does not stop, even after a reset?
+- What if a file descriptor number is reused during an ioctl?
+- When may a fence signal, relative to unmapping the buffers?
 
-The rewrite drivers use the following general shape:
+Both rewrites have the same shape:
 
 ```mermaid
 flowchart LR
-    U["Userspace ABI"] --> S["Per-open session"]
-    S --> R["Copied and validated request"]
-    R --> J["Refcounted job"]
-    J --> Q["Scheduler queue"]
-    Q --> E["Activation / task execution"]
-    E --> M["DMA mappings and command resources"]
-    E --> H["Refcounted hardware core"]
-    H --> P["Power + clocks + reset"]
-    H --> X["MMIO start"]
-    X --> I["IRQ / timeout / IOMMU fault"]
-    I --> C["One execution-retirement owner"]
-    C --> U
+    U["userspace"] --> S["session<br/>one open file"]
+    S --> J["job<br/>copied, checked, counted"]
+    J --> Q["queue"]
+    Q --> SL["slot of a core<br/>one running job"]
+    SL --> HW["start"]
+    HW --> EV["interrupt, deadline,<br/>IOMMU fault, close, unbind"]
+    EV --> CL["claim<br/>one of them wins"]
+    CL --> EN["one way to end:<br/>stop, unmap, power off, complete"]
+    EN --> U
 ```
 
-The code is safest when each arrow has an explicit ownership rule. Register
-programming is only one stage in the middle.
+Writing registers is one small step in the middle.
 
 ### 1.1 One submission from beginning to end
 
-Before looking at structures and locks, follow one ordinary operation:
+1. A process calls a library, for example to resize an image with `librga`.
+2. The library calls `ioctl()` on `/dev/rga`. The argument points to a request in
+   the memory of the process.
+3. The kernel **copies** the request. It must not read userspace memory twice:
+   another thread can change it between the check and the use.
+4. The driver checks every count, offset, size, format and flag. It looks up the
+   buffers and takes a reference to each.
+5. It makes a **job**, the kernel's own record of the accepted work.
+6. A scheduler picks a core that can do it and puts the job into a queue.
+7. When the core is free, the job goes into the core's **slot**. From then on
+   every event of this core is about this job.
+8. The driver powers the core, writes registers or command words, arms a
+   deadline, and writes the start bit last.
+9. The ioctl may have returned long ago. Job, buffers and session must therefore
+   live on without it.
+10. The hardware reads and writes memory by itself (**DMA**).
+11. It raises an interrupt. A short handler reads the status; a thread that may
+    sleep does the rest.
+12. The thread takes the job out of the slot, makes sure that the hardware is
+    done with the memory, releases it, and publishes the result.
+13. When the last reference to the job is dropped, it is freed.
 
-1. A process calls a userspace library. For example, it asks `librga` to resize
-   an image.
-2. The library opens `/dev/rga` and calls `ioctl()`. An ioctl is a syscall for
-   device-specific commands; its argument points to a request in the process's
-   address space.
-3. The kernel copies the request. It must not keep the userspace pointer:
-   another thread could change or unmap that memory as soon as the syscall
-   continues.
-4. The driver checks every count, offset, image dimension, format, flag, and
-   arithmetic result. It resolves buffer handles into kernel objects and takes
-   references that keep them alive.
-5. The driver creates a **job**, a kernel-owned snapshot of the accepted
-   userspace transaction. The job owns its aggregate result and user-visible
-   completion.
-6. A scheduler selects a compatible RGA core and puts the job on that core's
-   queue.
-7. When the core is free, the driver creates a **task execution** for the one
-   task/core attempt. That narrower object owns the selected core, mappings,
-   command image, timeout generation, IRQ observations, and copyback duty.
-8. The driver powers the core, maps buffers into that device's address space,
-   writes its registers, and finally writes the start bit.
-9. `ioctl()` may already have returned for an asynchronous request. The job,
-   execution, mappings, and session must therefore survive independently of
-   the original syscall stack.
-10. The engine performs DMA: it reads and writes memory directly without the
-   CPU copying every pixel.
-11. The engine raises an interrupt. A short hard-interrupt handler acknowledges
-    it; a sleep-capable interrupt thread performs the longer completion work.
-12. The execution-retirement path proves DMA stopped, makes device writes
-    visible to the CPU, unmaps or copies back buffers, and destroys the command
-    allocation. The job orchestrator then advances to the next task or records
-    the aggregate result and signals the fence.
-13. References are dropped. An execution is reclaimable only after its active,
-    IRQ, timeout, and fault owners have let go; the job is freed only after its
-    queue, session, acquire-fence, result, and other possible owners drain.
+MPP follows the same outline, only that the request consists of register values
+and that userspace polls for the result instead of waiting for a fence.
 
-MPP follows the same outline, but userspace supplies a mostly register-shaped
-codec job and later polls for result registers instead of describing an image
-operation and receiving an RGA release fence.
+| Term | Meaning here |
+|------|--------------|
+| **session** | what the kernel keeps for one open file |
+| **job** | one accepted piece of work; lives longer than the ioctl |
+| **queue** | jobs that wait for a core |
+| **slot** | the one job a core works on now |
+| **run** | one trip of a job through a core; a job with several tasks has several |
+| **claim** | the decision who ends a run when several want to |
+| **mapping** | a buffer made reachable for one device |
+| **reference** | a counted claim that keeps an object from being freed |
 
-This walk-through introduces the main vocabulary:
+### 1.2 Four lifetimes to keep apart
 
-| Term | Plain-language meaning here |
-|------|-----------------------------|
-| **request** | Data copied from one userspace command before it is accepted |
-| **session** | Kernel state belonging to one open device file |
-| **job** | Stable kernel snapshot and aggregate result of accepted work that may outlive the ioctl |
-| **activation / task execution** | One admitted trip through hardware: a codec attempt or one RGA task on one selected core |
-| **queue** | Jobs accepted by software but not yet running on a core |
-| **active slot** | A typed reference to the one activation or task execution a core currently owns |
-| **mapping** | A buffer made addressable by a particular DMA device |
-| **IRQ/interrupt** | Hardware notifying the CPU that something happened |
-| **fence/waitqueue** | A way to notify a dependent job or userspace that work completed |
-| **reference** | A counted ownership claim that prevents an object from being freed |
+1. The **service** lives as long as the module: list of cores, counters, device
+   node.
+2. A **session** lives as long as an open file, and until its last job is gone.
+3. A **job** lives from the ioctl until nobody refers to it any more.
+4. A **core** lives from probe to remove: registers, clocks, interrupt, slot.
 
-A useful first principle follows: returning from `ioctl()` ends a syscall, not
-necessarily the operation. Any object needed afterward requires an explicit
-asynchronous owner.
-
-### 1.2 Five boundaries to keep separate
-
-Both rewrites separate five kinds of state:
-
-1. **Service state** exists for the loaded module: registered hardware, global
-   scheduling, counters, debugfs, and device-node registration.
-2. **Session state** exists for one `open()`: client identity, imported
-   resources, configured requests, and jobs visible to that file.
-3. **Job state** is an immutable or mostly immutable snapshot of one
-   submission. It owns the user-visible transaction and aggregate result.
-4. **Execution state** exists for one admitted hardware lifetime. MPP calls it
-   an activation; RGA calls it a task execution. It owns the selected core,
-   generation, attempt-specific DMA/command resources, terminal evidence, and
-   the transition to retired, reclaimable, or quarantined.
-5. **Hardware state** exists for one platform device: MMIO, IRQ, clocks,
-   resets, power state, queue/active slot, timeout work, and recovery state.
-
-Do not collapse these lifetimes into one global structure. A file can close
-while a job still exists, and a platform device can begin removal while a file
-is still open. Refcounts and drain protocols bridge those lifetime gaps.
-
-The job/execution split deserves special attention. A job is the logical work
-userspace will poll or fence; an execution is the physical attempt that can be
-replaced by a hard-CCU retry, the next RGA task, or a same-task fallback. When
-attempt-specific fields live in the job, a delayed callback can accidentally
-observe the replacement attempt through the same broad pointer. Giving every
-attempt distinct storage and a generation makes that confusion testable and
-rejectable.
-
-One concrete close race shows why:
+A file can be closed while its job runs. A core can be unbound while a file is
+open. References and "close the door, then wait" bridge the gaps:
 
 ```text
-thread A                       thread B / hardware
---------                       -------------------
-submit async job
+process                        hardware
+-------                        --------
+submit a job
 ioctl returns
 close(fd)
-release session owner   <---- job still retains session + buffers
-                               IRQ completes job
-                               job drops final references
-                               session and buffers may now be freed
+  no new jobs from now on
+  drop what still waits
+  wait for what runs    <----  interrupt ends the job
+  free the session
 ```
 
-If `close()` directly freed the session, the interrupt would dereference freed
-memory. If `close()` waited without first preventing new submissions and
-callbacks, it could wait forever. The correct design closes admission, cancels
-or claims work, waits for asynchronous handoffs to drain, and then drops the
-file's ownership reference.
+If `close()` freed the session at once, the interrupt would use freed memory. If
+it waited without shutting the door first, it could wait for ever.
 
-### 1.3 The trust boundary
+### 1.3 Late events
 
-Every ioctl argument is untrusted. The driver must establish this ordering:
+Timers, interrupts and fault callbacks can arrive after the job they were meant
+for has ended and the next one has started. References do not help: the pointer
+is valid, but it is the wrong job. Both drivers therefore ask, in one function
+and under the lock of the slot, whether an event concerns what runs **now**:
+
+- MPP gives every run a number, and the event brings the number it was meant for;
+- RGA records in the run itself whether an interrupt or a fault was seen and when
+  it is overdue. A late event finds a fresh run with nothing recorded.
+
+### 1.4 The trust boundary
+
+Every ioctl argument is untrusted. The order is always the same:
 
 ```text
-copy fixed-size descriptor
-  -> validate counts, flags, offsets, and integer arithmetic
-  -> copy variable-sized payload
-  -> resolve referenced kernel objects
-  -> retain those objects
-  -> validate the complete operation
-  -> publish it to asynchronous code
+copy the fixed part
+  -> check counts, flags, sizes; no arithmetic may overflow
+  -> copy the variable part
+  -> look up what it refers to, and take references
+  -> check the whole operation
+  -> hand it to code that runs later
 ```
 
-Publishing before the snapshot is complete creates races in which another
-thread can mutate, release, or replace part of the request.
+"Untrusted" does not mean that the usual library is malicious. A bug in it, a
+process that dies half way, a test and an attacker all come through the same
+door.
 
-“Untrusted” does not mean the normal library is malicious. It means the kernel
-cannot make safety depend on every process being correct. A library bug, a
-process killed midway through a request, a deliberately malformed test, and a
-hostile local process all cross the same syscall boundary. Kernel validation
-must make every one of them safe.
-
-Validation also has two different levels:
-
-- **Shape validation** asks whether data is well formed: sizes fit, arrays are
-  bounded, flags are known, and arithmetic does not overflow.
-- **Meaning validation** asks whether the operation is safe for this hardware:
-  the selected core supports the format, every image plane fits its backing
-  buffer, an IOVA belongs to a retained mapping, and source/destination aliases
-  are legal.
-
-Passing the first level is not permission to program hardware. Both must pass
-before the job is published.
+There are two kinds of check. **Is it well formed?** Sizes fit, flags are known.
+**Is it safe for this hardware?** The core supports the format, every plane lies
+inside its buffer, every address belongs to a buffer the job holds. Both must
+pass before the job is queued, and nobody may change the job afterwards.
 
 ---
 
 ## 2. Linux plumbing shared by both rewrites
 
-The drivers combine two Linux interfaces:
+Two kernel interfaces come together:
 
-- A **platform driver** binds devices described by device tree and owns the
-  physical hardware resources.
-- A **misc character device** provides the userspace file in `/dev`.
+| View | Question | Lifetime |
+|------|----------|----------|
+| **platform driver** | Which cores exist, and where are their registers, clocks, resets, interrupts? | from probe to remove |
+| **misc device** | What happens when a process opens, submits, waits, closes? | one session per `open()` |
 
-These interfaces have different lifetimes and should not be confused.
+Opening `/dev/rga` does not find or create a core. It makes a session that can
+use the cores that probe has found.
 
-Think of them as two views of the same driver:
+### 2.1 Loading the module
 
-| View | Question it answers | Typical lifetime |
-|------|---------------------|------------------|
-| Platform/hardware view | “Which physical cores exist, and where are their registers, interrupts, clocks, resets, and IOMMUs?” | From device probe until device removal |
-| Character-device/user view | “What happens when a process opens, configures, submits, waits, and closes?” | One session per `open()` |
+Each driver sets up its service object, registers the platform driver, and then
+the misc device. Registering the platform driver calls `probe()` for each
+matching device tree node. Unloading goes backwards: first the device node
+disappears, so no new files can be opened, then the cores go.
 
-The device tree describes hardware, not open files. Conversely, opening
-`/dev/rga` does not discover or construct an RGA core; it creates a session
-that may route work to cores already found by the platform driver.
+Both drivers are usually built in, so unloading is rare. Close, unbind, suspend,
+shutdown and error recovery are not.
 
-### 2.1 Module initialization
+### 2.2 Device tree
 
-Each `module_init()` function follows this order:
+The `compatible` string of a node selects a constant description:
+`struct rk_mpp_hw_match` or `struct rk_rga_engine`. The other properties say
+where this particular core is: registers, interrupts, clocks, resets, IOMMU.
 
-1. Initialize the global service object and its locks/lists.
-2. Register the platform driver.
-3. Register a misc device:
-   - MPP: `mpp_service`
-   - RGA: `rga`
-4. Create debugfs, and for MPP also compatibility procfs state.
+MPP matches RKVENC2 and RKVDEC2 cores, the AV1 decoder, and the coordinators
+(CCU) of encoder and decoder. RGA matches RGA2 and RGA3 cores.
 
-Registering the platform driver causes the driver core to call `probe()` for
-matching, already-present device-tree nodes. Multiple probes populate one
-service.
+Probe refuses what cannot work or cannot be made safe: a register window that is
+too small, a missing clock or interrupt, an unknown hardware version, a core
+whose coordinator is missing.
 
-On module exit, the character device is deregistered before the platform driver
-is unregistered. That prevents new opens while hardware instances are being
-removed.
+### 2.3 Probe and `devm_`
 
-There are therefore three related but distinct events:
+Probe acquires registers, interrupts, clocks, resets, the DMA mask, runtime PM
+and the IOMMU's fault callback, and puts the core on the service's list **last**.
+From that moment jobs can come.
 
-```text
-module loaded
-  -> platform nodes probe and publish hardware
-  -> process opens misc device and creates a session
-  -> process closes session
-  -> platform nodes remove and unpublish hardware
-  -> module unload completes
-```
+`devm_*` functions release a resource when the device goes away. They do not
+wait for a job or a work item that still uses it. Remove has to take the core
+off the list, end its jobs, cancel its work, unregister its callbacks and wait
+for the last reference. Only then may `devm` clean up.
 
-Many embedded kernels build these drivers in, so module load/unload may never
-occur at runtime. Probe, open, close, shutdown, and error recovery still need
-correct lifetimes; a built-in driver is not exempt from teardown races.
-
-### 2.2 Device-tree matching
-
-The match table selects a small immutable hardware description:
-
-```c
-struct of_device_id {
-        .compatible = "...",
-        .data = &match_description,
-};
-```
-
-The description tells probe which hardware family is present, its expected
-register-window size, hardware ID/version, quirks, and backend behavior.
-
-The MPP driver matches four kinds of nodes:
-
-| Node kind | Role |
-|-----------|------|
-| RKVENC2 core | Executes encoder register jobs |
-| RKVDEC2 core | Executes decoder register jobs |
-| RKVENC2 CCU | Software-visible encoder coordinator |
-| RKVDEC2 CCU | Decoder coordinator, including MMIO in hard/soft modes |
-
-The RGA driver matches RGA2 and RGA3 cores. Every core becomes an independent
-`struct rk_rga_hw`.
-
-Device tree provides facts that software cannot safely guess: physical register
-addresses, IRQ lines, power-domain links, clock names, reset lines, IOMMU
-connections, and relationships between a core and a coordinator. The
-`compatible` string chooses code; the remaining properties describe this
-particular SoC instance.
-
-A probe succeeds only when the node is both individually usable and consistent
-with the topology around it. For example, two decoder cores can each have valid
-register windows while still being unsafe in hard-CCU mode if their DMA
-domains do not satisfy the coordinator's sharing rules.
-
-### 2.3 What probe owns
-
-A successful hardware probe typically establishes:
-
-- `devm_ioremap_resource()` ownership of MMIO.
-- `platform_get_irq*()` and `devm_request_threaded_irq()` ownership of IRQs.
-- bulk clock handles.
-- an optional reset-control array.
-- a DMA mask appropriate to the hardware address width.
-- runtime-PM enablement.
-- an IOMMU-domain/fault-handler association.
-- a refcounted hardware object published in the service registry.
-
-`devm_*` removes much manual unwind code, but it does not solve logical races.
-The driver must still stop jobs, cancel work, unregister callbacks, and wait for
-references before devres releases MMIO and IRQ resources.
-
-`devm_*` means “release this resource when the device is detached.” It does not
-mean “the resource cannot be used after logical removal begins.” If an IRQ
-thread, timeout worker, job, or mapping still holds a pointer into the hardware
-object when probe's owner returns, automatic cleanup can turn that pointer into
-a use-after-free. The driver's drain protocol must finish before devres becomes
-the final cleanup mechanism.
-
-### 2.4 Runtime power sequence
-
-The common conceptual power-on sequence is:
+### 2.4 Power
 
 ```text
-pm_runtime_resume_and_get()
-  -> apply requested clock rates
-  -> deassert reset
-  -> enable clocks
-  -> access MMIO
+pm_runtime_resume_and_get() -> reset released -> clocks on -> registers usable
+clocks off -> pm_runtime_put
 ```
 
-Power-off reverses the active parts and returns the runtime-PM reference:
+A register may be read only while the clocks are on. On the RK3588 anything else
+stalls the bus, and the CPU hangs without a message. Runtime PM counts
+references like everything else: each successful get needs one put.
 
-```text
-disable clocks
-  -> mark last busy
-  -> pm_runtime_put_autosuspend() or suspend
-```
+### 2.5 Where code runs
 
-The rule for a learner is simple: an MMIO access is legal only while the
-driver has proved the device is powered and clocked, except for registers whose
-binding explicitly says otherwise.
+| Context | May sleep | What it does here |
+|---------|-----------|-------------------|
+| ioctl | yes | copy, check, allocate, submit, close |
+| hard interrupt | no | read and acknowledge the status, note it, wake the thread |
+| interrupt thread | yes | end the run: read results, reset if needed, power off, complete |
+| work item | yes | deadline, IOMMU fault, fences, scheduling |
+| IOMMU fault callback | no | note the fault, start the work item |
 
-Runtime PM is reference-counted permission to use the powered device. A
-successful `pm_runtime_resume_and_get()` is an ownership event just like
-getting a job or buffer reference; every successful get needs one matching
-put. Error paths must know whether power was acquired before trying to release
-it.
+A hard interrupt cannot take a mutex, and nothing may sleep under a spinlock.
+Hence two locks per core: a spinlock for the few fields an interrupt reads, and
+a mutex, `run_lock`, for the long steps of starting and ending a run.
 
-### 2.5 Hard IRQ versus threaded IRQ
+### 2.6 Public kernel interfaces
 
-Both drivers use threaded IRQs.
-
-The **hard-IRQ handler**:
-
-- reads and acknowledges status quickly;
-- uses only spinlock-safe operations;
-- records enough state for the thread;
-- returns `IRQ_WAKE_THREAD` for terminal completion.
-
-The **IRQ thread**:
-
-- may take mutexes;
-- claims the exact active activation/task execution;
-- cancels timeout work;
-- performs readback or reset and invokes the execution-retirement owner;
-- powers down only after DMA-visible resources are safe;
-- lets the logical-job completion/orchestrator schedule more work.
-
-This split keeps slow operations, sleeping locks, runtime PM, and memory
-teardown out of hard-IRQ context.
-
-The same source file can run in several execution contexts:
-
-| Context | May sleep? | Typical work in these drivers |
-|---------|------------|-------------------------------|
-| Syscall/process context | Yes | copy and validate ioctl data, allocate, map, submit, close |
-| Hard IRQ | No | read/acknowledge status, update small spinlock-protected state |
-| Threaded IRQ | Yes | claim completion, reset if required, power down, unmap, wake |
-| Workqueue | Yes | schedule queued work, handle timeout/IOMMU recovery, deferred fence work |
-| IOMMU fault callback | Treat as constrained | identify the faulting source and queue recovery |
-
-This is why “put a mutex around it” is not a complete concurrency design. A
-hard IRQ cannot take a sleeping mutex, while holding a spinlock across runtime
-PM or DMA unmap would be illegal. The drivers use a short spinlock operation to
-publish or claim IRQ-visible state, then a mutex in a sleep-capable context to
-perform the longer transaction.
-
-### 2.6 Public API design
-
-The rewrites intentionally use kernel APIs exported to ordinary drivers:
-
-- DMA-BUF attach/map/unmap/detach
-- the DMA mapping API
-- IOMMU domain queries and group attachment
-- runtime PM
-- common clock and reset frameworks
-- threaded IRQs
-- `dma_fence` and `sync_file`
-- `devm_*` resource management
-
-This makes the dependency surface visible. A driver that depends on internal
-helpers from another subsystem may compile in one vendor tree but fail as a
-module or during a forward port.
-
-“Public” here means a supported interface made available to ordinary kernel
-drivers, not an interface callable from userspace. The userspace ABI is the
-ioctl contract; the public kernel API is the set of in-kernel services used to
-implement it. Keeping those two boundaries separate is one of the rewrite's
-main maintainability choices.
+The drivers use what the kernel exports to any driver: DMA-BUF, the DMA API,
+IOMMU groups, runtime PM, clocks and resets, threaded interrupts, `dma_fence`
+and `sync_file`. Beyond that they need a few small exports that their kernel
+branches add: fault callbacks and "restore after a reset" from the two IOMMU
+drivers of the RK3588, and access to the DMA API's address allocator for RGA's
+route B.
 
 ---
 

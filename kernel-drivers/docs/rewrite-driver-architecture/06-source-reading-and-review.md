@@ -1,221 +1,145 @@
 # Source reading, review checklist, and glossary
 
 [← Observability and testing](05-observability-and-testing.md) ·
-[Guide home](README.md) · [Next: ownership-refactor case study →](07-ownership-refactor-case-study.md)
+[Guide home](README.md) · [Next: case study →](07-ownership-refactor-case-study.md)
 
-## 10. A practical source-reading order
+## 10. A practical order for reading
 
-The sources are large because implementation and KUnit tests share one
-translation unit. Read by concepts rather than top to bottom. The symbol order
-below describes the as-built post-Phase-5 model. Before a pin-specific review,
-select the exact tree through
-the [rewrite evidence owner](../rewrite-drivers.md#6-status--citable-location)
-or [source map](../../../docs/source-trees.md#8-rewrite-driver-tree) and verify
-that these symbols still delimit the same responsibilities.
+The drivers are split into files with one subject each. The opening comment of
+each file says what it owns, how it is locked and what it does not do. Reading
+only these comments takes ten minutes and gives you the map.
+
+Which commit to read: the [rewrite evidence owner](../rewrite-drivers.md#6-status--citable-location)
+and the [source map](../../../docs/source-trees.md#8-rewrite-driver-tree) name the
+current ones.
 
 ### 10.1 MPP
 
-1. Read the top-level structures:
-   `rk_mpp_service`, `rk_mpp_session`, `rk_mpp_job`, `rk_mpp_hw`,
-   `rk_mpp_import`, `rk_mpp_reg_image`, `rk_mpp_reg_binding`,
-   `rk_mpp_reg_result`, `rk_mpp_activation`,
-   `rk_mpp_activation_resources`, `rk_mpp_activation_ref`,
-   `rk_mpp_activation_claim_token`,
-   `rk_mpp_reset_domain`, `rk_mpp_cluster`, `rk_mpp_dma_group`, and
-   `rk_mpp_backend_ops`.
-2. Read `rk_mpp_init()`, `rk_mpp_hw_probe()`, `rk_mpp_open()`.
-3. Follow one ioctl:
-   `rk_mpp_ioctl()` -> `rk_mpp_collect_msgs()` ->
-   `rk_mpp_process_request()`.
-4. Follow job construction:
-   `rk_mpp_job_add_request()` -> register storage/translation ->
-   `rk_mpp_job_translate_reg_image()` -> const backend validation ->
-   `rk_mpp_job_submit()`.
-5. Follow execution:
-   `rk_mpp_scheduler_work()` -> backend `submit(image)` -> the backend's
-   owner-specific `publish_and_start()` helper.
-6. Follow one normal completion:
-   backend hard IRQ -> backend IRQ thread -> exact activation claim ->
-   `rk_mpp_activation_complete_claim()` -> `rk_mpp_job_complete()` ->
-   `rk_mpp_session_poll_job()`.
-7. Follow `rk_mpp_job_release_activation_storage()`, which frees every attempt
-   with its job.
-8. Read timeout/fault recovery, quarantine, and then platform remove.
-9. Read permanent DMA isolation last; it makes more sense after normal
-   ownership is clear.
+1. `mpp.h`: the service, a core, and the two tables of hooks. Then `mpp_slot.h`.
+2. One job on its way in: `rk_mpp_ioctl()` → `rk_mpp_collect_msgs()` →
+   `rk_mpp_execute_jobs()` → `rk_mpp_job_select_hw()` →
+   `rk_mpp_job_translate_reg_image()` → `rk_mpp_job_submit()`.
+3. Onto the core: `rk_mpp_scheduler_work()` → `rk_mpp_hw_start_job()` → the
+   `start` hook of a backend → `rk_mpp_hw_start()`. The AV1 decoder or the encoder
+   are easier to begin with than the decoder with its coordinator.
+4. The normal end: `rk_mpp_hw_irq()` → `rk_mpp_hw_handle_irq()` →
+   `rk_mpp_slot_claim()` → `rk_mpp_hw_retire()` → `rk_mpp_job_complete()`.
+5. Every other end: `rk_mpp_hw_end_job()`. Then who calls it.
+6. The bad case: `rk_mpp_hw_stop_and_recover()` → `rk_mpp_hw_terminal_isolate()` →
+   `rk_mpp_hw_fail()`.
+7. `mpp_hw.c`: probe and remove make sense once you know what they protect.
+8. `mpp_rkvdec2_hard_ccu.c` last, or never. Nothing else depends on it.
 
 ### 10.2 RGA
 
-1. Read `rk_rga_service`, `rk_rga_session`, `rk_rga_job`,
-   `rk_rga_acquire_set`, `rk_rga_import`, `rk_rga_task_exec`,
-   `rk_rga_task_exec_ref`, `rk_rga_task_plan`, `rk_rga_job_mapping`, and
-   `rk_rga_hw`. Separate aggregate job fields from one execution's fields.
-2. Read `rk_rga_init()`, `rk_rga_hw_probe()`, `rk_rga_open()`.
-3. Follow legacy `rk_rga_ioctl_blit()` first because it creates one task.
-4. Then read request create/config/submit: a request is only an ID, and
-   `rk_rga_job_create()` builds the job for all three entry points.
-5. Read import preparation and image-layout/provenance validation, keeping
-   import capability separate from execution mapping.
-6. Follow `rk_rga_job_submit()` through `rk_rga_acquire_set` and release-fence
-   handling.
-7. Follow `rk_rga_job_queue()` -> core selection -> `rk_rga_hw_dispatch()` ->
-   active execution install -> `rk_rga_backend_start()`.
-8. Follow execution mapping -> `rk_rga_task_plan_build()` -> one RGA2 and one
-   RGA3 plan-consuming emitter -> execution `publish_and_start()`.
-9. Follow hard IRQ -> typed `irq_ref` -> exact claim ->
-   `rk_rga_task_exec_retire_engine()` -> `rk_rga_hw_finish_job_locked()`.
-10. Follow one next-task successor and one same-task fallback to see why they
-    allocate new execution storage, then follow `rk_rga_task_exec_try_reclaim()`
-    and final job release to see why RGA retains that bounded storage after its
-    hardware resources are reclaimable.
-11. Finish with timeout/fault recovery, quarantine, close, and hardware remove.
+1. `rga_drv.h`: core, session, job, run, and `struct rk_rga_engine`.
+2. In: `rk_rga_ioctl_blit()` (one task, the simplest) → `rk_rga_job_create()` →
+   `rk_rga_job_submit()` → `rk_rga_sched_queue()`.
+3. On the core: `rk_rga_sched_dispatch()` → `rk_rga_run_start()`.
+4. Memory: `rk_rga_run_map()`, then `rk_rga_run_unmap()`.
+5. The end: `rk_rga_irq_handler()` → `rk_rga_irq_thread()` → `rk_rga_run_claim()` →
+   `rk_rga_run_end()` → `rk_rga_sched_run_done()`.
+6. Every other end: `rk_rga_hw_recover_work()` and `rk_rga_sched_abort()`.
+7. One operation through one engine: `rk_rga3_validate()` and `rk_rga3_emit()` for a
+   plain copy.
 
-After tracing the current types, read the
-[as-built ownership comparison](04-design-lessons.md#61-as-built-ownership-after-the-refactor)
-and then the [refactor case study](07-ownership-refactor-case-study.md). Use the
-[ownership-refactor plan](../rewrite-ownership-refactor-plan.md) when you need
-the implementation checkpoints rather than the teaching narrative.
-
-Searching for these symbol families reveals the ownership seams:
-
-- `rk_mpp_cluster*`, `rk_mpp_reset_domain*`, and `rk_mpp_dma_group*` show how
-  shared topology, reset epochs, translation refresh, power leases, and
-  terminal isolation remain distinct authorities.
-- `rk_mpp_activation*` shows typed reference get/clone/move/put, exact active
-  claims, distinct retry successors, closure/quarantine evidence, stable
-  terminal arbitration, coherent resource handoff, central completion, and
-  reclaim.
-- `rk_mpp_backend_ops` takes the register image as a const pointer, which is
-  the one-way command boundary; `rk_mpp_reg_result` shows why readback is
-  separate.
-- `rk_rga_task_exec*` shows the typed active/IRQ/timeout/fault owners and sole
-  execution retirement engine; `rk_rga_hw_finish_job_locked()` is the separate
-  whole-job orchestrator.
-- `rk_rga_acquire_set*` shows callback/cancel ownership before hardware
-  admission, while `rk_rga_task_plan*` and the emitters show immutable semantic
-  input after selected-core validation.
-
-Cluster admission, coordinator-power ownership, and further consolidation of
-MPP reset/IOMMU recovery policy remain later architecture work. RGA2
-large-segment staging and all current-tip runtime qualification remain separate
-gates, not exceptions to the completed source ownership model.
-
-Use `rg` to navigate by symbol:
+### 10.3 Finding things
 
 ```bash
-rg -n 'rk_mpp_job_walk_addresses|rk_mpp_activation_complete_claim|claim_quarantine|rk_mpp_hw_remove' \
-  drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c
-
-rg -n 'rk_rga_acquire_set|rk_rga_task_plan_build|rk_rga_task_exec_retire_engine|rk_rga_hw_finish_job_locked' \
-  drivers/video/rockchip/rga-rewrite/rga_rewrite.c
+cd drivers/video/rockchip
+rg -n '^/\* ?$|^ \* Does not' mpp-rewrite/*.c          # opening comments
+rg -n 'rk_mpp_hw_retire|rk_mpp_slot_claim' mpp-rewrite  # who ends jobs
+rg -n 'rk_rga_run_claim|rk_rga_run_end' rga-rewrite     # the same for RGA
 ```
-
----
 
 ## 11. Questions to ask during review
 
-For every new ioctl or feature:
+For every change:
 
-1. Are all userspace counts and sizes bounded before allocation/copy?
-2. Does checked arithmetic cover every size and address calculation?
-3. Is all asynchronous input copied into kernel-owned memory?
-4. Which lifetime is logical-job state, and which belongs to one activation or
-   task execution?
-5. Is the selected DMA device fixed before mapping?
-6. Can file-descriptor reuse defeat cache identity?
-7. Does validation publish a const image or immutable plan, with
-   hardware results stored elsewhere?
-8. Are active ownership and the exact watchdog generation published before the
-   start/doorbell write?
-9. Can IRQ, timeout, close, fault, and remove all race for retirement?
-10. What typed claim makes exactly one of them the owner?
-11. Can stale delayed work affect a replacement activation/execution?
-12. Does retry, fallback, or next-task progression allocate distinct storage
-    before the predecessor's async owners drain?
-13. Is DMA stopped before mappings or command buffers are freed?
-14. What happens if reset itself fails—restore, isolate, or quarantine?
-15. Does remove block admission before it drains?
-16. Does remove wait for references before devres frees MMIO/IRQ state?
-17. Is completion signaled only after cache sync and copyback?
-18. Are lock order and callback context documented?
-19. Is the error path covered by KUnit or fault injection, and does the source
-    audit reject a new bypass writer?
-20. Is there an observable counter proving the intended path ran?
-
-If any answer is "the global pointer probably still exists," the ownership
-model needs more work.
-
----
+1. Is every count and size from userspace bounded before it is used to allocate,
+   copy or add?
+2. Is everything that is needed after the ioctl copied, and does the job hold a
+   reference to what it uses?
+3. Is it in the right file? If a scheduler needs to know the hardware, a hook or
+   a property is missing.
+4. Does the driver change a request after it was checked?
+5. When START is written, is the deadline running and can the interrupt handler
+   already cope?
+6. Which events can meet here? Does the loser do nothing?
+7. Can an event for the last run hit this one?
+8. If step four of six fails, who undoes the first three?
+9. Has the hardware provably stopped before memory is released? What if it has
+   not?
+10. Is the core powered when a register is touched, and when a mapping is
+    removed?
+11. Can new work arrive while this waits for the old work to finish?
+12. Does this wait for something that needs a lock held here?
+13. Is the result announced only after the memory is ready?
+14. Which test fails if this line is deleted?
 
 ## 12. Glossary
 
 | Term | Meaning in these drivers |
 |------|--------------------------|
-| **ABI/uAPI** | Binary ioctl contract between userspace and kernel |
-| **device tree** | Firmware data describing which hardware exists and how its registers, IRQs, clocks, resets, power, and IOMMUs are wired |
-| **platform driver** | Kernel driver that binds those device-tree hardware nodes |
-| **misc device** | Simple character-device registration used to create `/dev/mpp_service` or `/dev/rga` |
-| **probe/remove** | Platform-driver callbacks that acquire/publish a hardware instance and later stop/unpublish it |
-| **ioctl** | Device-specific syscall used by a process to send an ABI command |
-| **job** | One accepted userspace transaction and its aggregate result; it may contain several physical attempts |
-| **activation** | One admitted MPP hardware attempt, including retry-specific resources and terminal evidence |
-| **task execution** | One RGA task attempt on one selected core, including mappings, command image, async references, and copyback duty |
-| **const image / immutable plan** | Validated command representation that production backends may read but no longer mutate |
-| **CCU** | Codec coordination unit for multicore scheduling/execution |
-| **DCHS** | RKVENC2 dual-core handshake state patched per active encoder job |
-| **DMA** | Hardware reading or writing memory directly, independently of CPU loads/stores |
-| **DMA-BUF** | Refcounted shared-buffer object represented to userspace by an fd |
-| **DMA mapping** | Device-specific translation/cache ownership for a buffer |
-| **scatterlist/SG table** | Kernel description of the memory segments backing a DMA mapping |
-| **IOMMU** | Translates an IOVA issued by hardware to physical memory |
-| **IOVA** | Device-visible virtual address; meaningful only in its DMA/IOMMU context |
-| **IDR** | Kernel integer-ID-to-pointer map used for RGA handles/requests |
-| **MMIO** | Memory-mapped device registers accessed with `readl`/`writel` |
-| **RCB** | Decoder row/column scratch buffer represented by DMA-coherent memory |
-| **reference count** | Number of live ownership claims preventing an object from being freed |
-| **mutex** | Sleep-capable lock used to serialize longer process/threaded operations |
-| **spinlock** | Non-sleeping lock used for short state changes visible to hard IRQ context |
-| **runtime PM** | Kernel framework that powers devices on demand |
-| **devres/`devm_*`** | Device-managed resource lifetime that automatically releases probe resources after remove has logically drained them |
-| **hard IRQ** | Non-sleeping interrupt top half |
-| **threaded IRQ** | Sleep-capable interrupt continuation |
-| **workqueue** | Process-context execution for deferred scheduling/recovery |
-| **KUnit** | Linux in-kernel unit-test framework used for the hardware-independent cases |
-| **acquire fence** | Dependency that must complete before this job starts |
-| **release fence** | Completion object signaled after this job and memory effects finish |
-| **quarantine** | Fail closed after unproved stop/isolation: stop routing and retain the exact execution plus DMA-visible resources instead of pretending cleanup succeeded |
-| **generation** | Monotonic attempt identity paired with an object reference to reject stale callbacks |
-| **provenance** | The actual backing object/range behind a submitted address or handle |
-| **terminal isolation** | Fail-closed proof that a failed engine can no longer DMA |
+| **ABI, uAPI** | the binary ioctl contract with userspace |
+| **acquire fence** | something a job must wait for before it starts |
+| **AFBC** | compressed frame format; the AV1 decoder has a separate block for it |
+| **backend** | the files that know the registers of one codec |
+| **CCU** | the unit that coordinates several codec cores |
+| **soft CCU, hard CCU** | the driver chooses the core for each frame; or the CCU does, from a chain of descriptors |
+| **claim** | the decision, under a lock, who ends the running job |
+| **core** | one hardware engine that runs one job at a time |
+| **dead, failed core** | a core that gets no more jobs until reboot or unbind |
+| **DCHS** | handshake between the two encoder cores over rows of a frame |
+| **device tree** | firmware data that describes the hardware |
+| **`devm_*`** | resources that go away with the device |
+| **DMA** | the hardware reads and writes memory without the CPU |
+| **dma-buf** | a shared buffer; userspace sees a file descriptor |
+| **DMA group** | the cores behind one IOMMU group; one address is valid for all of them |
+| **generation** | number of a run (MPP); tells a late event from a current one |
+| **import** | the driver's reference to a buffer; in MPP it includes the mapping |
+| **IOMMU** | translates device addresses to memory |
+| **IOVA** | a device address; means something only behind one IOMMU |
+| **isolation** | the last resort of MPP: a core is given an empty translation table until reboot |
+| **job** | one accepted piece of work |
+| **KUnit** | the kernel's unit test framework |
+| **link descriptor** | one frame's registers in memory, for hard CCU |
+| **mapping** | a buffer made reachable for a device |
+| **MMIO** | registers accessed like memory |
+| **plan** | RGA: the checked form of a task, from which command words are made |
+| **RCB** | scratch buffer for rows and columns at block edges |
+| **reference count** | how many users an object has |
+| **register window** | MPP: the time in which an interrupt handler may touch registers |
+| **release fence** | signals when a job and its memory are done |
+| **route B** | RGA: user pages mapped by the driver at one address range |
+| **run** | one trip of a job through a core |
+| **runtime PM** | the kernel's counting of who needs a device powered |
+| **scatterlist** | list of the pieces of memory behind a buffer |
+| **shadow page** | RGA: private copy of the page at the end of a user buffer |
+| **sink page** | RGA2: a page behind the guard entries that catches stray accesses |
+| **slot** | the one job a core runs |
+| **soft reset, reset line** | the engine resets itself on a register write; the SoC resets the block from outside |
+| **threaded interrupt** | the part of the handler that may sleep |
 
----
-
-## 13. The mental model to keep
-
-For both drivers, reduce the architecture to this invariant:
+## 13. The model to keep
 
 ```text
-No untrusted request reaches hardware until it is copied, bounded, resolved,
-retained, and converted into a const image or immutable plan.
+Nothing reaches the hardware before it is copied, checked and held.
 
-No asynchronous path dereferences an activation/task execution without a typed
-reference, exact generation, and a lock or published-state rule.
+One job in the slot, one event that ends it, one function that ends it.
 
-No logical job is confused with a replaceable hardware attempt: retry,
-fallback, and next-task progression get distinct execution storage.
+Memory is released after the hardware has stopped, and not a moment earlier.
+If it does not stop, nothing is released.
 
-No completion becomes visible until hardware has stopped using memory and all
-required DMA synchronization/copyback has finished.
+A result is announced after its memory is ready.
 
-No teardown frees hardware resources until admission is closed, callbacks are
-drained, active work is quiesced or isolated, and references are gone.
+Whoever takes something away shuts the door first and waits second.
 ```
 
-Those rules are the transferable part of the rewrite drivers. The register
-definitions are RK3588-specific; the ownership discipline applies to almost
-every kernel driver that performs asynchronous DMA.
+The registers belong to the RK3588. These rules hold for almost any driver whose
+hardware reads and writes memory on its own.
 
 ---
 
 [← Observability and testing](05-observability-and-testing.md) ·
-[Guide home](README.md) · [Next: ownership-refactor case study →](07-ownership-refactor-case-study.md)
+[Guide home](README.md) · [Next: case study →](07-ownership-refactor-case-study.md)

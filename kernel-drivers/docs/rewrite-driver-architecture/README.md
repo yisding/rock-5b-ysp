@@ -4,12 +4,10 @@ Beginner-oriented, source-level tour of the RK3588 MPP and RGA rewrite drivers.
 It assumes C familiarity, but introduces platform drivers, ioctls, DMA, IOMMUs,
 interrupts, workqueues, and references where the implementation needs them.
 
-This is a teaching guide, not a status ledger. It explains the as-built
-ownership model, the refactor that produced it, and the remaining architecture
-and qualification boundaries. The
-[design chapter](04-design-lessons.md#61-as-built-ownership-after-the-refactor)
-and [ownership-refactor plan](../rewrite-ownership-refactor-plan.md) distinguish
-implemented objects from proposed ones.
+This is a teaching guide, not a status ledger. It describes the drivers as they
+are after the rework of December 2026: one file per subject, and one way for a
+job to end. That code
+[has not run on the board yet](../../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md).
 
 ## What “rewrite kernel” means
 
@@ -64,51 +62,33 @@ Mutable qualification state deliberately lives outside this teaching guide:
 | What must be proven before production use? | [rewrite validation plan](../rewrite-validation-plan.md) |
 | How are build, KUnit, consumer, differential, and hostile gates run? | [rewrite conformance entry](../../tests/conformance.md) |
 
-The source-level model in these chapters uses four primary implementation
-files:
+The code is in two directories, the same in both kernel lines. Each has an
+`ABI.rst` with the exact commands, structures and refusals:
 
 ```text
-drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c
-drivers/video/rockchip/mpp-rewrite/ABI.rst
-drivers/video/rockchip/rga-rewrite/rga_rewrite.c
-drivers/video/rockchip/rga-rewrite/ABI.rst
+drivers/video/rockchip/mpp-rewrite/
+drivers/video/rockchip/rga-rewrite/
 ```
 
-Surrounding kernel and device-tree integration differs across kernel lines.
-The durable architectural boundary is:
-
-| Area | Teaching scope |
-|------|----------------|
-| Driver objects | service/session/job/import/hardware ownership, scheduling, completion, recovery, and teardown |
-| ABI | supported MPP/RGA command and request shapes plus explicit unsafe or unimplemented rejections |
-| In-source tests | how pure parsing, bounds, routing, register emission, IRQ policy, and race-state transitions are modeled |
-| Hardware evidence | why compilation and KUnit cannot establish real pixels, bitstreams, IRQ wiring, DMA behavior, or reset effectiveness |
-| Ownership boundary | MPP gives each admitted activation exact typed external references, terminal/quarantine evidence, attempt resources, coherent retry handoff, order-independent arbitration, central drain/`DONE`, and reclaim. RGA gives each task attempt a typed execution owner for its core, mappings/MMU/command/plan/copyback/power/IRQ state, with a sole retirement engine and separate whole-job orchestrator/acquire set. MPP images are sealed before const backend use; RGA emitters consume immutable plans. Quarantine retains exact resources when DMA stop is unproved. MPP cluster admission/coordinator-power policy, RGA2 large-segment staging, Phase 6 organization, and Phase 7 runtime qualification remain open boundaries. |
-
-The practical design scope includes RKVENC2/RKVDEC2 H.264/H.265, decoder-parity
-VP9, the separate VPU981/VSI AV1 path, and the Linux librga/FFmpeg/GStreamer
-RGA operations admitted by the ABI ledger. Older codec blocks, raw physical
-imports, and unsupported legacy/RGA2-Pro modes stay outside the profile or are
-rejected rather than accepted without a safe ownership and command-emission
-model. The maintained project evidence owns which of those paths have hardware
-proof.
+In scope are H.264 and H.265 encoding, H.264, H.265 and VP9 decoding, AV1
+decoding on its own decoder, and the RGA operations that librga, FFmpeg and
+GStreamer use. Older codec blocks, physical addresses from userspace and the
+modes of other RGA versions are refused.
 
 ## Chapters
 
 | Chapter | What it covers |
 |---------|----------------|
-| [0. Kernel development primer](00-kernel-development-primer.md) | Kernel versus userspace, execution contexts, locks/references, address spaces/DMA, uAPI, hardware access, kernel C, error handling, source navigation, and a safe first-change workflow |
-| [1. Ownership and Linux driver foundations](01-foundations.md) | One submission, service/session/job/hardware lifetimes, trust boundaries, platform/misc devices, probe, power, IRQ contexts, and public APIs |
-| [2. MPP rewrite driver](02-mpp-driver.md) | Message collection, register jobs, DMA-BUF translation, scheduling, backends, completion, recovery, isolation, and locks |
-| [3. RGA rewrite driver](03-rga-driver.md) | Requests, imports/mappings, USERPTR, layout validation, fences, core selection, command emission, completion, close, and removal |
-| [4. Design and error-path lessons](04-design-lessons.md) | Ownership tables, asynchronous edges, completion claims, recovery state machines, topology, errors, unwind patterns, and target objects |
-| [5. Observability and testing](05-observability-and-testing.md) | Debug counters, evidence levels, KUnit's role, and hardware-proof boundaries |
-| [6. Source reading and review](06-source-reading-and-review.md) | Source-reading order, review checklist, glossary, and final invariant |
-| [7. Ownership-refactor case study](07-ownership-refactor-case-study.md) | Phase 0–5 sequence, post-refactor boundary audit, why object ownership preceded sealed recipes, and a new developer's change map |
+| [0. Kernel development primer](00-kernel-development-primer.md) | What is different about kernel code: contexts, locks, references, address spaces, DMA, registers, errors, and a safe first change |
+| [1. Ownership and Linux driver foundations](01-foundations.md) | Who owns what during one submission, and the Linux parts both drivers use: probe, power, interrupts, DMA |
+| [2. MPP rewrite driver](02-mpp-driver.md) | Files, objects, the life of one job, how it ends, power, interrupts, recovery, two decoder cores, hard CCU, locks |
+| [3. RGA rewrite driver](03-rga-driver.md) | Requests, buffers, validation, choice of a core, the life of one task, how it ends, fences, recovery, locks |
+| [4. Design and error-path lessons](04-design-lessons.md) | The two designs side by side, and rules worth copying |
+| [5. Observability and testing](05-observability-and-testing.md) | Counters, state files, KUnit, and what only the board can show |
+| [6. Source reading and review](06-source-reading-and-review.md) | Reading order, review questions, glossary |
+| [7. Case study: two reworks](07-ownership-refactor-case-study.md) | What the August and December reworks teach, and where to start a change |
 
-Developers new to kernel work should read chapters 0 and 1, then the MPP or RGA
-chapter, followed by chapters 4 and 7. Chapters 5 and 6 support testing and review.
-The [glossary](06-source-reading-and-review.md#12-glossary) is available
-independently.
+New to kernel work? Read chapters 0 and 1, then 2 or 3, then 4 and 7. The
+[glossary](06-source-reading-and-review.md#12-glossary) can be read on its own.
 
 [Next: kernel development primer →](00-kernel-development-primer.md)
