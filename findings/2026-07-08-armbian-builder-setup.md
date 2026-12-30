@@ -5,6 +5,12 @@
 > Date: 2026-07-08
 > Trust: MEASURED (host, disk grow, native compile reached, remote-cache hit) / CONFIG-INSPECTED (branch + release map) / RESOLVED (BTF-on-8GB survival — was a hypothesis here, cleared 2026-07-20 by build `Pf558-Cb831`)
 
+> **Update 2026-12-30:** do not copy the commands below. Armbian renamed its branches on
+> 2026-12-24: 6.18 is `BRANCH=oldlts` now, and `BRANCH=current` builds 7.3. The YSP patches
+> are wired in long since; build with
+> [`build-kernel.sh`](../kernel-drivers/docs/kernel-builds.md). Watch item W14 was retired
+> on 2026-08-05.
+
 ## The fact
 
 ### The builder is a Noble aarch64 VM, which is a first-class *native* Armbian host

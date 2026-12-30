@@ -57,10 +57,14 @@ unchanged in size across all three. Radxa's official MaskROM loader
 older than all three.
 
 **The mechanism that makes the gap bite:** with SPI populated, BootROM runs the
-SPI chain, so the BSP image's own `idbloader` (DDR v1.22) at sector 64 and
-`u-boot.itb` (BL31 v1.54) at sector 16384 are never executed. A Radxa BSP OS
-therefore runs on DDR v1.20 + BL31 v1.48 — a firmware generation it was not
-built against — while its own matching blobs sit unused on the boot medium.
+SPI chain, so the BSP image's own `idbloader` (DDR v1.22) at sector 64 is never
+executed. On eMMC, NVMe or USB its `u-boot.itb` (BL31 v1.54) at sector 16384 is not
+used either, and a Radxa BSP OS runs on DDR v1.20 + BL31 v1.48 — a firmware
+generation it was not built against — while its own matching blobs sit unused on
+the boot medium. An SD card is different (corrected 2026-12-30): the SPL's boot order
+is SD, then SPI NOR, then eMMC (`u-boot,spl-boot-order` in `rk3588-u-boot.dtsi` and in
+the installed SPI image). So DDR v1.20 comes from SPI, but BL31 and U-Boot come from
+the card. This is read from the source and the image, not from a UART log.
 
 ### Ruled out as causes
 

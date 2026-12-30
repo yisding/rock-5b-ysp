@@ -70,7 +70,7 @@ Usage: ${0##*/} [--selftest]
 Environment:
   ROCK5B_WORKSPACE       grouped board workspace (default: ../rock-5b)
   CONFORMANCE_ROOT       conformance bundle root
-                         (default: ROCK5B_WORKSPACE/rockchip-conformance)
+                         (default: ROCK5B_WORKSPACE/build/rockchip-conformance)
   BASELINE               baseline profile (default: forward-port)
   CANDIDATE              candidate profile (default: rewrite)
   SUITES                 suites to audit (default: mpp librga gstreamer ffmpeg)

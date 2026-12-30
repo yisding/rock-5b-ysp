@@ -140,6 +140,8 @@ scratchpad). Board stayed up throughout (`uptime` continuous, no reboot).
   ([finding](2026-07-22-gstreamer-suite-forward-port-userspace-gaps.md)):
   `generated_transcode_h264_dmabuf_to_h265`, `event_flush_dec_h264`,
   `generated_dec_h265_10_rga_scale`, `generated_dec_h265_10_env_disable_nv12_10`.
+  (Corrected 2026-07-24: the last two were a
+  [kernel regression from our RGA3 stride patch](2026-07-24-rga3-legacy-blit-10bit-stride-convention-fault.md).)
 - Four-codec decode differential (17:29 run) and KASAN MPP suite (17:30) already
   green on this boot.
 
@@ -156,7 +158,9 @@ scratchpad). Board stayed up throughout (`uptime` continuous, no reboot).
 
 **Root-only gates NOT run** (owner decision — `sudo` needs a password):
 encoder-tiny, transcode pipeline, `iommu-machinery-fuzz`, `mpp-debug-capture`,
-`mpp-vp9-show-existing-repro`. These stay OPEN.
+`mpp-vp9-show-existing-repro`. They ran with `sudo` on 2026-07-23 and passed, except
+`mpp-debug-capture`, which needs the rewrite driver
+([run](2026-07-23-forward-port-current-tip-full-validation-run.md)).
 
 **librga suites — environment, not kernel:** the official 48-sample
 `librga-suite` (7 pass / 41 fail / 5 missing) and `librga-smoke` fail on

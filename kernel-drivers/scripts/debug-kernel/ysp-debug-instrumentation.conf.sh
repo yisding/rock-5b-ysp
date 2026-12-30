@@ -195,8 +195,7 @@ function custom_kernel_config__rock5b_hard_reboot_debug() {
 		"DEBUG_INFO_REDUCED"
 		# Boot with panic_on_oops=0 (default when unset): capture the live oops
 		# trace via journald/pstore and preserve the repro session instead of
-		# forcing a panic. Debug builds only -- the distributable kernel keeps
-		# the fail-fast default.
+		# forcing a panic. The PPA kernels do not set it either.
 		"PANIC_ON_OOPS"
 	)
 }

@@ -10,6 +10,12 @@
 > Trust: SOURCE-CONFIRMED / COMPILE-VERIFIED / PREDICTION-HARDWARE-CONFIRMED
 > (the fix itself is still unrun on hardware)
 
+> **Update 2026-12-30:** the forward port passed the 10-bit TILE8x8 case on hardware on
+> [2026-07-25](2026-07-25-forward-port-6-18-40-kasan-full-validation.md#0074-rga-10-bit-gates),
+> so its byte stride is right for TILE. The rewrite's fix has still not run: its
+> [2026-12-17 probe](2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md#p010-rotate-content-check)
+> covered raster P010 only.
+
 ## Result
 
 **The BSP treats 10-bit `vir_w` as a BYTE stride in every uncompressed mode —
@@ -152,8 +158,8 @@ notes.
 
 1. Build a debug kernel at the rewrite tip and run the TILE8x8 NV15 round-trip
    above; add it to `librga-smoke.cpp` so the gap closes permanently.
-2. Re-check `rga-10bit-uv-offset-test.c` (added for the `0074` work) — extend it
-   to TILE, since it currently only discriminates raster.
+2. Done the same day: `rga-10bit-uv-offset-test.c` (added for the `0074` work) covers
+   TILE8x8 as well as raster.
 3. The forward port needs no change; confirm that by running the same TILE case
    against it as an oracle once the rewrite case exists.
 4. When a validated build lands, refresh the §6 pins in

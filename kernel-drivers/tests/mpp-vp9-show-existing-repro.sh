@@ -11,12 +11,13 @@
 #
 # REQUIRES panic_on_oops=0 so a process-context oops prints its full call trace
 # to the kernel log and the board survives long enough for journald to drain it
-# (this KASAN debug kernel ships panic_on_oops=1 + panic=10, which reboots
-# before the trace lands — that is why no trace has survived). Set it with:
+# (the debug and PPA kernels have that default; with 1 and panic=10 the board
+# reboots before the trace lands). If it was changed, set it back with:
 #   sudo sysctl -w kernel.panic_on_oops=0
 #
-# The full call trace is the deliverable: it names the exact faulting function
-# the 0053/0054 guards missed.
+# The crash is found and fixed (`mpp_dma_release_fd()` on a session without DMA;
+# forward-port patch "reject RELEASE_FD on a session with no DMA"). This script is
+# a regression gate now: no kernel report may appear.
 set -uo pipefail
 
 TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -32,8 +33,9 @@ CONFORMANCE_ROOT="${CONFORMANCE_ROOT:-$ROCK5B_WORKSPACE/build/rockchip-conforman
 # shellcheck source=sanitizer-scan.sh disable=SC1091
 source "$TEST_DIR/sanitizer-scan.sh"
 
-# The show_existing_frame conformance vector is tracked under the conformance
-# assets; override with IVF=... to point at another copy.
+# The show_existing_frame vector is not in Git: it is the VP9 stream of
+# vp90-2-10-show-existing-frame2.webm (libvpx test vectors) in an IVF file. Put it
+# in the conformance assets, or point IVF=... at another copy.
 IVF="${IVF:-$CONFORMANCE_ROOT/assets/vp9-show-existing.ivf}"
 OUT="${OUT:-$CONFORMANCE_ROOT/logs/forward-port/$(date +%Y%m%d-%H%M%S)-vp9-show-existing}"
 LOOPS="${LOOPS:-30}"

@@ -5,6 +5,12 @@
 > Date: 2026-07-26
 > Trust: MEASURED / SOURCE-INSPECTED / ROOT-CAUSED / PARTIAL
 
+> **Update 2026-12-30:** the rewrite debug builds set `CONFIG_DWC_PCIE_PMU=n` since
+> 2026-07-27, as suggested below, and lockdep now stays on through a whole
+> [conformance run](2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md). The driver
+> has the same shape in 6.18.71 and 7.4, so expect the report in any lockdep kernel that
+> keeps the option on.
+
 ## Result
 
 The boot-time `possible recursive locking detected` report is not recursion on

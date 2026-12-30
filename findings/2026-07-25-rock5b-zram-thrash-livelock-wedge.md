@@ -166,8 +166,8 @@ swap already saturated from the previous evening. Any future combination of
 
 Open items:
 
-- `/tmp` and `/dev/shm` remain at the 50%-of-RAM default (7.7 GB each). Bounding
-  `/tmp` to ~2 GB in fstab closes the other unreclaimable pool; not yet done.
+- `/tmp` was bounded to 2 GB in fstab later the same day. `/dev/shm` remains at the
+  50%-of-RAM default (7.7 GB).
 - The 8.8 GB `claude bg-spare` worker is unexplained and unreproduced. earlyoom
   now bounds the damage but does not address the cause.
 - KASAN builds currently run `make -j12` on 8 cores with `USE_CCACHE=no`. Worth

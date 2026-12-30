@@ -18,7 +18,7 @@ conformance runs show. The pixel formats are nearly the same.
 
 | Feature | BSP-derived driver | Rewrite |
 |---|---|---|
-| Physical addresses, direct or imported | accepted | refused with `-EOPNOTSUPP`, on purpose |
+| Physical addresses, direct or imported | accepted; our forward port refuses imports | refused with `-EOPNOTSUPP`, on purpose |
 | Tasks of one request on several cores at once | yes | no, they run in turn; separate requests do use several cores |
 | Raster operations | any ROP code, with pattern and mask fields | six ROP2 codes: AND, OR, NOT_DST, NOT_SRC, XOR, NOT_XOR |
 | Pattern image | general use | alpha overlay, alpha bitmap, OSD, two-image color key |
@@ -64,9 +64,9 @@ shared with another processor. The driver that owns such memory can export it
 as a DMA-BUF. If direct support were ever needed, it should be limited to
 administrators and to regions named in the device tree, and be off by default.
 
-The forward port still accepts physical addresses. Refusing them there as well
-is possible and small, but departs from the BSP's behavior. That is the
-owner's decision and is open.
+The forward port refuses to import a physical address since patch `0085`, but it
+does not refuse them everywhere. Refusing them completely is possible and small,
+but departs from the BSP's behavior. That is the owner's decision and is open.
 
 ## Which gap would be worth closing
 

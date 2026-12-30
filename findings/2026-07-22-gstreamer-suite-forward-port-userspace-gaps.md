@@ -8,12 +8,21 @@
 > Date: 2026-07-22
 > Trust: MEASURED (full suite run plus bracketed kernel journal)
 
+> **Update 2026-12-30:** two of the four failures were kernel failures after all. The
+> two `generated_dec_h265_10_*` cases failed because of our own RGA3 10-bit stride patch
+> ([root cause](2026-07-24-rga3-legacy-blit-10bit-stride-convention-fault.md)). They pass
+> since `0072` and `0074` (2026-07-25). The other two were userspace and harness faults
+> and were
+> [fixed on 2026-08-06](2026-08-06-rewrite-kasan-media-suite-userspace-fixes-and-intermittent-h264.md#gstreamer-fixes).
+> The [6.18.68 forward port](2026-12-16-forward-port-6-18-68-production-conformance-run.md)
+> passes all 103 required cases.
+
 **Result:** 98/102 required pass, kernel journal completely clean (zero KASAN/BUG/Oops/iommu-fault).
 
 ## What it took to run the suite
 
 The suite had never run on this host because the GStreamer build/runtime stack
-was absent. Three apt packages closed the gap:
+was absent. Four apt packages closed the gap:
 
 - `libgstreamer1.0-dev` — `gstreamer-1.0.pc`, `gstreamer-base-1.0.pc`
 - `libgstreamer-plugins-base1.0-dev` — `gstreamer-allocators/video/pbutils-1.0.pc`

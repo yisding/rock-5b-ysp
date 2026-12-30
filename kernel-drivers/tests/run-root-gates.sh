@@ -6,9 +6,9 @@
 #
 # These are the gates the unprivileged campaign skips because they write
 # /dev/kmsg markers, read dmesg (dmesg_restrict=1), touch debugfs, or self-check
-# `id -u`. Run the unprivileged battery first (decode-differential, kasan-mpp-
-# suite, librga-smoke, ffmpeg-suite); this
-# script covers what's left.
+# `id -u`. Run the unprivileged battery first (decode-differential, the
+# mpp suite through run-conformance.sh --configuration kasan, librga-smoke,
+# ffmpeg-suite); this script covers what's left.
 #
 #   sudo bash kernel-drivers/tests/run-root-gates.sh
 #

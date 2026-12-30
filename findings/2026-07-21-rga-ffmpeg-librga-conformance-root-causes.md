@@ -16,6 +16,13 @@
 > **BOOT-VERIFIED** (`0046`–`0048` on `P63dd-C4ad2`, `0049` on `P9636-C4ad2` —
 > see the booted-verification sections below).
 
+> **Update 2026-12-30:** do not reuse the 10-bit fix `0048`+`0049` below. It reads the
+> stride `vir_w` in pixels, while the BSP and all older callers give bytes. That broke the
+> [legacy blit path](2026-07-24-rga3-legacy-blit-10bit-stride-convention-fault.md), and the
+> first repair still left
+> [wrong chroma](2026-07-24-rga-10bit-uv-plane-offset-still-pixel-scaled.md). `0072` and
+> `0074` went back to bytes; librga converts for its own callers.
+
 ## 1. librga smoke `no core match` — scheduler geometry, not a driver fault
 
 The recurring `imcopy` failure (`rga: no core match`) is the intersection of

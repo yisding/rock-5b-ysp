@@ -16,7 +16,7 @@
 > captured) / **CODE-INSPECTED** (the racing paths and the missing reference)
 > / **INFERRED** (the fix direction).
 
-> **2026-07-21 fixed (patch `0057`, awaiting booted gate).** The job now takes
+> **2026-07-21 fixed (patch `0057`; booted gate passed 2026-07-22).** The job now takes
 > its own `rga_session_get()` when it caches `job->session` in
 > `rga_job_commit()` and drops it in `rga_job_free()` (NULL-guarded for the
 > early-error paths). See "Fix" below.

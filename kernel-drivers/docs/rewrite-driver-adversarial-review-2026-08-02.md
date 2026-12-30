@@ -448,6 +448,14 @@ when slice records and `count_ret` are consumed or updated.
 
 ## 6. Open findings and proposed fixes
 
+> **Update 2026-12-30:** 6.6 is done in the source: every MPP reset path refreshes the IOMMU or
+> isolates the core ([ownership plan](rewrite-ownership-refactor-plan.md), checkpoints 6A and
+> 6B). The forced-fault test on two streams has not run.
+> 6.2 is answered in part: `userptr_pin_limit_mb` limits pinned memory for the whole service,
+> not per opener. The kept mappings of `TRANS_FD_TO_IOVA` in 6.8 are documented behaviour and
+> not a defect. 6.1 and 6.3 are still open. The current list of defects is the
+> [2026-12-20 critique](../../findings/2026-12-20-rewrite-driver-critique-recovery-ownership-rule-duplication.md).
+
 ### 6.1 RGA legacy direct-address ambiguity
 
 The legacy no-handle classifier treats every nonzero `yrgb_addr <= INT_MAX` as

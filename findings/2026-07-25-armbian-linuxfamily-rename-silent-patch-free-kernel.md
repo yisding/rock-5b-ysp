@@ -12,6 +12,13 @@
 > FIX-COMPILE-VERIFIED (patch dir and `P####` confirmed live; the family pin
 > itself is staged but has not yet completed a build)
 
+> **Update 2026-12-30:** `LINUXFAMILY` can be pinned after all. Since the evening of
+> 2026-07-25 (`d2f1ca0`) the `ysp-build-stamp` extension sets it to `rockchip64` from
+> Armbian's `late_family_config` hook, which runs after the reset at
+> `config-prepare.sh:141`. So the worktree, the patch directory and the package slot are
+> `rockchip64` again. `KERNELPATCHDIR` and `CCACHE_NOHASHDIR=1` stay as second lines of
+> defence. See the [ccache guide](../kernel-drivers/docs/kernel-build-ccache.md).
+
 ## Result
 
 Armbian assigns `LINUXFAMILY="${BOARDFAMILY}"` at
@@ -126,14 +133,6 @@ Two guards were added because this class of failure is silent:
   was **useless**: Armbian hashes the union of the core and userpatch dirs and
   returns zeros only when the combined list is empty (`hash-files.sh:66-69`), so
   with 356 core patches present it could never fire.
-
-Two guards were added because this class of failure is silent:
-
-- **Pre-flight** — refuse to build when the staged userpatch directory is
-  missing or empty, and print the family and patch dir in use.
-- **Post-flight** — `die` when the produced deb carries `-P0000-`, Armbian's
-  hash of an empty patch set. Verified to fire on the bad artifact and stay
-  silent on a correctly patched one.
 
 ## Boundary
 

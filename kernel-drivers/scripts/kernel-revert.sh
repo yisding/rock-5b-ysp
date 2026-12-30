@@ -17,12 +17,12 @@
 # also works live (sudo, on '/') to flip back to another installed kernel.
 #
 # THE CLOBBER GOTCHA
-#   Our AV1 build (kernel-drivers/scripts/build-kernel.sh) keeps the exact kernel
-#   version "6.18.37-current-rockchip64", so `dpkg -i` OVERWRITES the shipping
-#   kernel's vmlinuz/dtb/modules. After that, `switch` can only reach a *different*
-#   version (e.g. 7.1.0-edge, 6.1.115-vendor). To get the shipping 6.18.37 back you
-#   must `reinstall` its .deb (kept in armbian-build/output/debs, e.g. the
-#   Pb6ab-Cb831 set). Keep the last-known-good deb around for exactly this.
+#   build-kernel.sh gives each flavor its own slot (video-port, video-rewrite and
+#   their -kasan variants), so its packages do not touch the stock kernel. But a
+#   second build of the SAME slot REPLACES the first one: `dpkg -i` overwrites or
+#   removes its vmlinuz/dtb/modules. After that, `switch` can only reach other
+#   kernels, and you must `reinstall` the last good .deb of that slot (kept in
+#   armbian-build/output/debs). Keep that deb around for exactly this.
 #
 # USAGE
 #   sudo bash kernel-revert.sh [TARGET] <command>
@@ -73,7 +73,7 @@ while [ $# -gt 0 ]; do
     --device)  TGT_MODE="device"; DEVICE="${2:?--device needs a partition}"; shift 2 ;;
     --root)    TGT_MODE="root"; ROOT_DIR="${2:?--root needs a dir}"; shift 2 ;;
     --yes|-y)  ASSUME_YES=1; shift ;;
-    -h|--help) sed -n '2,52p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^set -uo/{/^#/p}' "$0"; exit 0 ;;
     list|switch|reinstall) CMD="$1"; shift; CMDARGS=("$@"); break ;;
     *) die "unknown argument: $1 (see --help)" ;;
   esac

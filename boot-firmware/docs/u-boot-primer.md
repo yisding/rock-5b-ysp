@@ -125,6 +125,14 @@ BootROM loads it from the Rockchip ID-block location. SPL then reads
 `u-boot.itb`, chooses a FIT configuration, places the components at their load
 addresses, and arranges the secure-firmware handoff.
 
+Where SPL looks for `u-boot.itb` does not depend on where SPL itself came from.
+The order is in its device tree (`u-boot,spl-boot-order`). In Radxa's vendor
+U-Boot, and in the SPI image installed on this board, it is SD card, SPI NOR,
+eMMC, SPI NAND. So an SPL from SPI still uses a `u-boot.itb` on the SD card
+first, which is why a bad SD loader can block a good SPI. This was read from the
+source and the image; no UART log shows it yet
+([investigation](../../findings/2026-07-09-rock5b-armbian-sd-boot-investigation.md)).
+
 SPL has its own Kconfig subset, device tree, memory limits, and relocation
 behavior. A line such as `CONFIG_SPL_SKIP_RELOCATE` changes SPL itself; it is
 not a Linux setting and not merely a packaging option.

@@ -83,6 +83,11 @@ possible follow-up; the reject fully closes the silent-corruption severity.
 
 ## BSP comparison (forward-port-introduced, nothing to backport)
 
+> **Overturned 2026-11-30** by the [last section](#update-2026-11-30-a-real-client-hits-the-reject-and-the-vendor-trees-share-the-defect):
+> the shadow-page commits are Rockchip's own, from `develop-5.10`, and neither vendor
+> tree checks the alignment. The port did not introduce this. The text below compared
+> only with `develop-6.1`.
+
 The Rockchip BSP does **not** have this path. The three commits that build it —
 `2b52e8174c127` (map scattered userptr through IOMMU), `d54523f5de378` (shadow_page
 for cache-line unaligned VA), `392db056b2a07` (cache-line unaligned VA fault fix) —
@@ -108,7 +113,8 @@ IOMMU base (`-EINVAL`; kernel log `Can't get src buffer info from handle` →
 ([validation run](./2026-07-23-forward-port-current-tip-full-validation-run.md)).
 The fuzzer's oracle was corrected to **expect** that reject (a reject on a
 non-16-aligned base is a pass), so `iommu-machinery-fuzz` now goes green on the
-fixed kernel. Still worth confirming on a **non-KASAN production** kernel and
+fixed kernel. A **non-KASAN production** kernel confirmed it on
+[2026-07-24](2026-07-24-production-ppa-kernel-full-conformance-run.md). Still open:
 whether `rga2` (its own page-table path) shares the defect. Real-world exposure
 is narrow — userptr (not dma-buf) + non-16-aligned source (the corruption hits
 the shadow-head path, which any non-cache-aligned userptr takes, contiguous or
@@ -149,7 +155,8 @@ for the GStreamer behaviour; SOURCE-INSPECTED for the vendor comparison.
   `tee` works.
 - **Log volume.** Each rejection wrote eight or nine error lines: 2,160 lines
   for the two cases. Forward-port `0109` rate-limits the RGA error macros per
-  call site. It is not booted.
+  call site. On 6.18.68 it cut them to 90 lines
+  ([run](2026-12-16-forward-port-6-18-68-production-conformance-run.md)).
 - **Vendor trees, correcting the comparison above.** The shadow-page commits
   are Rockchip's own, from `develop-5.10` (`a4afb82d881c`, `6a74aeec3409`,
   `31aa12084e3b`); they are absent only from `develop-6.1`. Neither vendor

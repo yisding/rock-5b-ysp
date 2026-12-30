@@ -12,6 +12,12 @@
 > Trust: CODE-INSPECTED / SOURCE-INSPECTED / MEASURED / INFERRED for the
 > comparative ratings
 
+> **Update 2026-12-30:** this rates the July BSP. In our forward port three of the four
+> confirmed MPP defects below are fixed: the unchecked session fd (`0059`), the RCB
+> register index (`0060`) and the request sizes (`0054`, `0076`). RGA imports by physical
+> address are refused (`0085`). The fourth is still there: `rkvdec2_ccu_probe()` checks
+> its clock and reset for NULL and misses error pointers.
+
 ## Result
 
 The Rockchip BSP is strong hardware-enablement code but its BSP-only
@@ -419,10 +425,11 @@ Etnaviv, and Panfrost differ materially in hardware and firmware architecture,
 so they are reference designs for kernel boundary quality, not performance or
 feature-parity comparisons.
 
-The current forward port includes material RGA, IOMMU, AV1, fault-containment,
-and buffer-validation hardening beyond the original BSP. It nevertheless
-retains the directly confirmed MPP defects above and should not be described as
-having absorbed the separate BSP cleanup audit series.
+The forward port at `1c9a110129fe` includes material RGA, IOMMU, AV1,
+fault-containment, and buffer-validation hardening beyond the original BSP. It
+still had the directly confirmed MPP defects above. Later patches fixed three of the
+four and took over the HIGH part of the separate BSP cleanup audit series
+([port record](2026-07-22-bsp-high-current-tip-port.md)), not the rest.
 
 ## Why it matters / follow-up
 

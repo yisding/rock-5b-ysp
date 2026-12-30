@@ -313,8 +313,8 @@ the kernel trace ramoops ate, so held as *distinct, high-confidence*.
 removes *one* trigger for leg 3 (a segfaulting process closes its fd and can
 race the kernel teardown into orphaning a task). But leg 3 is reachable by any
 clean close-with-pending-task, and leg 2 is an independent trigger, so the
-kernel guards (`0053`/`0054`) are still required, and **leg 2 remains the open
-decode-side root cause** regardless of the leg-1 fix.
+kernel guards (`0053`/`0054`) are still required. Leg 2 was a separate decode-side
+root cause and has been fixed since 2026-08-05.
 
 ## What ran / how it was reached (original journal view)
 
@@ -342,7 +342,7 @@ at 15:11:39–40 — then the client-less collect loop and crash at 15:12:27, wi
 
 ## Fix
 
-Two layers; **layer 1 is implemented**, layer 2 is not.
+Two layers; both are implemented (layer 2 since 2026-08-05).
 
 1. **Kernel — worker fails safe (implemented, `0053@98232d5c06fab`,
    checkpatch-clean, compiles).** Investigating the guard turned up that the

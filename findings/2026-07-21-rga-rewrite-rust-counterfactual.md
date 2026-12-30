@@ -12,6 +12,14 @@
 > inventory, and the crash-ledger provenance; **INFERRED** for the verdict;
 > **UNVERIFIED** for the DKMS-Rust tooling claim
 
+> **Update 2026-12-30:** the verdict stands, but ground 1 does not. The rewrite has had
+> memory bugs of its own since: three use-after-frees found by the
+> [2026-07-24 audit](2026-07-24-rewrite-driver-multi-agent-defect-audit.md), and stray RGA2
+> writes that [crashed the board on 2026-12-17](2026-12-17-rewrite-rga2-scattered-userptr-fuzz-crashes-board.md).
+> Ground 2 holds: Linux 7.4 has a safe dma-fence abstraction, but none for dma-buf import
+> or IOMMU attach, so the trigger below is only partly met. The [2026-08-01 retrospective](2026-08-01-rewrite-driver-retrospective.md#language-choice)
+> reached the same verdict.
+
 ## Result
 
 Question: given that so many July 2026 crashes were lifetime bugs

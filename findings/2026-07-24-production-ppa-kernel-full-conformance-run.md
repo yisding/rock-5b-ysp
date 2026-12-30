@@ -48,12 +48,14 @@ transcode 20.8× (h264→RGA→hevc) and 88× (hevc→RGA→h264) realtime.
 ## New finding — GStreamer NV12_10 legacy-blit RGA IOMMU read faults
 
 First full GStreamer suite run on a **production (non-KASAN) Published PPA
-kernel**: `20260724-043045-gstreamer-suite`, **129 required cases pass, 4
+kernel**: `20260724-043045-gstreamer-suite`, **98 of 102 required cases pass, 4
 required fail**, all four with userspace-side signatures. The suite itself first
-ran on 2026-07-22 against the KASAN forward-port build — 98/102 required in the
-[userspace-gaps finding](2026-07-22-gstreamer-suite-forward-port-userspace-gaps.md),
-then 129/4 in the [current-tip port](2026-07-22-bsp-high-current-tip-port.md);
-the required-case count grew from 102 to 133 between those runs:
+ran on 2026-07-22 against the KASAN forward-port build, with the same 98/102 and the
+same four failures
+([userspace-gaps finding](2026-07-22-gstreamer-suite-forward-port-userspace-gaps.md)).
+The "129 pass / 4 fail" in the
+[current-tip port](2026-07-22-bsp-high-current-tip-port.md) also counts 31 passing
+diagnostic cases:
 
 - `generated_dec_h265_10_rga_scale` and
   `generated_dec_h265_10_env_disable_nv12_10`: pushing **NV12_10** (H.265
@@ -69,8 +71,8 @@ the required-case count grew from 102 to 133 between those runs:
   legacy-blit leg those im2d fixes never covered; the fault pattern (read past
   end of a buffer sized without the 10-bit stride) points first at the
   plugin's buffer-size computation, with the kernel's legacy-blit NV12_10
-  size validation as the defensive follow-up. Not a regression — no prior
-  GStreamer baseline exists on any kernel here.
+  size validation as the defensive follow-up. (Both guesses were wrong; see the root
+  cause below. The two cases had also failed on 2026-07-22.)
 - `generated_transcode_h264_dmabuf_to_h265`: `h264parse` caps-negotiation
   failure (`not-negotiated`, `is_avcC=1`) — plugin/pipeline issue.
 - `event_flush_dec_h264`: flush-event harness reports "no valid frames decoded

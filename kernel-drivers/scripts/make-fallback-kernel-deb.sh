@@ -17,11 +17,13 @@
 # recovery kernel that kernel-revert.sh can `switch` to instantly (and that apt
 # never autoremoves, since it's a different package).
 #
-# Use it to keep a known-good 6.18.35 fallback next to the 6.18.37 AV1 build.
+# Use it to keep an old `current` kernel, such as the known-good 6.18.35, next to a
+# newer one. Kernels from build-kernel.sh have their own slots and do not need this.
 #
 # USAGE
 #   bash make-fallback-kernel-deb.sh [IMAGE_DEB] [DTB_DEB]
-#     defaults: the stock 6.18.35 P068c image+dtb debs in armbian-build/output/debs
+#     defaults: the official 26.5.1 (6.18.35) debs in $WORKSPACE/forward-port/official-src,
+#     else the stock 6.18.35 P068c debs in armbian-build/output/debs
 #   PKG_SUFFIX=fallback OUT=./fallback bash make-fallback-kernel-deb.sh IMG DTB
 #
 # Then, on the board:
@@ -35,7 +37,7 @@
 set -euo pipefail
 
 if [ "${1:-}" = "-h" ] || [ "${1:-}" = "--help" ]; then
-	sed -n '2,32p' "$0"
+	sed -n '2,34p' "$0"
 	exit 0
 fi
 
@@ -126,7 +128,7 @@ done
 echo
 say "install on the board (co-installs; does NOT remove the current kernel):"
 echo "    sudo dpkg -i '$IMG_OUT' '$DTB_OUT'"
-echo "    sudo bash $(dirname "${BASH_SOURCE[0]}")/kernel-revert.sh switch 6.18.37-current-rockchip64   # keep your daily kernel active"
+echo "    sudo bash $(dirname "${BASH_SOURCE[0]}")/kernel-revert.sh switch $(uname -r)   # keep your daily kernel active"
 echo
 say "then recovery from an SD rescue is just:"
 echo "    sudo bash kernel-revert.sh --auto switch <the 6.18.35 kver>"

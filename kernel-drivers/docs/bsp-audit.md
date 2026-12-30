@@ -19,8 +19,9 @@ A multi-agent ("ultracode") audit of the forward-ported Rockchip MPP + RGA drive
 > checks. It was **installed and booted 2026-07-22** (fingerprint-verified),
 > with clean boot health, a bit-exact four-codec decode differential, and a
 > clean KASAN MPP suite. The full codec/RGA regression sweep has passed on
-> later kernels with these patches, last on 6.18.68 (2026-12-16); the targeted
-> hostile-ioctl gates of that boot were not recorded — see the
+> later kernels with these patches, last on 6.18.68 (2026-12-16); of the targeted
+> hostile-ioctl gates only the foreign-fd one was recorded for that boot (it
+> passed) — see the
 > [port record](../../findings/2026-07-22-bsp-high-current-tip-port.md).
 > Thus the source tip has no remaining HIGH row from this audit, and the
 > booted kernel now carries all 11 fixes.
@@ -82,7 +83,7 @@ These patches are **machine-generated, adversarially-LLM-verified, and compile-t
 
 > **Concrete proof review is required:** while assembling the series, one ambiguous text-match doubled a `kref_put` in `mpp_dma_release()` (a function that takes a buffer directly), introducing a **use-after-free** — the fix was meant for `mpp_dma_release_fd()`. It compiled fine. It was caught by hand and reverted. **Treat every refcount/bounds/security edit as needing review.** One arm32-only edit (`CONFIG_ARM_DMA_USE_IOMMU`) was left unapplied (untestable on arm64).
 
-> **That reverted UAF is *not* in the current draft.** Verified against `mpp_iommu.patch`: it touches only `mpp_dma_find_buffer_fd()` (adds `kref_get_unless_zero` at the two match sites) and removes the dead `CONFIG_DMABUF_CACHE` guards in `mpp_dma_import_fd()`. It **never touches `mpp_dma_release()` / `mpp_dma_release_fd()`** (mpp_iommu.c ~:130 / ~:140), so no `kref_put` is doubled. The one intentionally-omitted edit — the arm32-only `WARN_ON(!mapping)` guard at `mpp_iommu.c` ~:553, inside `#ifdef CONFIG_ARM_DMA_USE_IOMMU` in `mpp_iommu_probe()` — is the **single "left-unapplied" row** in the [verification matrix](#appendix--finding--patch-status) below.
+> **That reverted UAF is *not* in the current draft.** Verified against `mpp_iommu.patch`: it adds `kref_get_unless_zero` at the two match sites of `mpp_dma_find_buffer_fd()`, removes the dead `CONFIG_DMABUF_CACHE` guards in `mpp_dma_import_fd()`, and adds one second `kref_put()` in `mpp_dma_release_fd()`. That second put is deliberate: it drops the reference that the find function now takes ([`verification.md`](../patches/cleanup-draft/verification.md), correction 2). `mpp_dma_release()` is unchanged, so no `kref_put` is doubled. The one intentionally-omitted edit — the arm32-only `WARN_ON(!mapping)` guard at `mpp_iommu.c` ~:553, inside `#ifdef CONFIG_ARM_DMA_USE_IOMMU` in `mpp_iommu_probe()` — is the **single "left-unapplied" row** in the [verification matrix](#appendix--finding--patch-status) below.
 
 ## Summary
 
@@ -115,7 +116,7 @@ These patches are **machine-generated, adversarially-LLM-verified, and compile-t
 
 <a id="user-content-fn-count"></a>
 
-[^count]: **"89" is reviewer-findings across three lenses, not 89 distinct bugs.** Each file was reviewed by three independent agents (correctness / resource-safety / concurrency-security-cleanup), so the same defect is often reported 2–3×. After collapsing duplicates there are **~70 distinct `file:line` sites**, and they map to **15 patches** (one per file). Examples of double/triple-counting: `mpp_common.c:250` appears 3× (1 high + 2 low) for the one unchecked `kzalloc`; `mpp_rkvdec2.c:350` and `:359` are the **same** OOB write (the read of `reg_idx` and the write through it) counted as two HIGHs; `rga_mm.c:1555` appears 3× (all the same `rga_mm_get_buffer` refcount/out-param bug); `rga_drv.c:804` and `mpp_rkvenc2.c:3141`/`:3152` are each one bug counted twice. The per-file **Findings** column above counts reviewer rows; the [verification matrix](#appendix--finding--patch-status) collapses them to distinct sites.
+[^count]: **"89" is reviewer-findings across three lenses, not 89 distinct bugs.** Each file was reviewed by three independent agents (correctness / resource-safety / concurrency-security-cleanup), so the same defect is often reported 2–3×. After collapsing duplicates there are **~70 distinct `file:line` sites**, and they map to **15 patches** (one per file). Examples of double/triple-counting: `mpp_common.c:250` appears 3× (1 high + 2 low) for the one unchecked `kzalloc`; `mpp_rkvdec2.c:350` and `:359` are the **same** OOB write (the read of `reg_idx` and the write through it) counted as two HIGHs; `rga_mm.c:1555` appears 2× (both the same `rga_mm_get_buffer` refcount/out-param bug); `rga_drv.c:804` and `mpp_rkvenc2.c:3141`/`:3152` are each one bug counted twice. The per-file **Findings** column above counts reviewer rows; the [verification matrix](#appendix--finding--patch-status) collapses them to distinct sites.
 
 > **Line-number pin.** All `line:` numbers in this document are against the **forward-port HEAD *before* any cleanup patch is applied** (the parent of commit `56e403e`). To reconstruct that exact tree from this repo alone — `git checkout v6.18` + `git am` the two `patches/rk3588-rkvenc2-*.patch` — see [source-tree pins](../../docs/source-trees.md) § the audited-tree pin. Line numbers drift as soon as a patch lands in the same file — e.g. after `mpp_common.patch`'s first hunk, every later line in `mpp_common.c` shifts down by the lines it inserted. Re-derive against your working tree, or use the function name + nearby code as the stable anchor.
 
@@ -573,25 +574,25 @@ Apply one file at a time, read each hunk against the matching finding, and keep 
 
 ### Per-patch hunk → finding map
 
-Each patch has **fewer hunks than the per-file Findings column** (which counts reviewer rows across 3 lenses — see the [footnote](#user-content-fn-count)). This table maps the diff hunks back to the distinct finding sites they implement:
+The number of hunks **does not match the per-file Findings column**, which counts reviewer rows across 3 lenses (see the [footnote](#user-content-fn-count)). The hunks also include the corrections recorded in [`verification.md`](../patches/cleanup-draft/verification.md). This table maps the diff hunks back to the distinct finding sites they implement:
 
 | patch | hunks | finding sites it implements (`line` · sev) |
 |-------|------:|---------------------------------------------|
 | `mpp_common.patch` | 6 | 250·H (null-deref) · 303·M (fd leak) · 1582·H (type-confusion) · 1592·M (fd leak) · 1943·M (clamp) · 1960·M (copy len) |
-| `mpp_iommu.patch` | 5 | 78·M (find_buffer_fd ref) ×2 hunks · 269·C (dead `CONFIG_DMABUF_CACHE`) ×3 hunks. **Omits** 553·L (arm32 WARN_ON) |
-| `mpp_rkvdec2.patch` | 8 | 319·L (ignored ret) · 350/359·H (OOB write, 2 hunks) · 1778·M (ERR_PTR) · 1944·M (ioremap→devm) · 1961·M (rcb leak) · 2119·L (dispatch) |
-| `mpp_rkvdec2_link.patch` | 8 | 430·C (dup label) · 853·M (table leak, 2 hunks) · 1535/1555/1557/1558 (of_node/pdev refs) · 1589·C (debug_leave) · 2406·C (dead cru) · 2587·H (`core->disable`) |
-| `mpp_rkvenc2.patch` | 10 | 958/972·H (req overflow, 2 hunks) · 1009·C (debug_leave) · 1250·M (free_task leak) · 2042·L (`%8.8s`) · 2769·C (dead wrapper, 2 hunks) · 2969·L (pdev ref) · 3141/3152·H+M (mpp_dev_remove, 2 hunks) |
+| `mpp_iommu.patch` | 6 | 78·M (find_buffer_fd ref) ×2 hunks · 269·C (dead `CONFIG_DMABUF_CACHE`) ×3 hunks. **Omits** 553·L (arm32 WARN_ON) |
+| `mpp_rkvdec2.patch` | 16 | 319·L (ignored ret) · 350/359·H (OOB write, 2 hunks) · 1778·M (ERR_PTR) · 1944·M (ioremap→devm) · 1961·M (rcb leak) · 2119·L (dispatch) |
+| `mpp_rkvdec2_link.patch` | 9 | 430·C (dup label) · 853·M (table leak, 2 hunks) · 1535/1555/1557/1558 (of_node/pdev refs) · 1589·C (debug_leave) · 2406·C (dead cru) · 2587·H (`core->disable`) |
+| `mpp_rkvenc2.patch` | 13 | 958/972·H (req overflow, 2 hunks) · 1009·C (debug_leave) · 1250·M (free_task leak) · 2042·L (`%8.8s`) · 2769·C (dead wrapper, 2 hunks) · 2969·L (pdev ref) · 3141/3152·H+M (mpp_dev_remove, 2 hunks) |
 | `mpp_service.patch` | 5 | 150·L (device_create) · 426·M + 445·M (count-check `goto`) · 435·M (kthread_run ERR_PTR) · 494·M (fail_register cleanup) |
 | `rga_common.patch` | 5 | 307·L (swapped names) · 770·L (s64 overflow, 4 hunks) |
-| `rga_debugger.patch` | 7 | 82·M (`buf[-1]`, 4 write handlers) · 285·C (format string) · 378·L (task_count race) · 936·M (size<=0 leak, 2 hunks) |
+| `rga_debugger.patch` | 8 | 82·M (`buf[-1]`, 4 write handlers) · 285·C (format string) · 378·L (task_count race) · 936·M (size<=0 leak, 2 hunks) |
 | `rga_dma_buf.patch` | 1 | 14·M + 27·L (both: delete dead `rga_virtual_memory_check` / `rga_dma_memory_check`) |
-| `rga_drv.patch` | 8 | 670·L (import orphan, 2 hunks) · 751·M (errno in u32, 2 hunks) · 804·H (request ref leak, 2 hunks) · 945·M (infoleak) · 1321·C (error string) · 1427·L (pm_runtime) |
-| `rga_fence.patch` | 1 | 68·M (unlocked `++seqno`) |
+| `rga_drv.patch` | 10 | 670·L (import orphan, 2 hunks) · 751·M (errno in u32, 2 hunks) · 804·H (request ref leak, 2 hunks) · 945·M (infoleak) · 1321·C (error string) · 1427·L (pm_runtime) |
+| `rga_fence.patch` | 2 | 68·M (unlocked `++seqno`) |
 | `rga_iommu.patch` | 2 | 15·C (delete dead `rga_user_memory_check`) · 378·L (`< 0` sentinel) |
-| `rga_job.patch` | 6 | 316·L (jiffies) · 603·M (race→`return 1`) · 682·H (sleep-in-atomic, 2 hunks) · 991·H (fence put, 3 hunks) |
-| `rga_mm.patch` | 12 | 502·C (ternary) · 1256·H (NULL plane deref, 2 hunks) · 1272·L (elem size, 2 hunks) · 1555·H (kref + `*buf`, 2 hunks) · 1776·H (channel unwind, 3 hunks) · 2304·C (dead flag) · 2433·M (idr leak, 2 hunks) |
-| `rga_policy.patch` | 3 | 199/201·L (range log) · 330·C (hoist need_swap) · 351·H (feature subset) |
+| `rga_job.patch` | 7 | 316·L (jiffies) · 603·M (race→`return 1`) · 682·H (sleep-in-atomic, 2 hunks) · 991·H (fence put, 3 hunks) |
+| `rga_mm.patch` | 15 | 502·C (ternary) · 1256·H (NULL plane deref, 2 hunks) · 1272·L (elem size, 2 hunks) · 1555·H (kref + `*buf`, 2 hunks) · 1776·H (channel unwind, 3 hunks) · 2304·C (dead flag) · 2433·M (idr leak, 2 hunks) |
+| `rga_policy.patch` | 4 | 199/201·L (range log) · 330·C (hoist need_swap) · 351·H (feature subset) |
 
 > **Worked example — `mpp_common.patch` (6 hunks, file lists 10 findings).** Hunk `@@ -248` (get_task_msgs) = L250; `@@ -300` (clear_task_msgs) = L303; `@@ -1575` (mpp_collect_msgs) = L1582; `@@ -1589` (same) = L1592; `@@ -1940` (mpp_check_req) = L1943; `@@ -1958` (mpp_extract_reg_offset_info) = L1960. The other 4 "findings" are the duplicate low-severity reports of L250 (×2 more) and L1592/L1943 already covered by those hunks.
 
@@ -606,7 +607,7 @@ Each patch has **fewer hunks than the per-file Findings column** (which counts r
 
 ## Appendix — Finding → patch status
 
-One row per **distinct `file:line` site** (the ~70 the 89 reviewer rows collapse to — `(×N)` marks how many rows fold in). Every site is in the current draft and **applied**, except the single arm32-only WARN_ON, which `mpp_iommu.patch` deliberately **leaves unapplied**. `sev`: H/M/L/C = high/medium/low/cleanup.
+One row per **distinct site**: 64 rows for the ~70 distinct `file:line` pairs, because neighbouring lines of one bug share a row (`(×N)` marks how many reviewer rows fold in). Every site is in the current draft and **applied**, except the single arm32-only WARN_ON, which `mpp_iommu.patch` deliberately **leaves unapplied**. `sev`: H/M/L/C = high/medium/low/cleanup.
 
 > **"applied" ≠ "applied on the first try."** The adversarial verification pass
 > ([`verification.md`](../patches/cleanup-draft/verification.md)) found **2
@@ -641,7 +642,7 @@ One row per **distinct `file:line` site** (the ~70 the 89 reviewer rows collapse
 | mpp_rkvdec2_link.c | rkvdec2_attach_ccu | 1589 | C | debug_enter vs leave | applied | high |
 | mpp_rkvdec2_link.c | rkvdec2_hard_ccu_reset | 2406 | C | dead cru-reset / shadow | applied | high |
 | mpp_rkvdec2_link.c | rkvdec2_hard_ccu_enqueue | 2587 | H | logic (`core->disable`) | applied | high |
-| mpp_rkvenc2.c | rkvenc_extract_task_msg | 958+972 (×2) | H | buffer overflow | applied | high |
+| mpp_rkvenc2.c | rkvenc_extract_task_msg | 958+972 | H | buffer overflow | applied | high |
 | mpp_rkvenc2.c | rkvenc_extract_task_msg | 1009 (×2) | C | debug_enter vs leave | applied | high |
 | mpp_rkvenc2.c | rkvenc_alloc_task | 1250 | M | per-class buf leak | applied | high |
 | mpp_rkvenc2.c | rkvenc_dump_session | 2042 | L | info-leak (`%s`) | applied | high |
@@ -676,7 +677,7 @@ One row per **distinct `file:line` site** (the ~70 the 89 reviewer rows collapse
 | rga_mm.c | rga_mm_map_dma_buffer | 502 | C | redundant ternary | applied | high |
 | rga_mm.c | rga_mm_set_mmu_base | 1256 | H | NULL plane deref | applied | high |
 | rga_mm.c | rga_mm_set_mmu_base | 1272 | L | wrong elem size | applied | high |
-| rga_mm.c | rga_mm_get_buffer | 1555 (×3) | H | kref leak / `*buf` dangling | applied | high |
+| rga_mm.c | rga_mm_get_buffer | 1555 (×2) | H | kref leak / `*buf` dangling | applied | high |
 | rga_mm.c | rga_mm_get_handle_info | 1776 | H | partial channel leak | applied | high |
 | rga_mm.c | rga_mm_map_job_info | 2304 | C | dead flag re-set | applied | high |
 | rga_mm.c | rga_mm_import_buffer | 2433 | M | idr_alloc leak | applied | high |
@@ -698,7 +699,7 @@ One row per **distinct `file:line` site** (the ~70 the 89 reviewer rows collapse
   [`verification.md`](../patches/cleanup-draft/verification.md), the verification
   record. Kept as history; the hunk→finding map above indexes into it.
 
-Both apply on top of the forward-port (`patches/`). The **`cleanup-draft/`** per-file form compiles clean on arm64 (`make drivers/video/rockchip/`) in its verified `aa859ad` shape. The **`cleanup-split/`** series does **not** compile clean as-is: since `808f7cb` it diverges from the draft aggregate in 8 files and currently **fails to build at patch 0024** (see lines 14-18/520 above and [`cleanup-split/README.md` § History](../patches/cleanup-split/README.md) for the one-line remedy). **Review each before merging** — see [How to apply & verify a cleanup patch](#how-to-apply--verify-a-cleanup-patch) for the runnable recipe and the per-patch hunk→finding map; start with the HIGH-severity items above.
+Both apply on top of the forward-port (`patches/`). The **`cleanup-draft/`** per-file form compiles clean on arm64 (`make drivers/video/rockchip/`) in its verified `aa859ad` shape. The **`cleanup-split/`** series does **not** compile clean as-is: since `808f7cb` it diverges from the draft aggregate in 8 files and currently **fails to build at patch 0024** (see the box **How to consume the fixes** at the top and [`cleanup-split/README.md` § History](../patches/cleanup-split/README.md) for the one-line remedy). **Review each before merging** — see [How to apply & verify a cleanup patch](#how-to-apply--verify-a-cleanup-patch) for the runnable recipe and the per-patch hunk→finding map; start with the HIGH-severity items above.
 
 > **These drafts have been adversarially verified _and corrected_** — see
 > [`kernel-drivers/patches/cleanup-draft/verification.md`](../patches/cleanup-draft/verification.md).

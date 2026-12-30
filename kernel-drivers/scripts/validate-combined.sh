@@ -19,7 +19,7 @@ ok(){ printf '  \033[32m✓\033[0m %s\n' "$*"; }
 no(){ printf '  \033[31m✗\033[0m %s\n' "$*"; FAILED=1; }
 
 echo "================= kernel ================="
-echo "  uname -r: $(uname -r)   (advisory: this port was validated on 6.18.37;"
+echo "  uname -r: $(uname -r)   (advisory: this port was last validated on 6.18.68;"
 echo "            a different version just means you rebuilt/resynced -- see ../docs/resyncing.md)"
 echo "  tainted:  $(cat /proc/sys/kernel/tainted)   (0 = clean boot)"
 echo "  rkvdec2 boot overlay gone? $(grep -qE '^user_overlays=.*rkvdec2' /boot/armbianEnv.txt && echo 'NO -- still listed!' || echo 'yes ✓')"

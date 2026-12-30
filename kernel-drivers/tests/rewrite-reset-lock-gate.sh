@@ -8,7 +8,9 @@
 # of its six phases can hard-wedge the board, and a wedge must cost a reboot
 # rather than the whole run.
 #
-#   P0  identity      the booted kernel really carries the lock commit
+#   P0  identity      `uname -v` has the stamp of the build under test. The default
+#                     is the 2026-08-01 lock build; for any later kernel pass
+#                     LOCK_SHA=g<sha12> of the commit it was built from
 #   P1  kunit         the boot's KUnit suites are green and lockdep is alive
 #   P2  irq-bits      sample INT_STA for softreset_rdy / dec_bus_sta / dec_rdy
 #   P3  perturbation  decode/encode still work and timings have not moved
@@ -101,10 +103,8 @@ else
 	else
 		record p0-identity FAIL "$(uname -v)"
 		log "P0 identity: FAIL -- booted kernel does not carry $LOCK_SHA."
-		log "  Nothing below would mean anything. Install the lock deb and"
-		log "  reboot before re-running:"
-		log "    sudo RECOVERY_READY=1 PHASH='Pd0d0-Cad24' bash \\"
-		log "      kernel-drivers/scripts/install-kernel.sh"
+		log "  Nothing below would mean anything. If this is a later kernel that"
+		log "  has the lock, pass its own stamp: LOCK_SHA=g<sha12> (see uname -v)."
 		exit 1
 	fi
 fi

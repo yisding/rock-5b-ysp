@@ -245,7 +245,7 @@ against a silent-corruption case rather than fixing a specific commit's mistake.
 
 | # | What it does | Class | BSP evidence | Backport |
 |---|--------------|-------|--------------|----------|
-| 0072 | RGA3: reject a non-16-byte-aligned IOMMU window base in `rga_mm_get_buffer_info()` with `-EINVAL` instead of silently returning all-zero pixels. RGA3 fetches the base on a 16-byte granularity; the scattered-userptr `shadow_page` path carries the raw sub-page byte offset in the base with a zeroed head, so a non-16-aligned source read the zero head. | `FWPORT-ROBUSTNESS` | Concerns forward-port-only scattered-userptr / `shadow_page` code (not in the BSP); fail-loud, no functional change to aligned userptr or dma-buf. | **No** — forward-port-specific path; see [finding](../../findings/2026-07-23-rga-scattered-userptr-unaligned-src-zero-output.md) |
+| 0072 | RGA3: reject a non-16-byte-aligned IOMMU window base in `rga_mm_get_buffer_info()` with `-EINVAL` instead of silently returning all-zero pixels. RGA3 fetches the base on a 16-byte granularity; the scattered-userptr `shadow_page` path carries the raw sub-page byte offset in the base with a zeroed head, so a non-16-aligned source read the zero head. | `FWPORT-ROBUSTNESS` | Corrected 2026-11-30: the `shadow_page` code is Rockchip's own (`develop-5.10`; `develop-6.1` lacks it), and neither vendor tree checks the alignment. Fail-loud, no functional change to aligned userptr or dma-buf. | Possible — both vendor trees should misread an unaligned source (source-inspected, not run); see [finding](../../findings/2026-07-23-rga-scattered-userptr-unaligned-src-zero-output.md) |
 
 ## Current `0072`–`0097` — outside the 2026-07-22 compilation
 
@@ -423,16 +423,17 @@ a sleep-in-atomic (`0065`), and NULL-deref hard lockups (`0053`/`0054`).
 > still a Tier-1 backport candidate on a **different** evidence class.
 > Its own finding
 > ([`2026-07-17-rga-session-close-uaf.md`](../../findings/2026-07-17-rga-session-close-uaf.md))
-> records "**Artifacts:** none committed" (:82), says "the **exact faulting
+> records "**Artifacts:** none committed", says "the **exact faulting
 > function is not proven** … attribution of *this* Oops to the force-free path
-> is INFERRED" (:88–:92), and concludes "the reported Oops is now better
-> treated as either coincidental to the close or a distinct latent bug" (:93–
-> :100). The fix itself is **compile-verified only** and "has **not** been
-> re-exercised on hardware" (:106). So `0040`'s real class is
-> **SOURCE-INSPECTED** (cross-session import de-dup + in-flight job kref vs an
+> is INFERRED", and concludes "the reported Oops is now better
+> treated as either coincidental to the close or a distinct latent bug". So
+> `0040`'s real class is **SOURCE-INSPECTED** (cross-session import de-dup + in-flight job kref vs an
 > unconditional force-free) plus one **INFERRED**, artifact-less Oops the
-> finding disowns, with a **COMPILE-VERIFIED** fix. No KASAN report, no
-> reproducer run against it, no committed artifact.
+> finding disowns. No KASAN report, no committed artifact. (Corrected 2026-12-30: the
+> fix did run on hardware. The `leak` reproducer, written for this path, stayed quiet
+> for 5,000 rounds on a fixed KASAN kernel on
+> [2026-07-21](../../findings/2026-07-21-rga-request-completion-vs-session-close-uaf-kasan.md).
+> That shows that the fixed path is clean, not that the old one crashed.)
 
 **Tier 2 — user-visible correctness.** Do **not** backport `0048`+`0049`; they
 introduced the pixel-versus-byte ABI drift that current `0072`+`0074` undo.

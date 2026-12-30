@@ -99,9 +99,9 @@ the boot artifacts.
 ## Follow-up
 
 - The board-level fix recommended on 2026-07-22 — `plymouth.enable=0` appended
-  to `extraargs=` in `/boot/armbianEnv.txt` — was **never applied** (the failed
-  boot's cmdline confirms). It remains the only known-reliable mitigation and
-  is now also the clean exclusion test.
+  to `extraargs=` in `/boot/armbianEnv.txt` — was not applied when this boot failed
+  (its cmdline confirms). It has been set since 2026-12-20 ([`W20`](../status.md#watch-w20)).
+  It remains the only known-reliable mitigation and is also the clean exclusion test.
 - To root-cause instead: before the next hang, (a) enable
   `debug-shell.service` (early root shell on `tty9`, `DefaultDependencies=no`,
   starts without `sysinit.target`), and (b) add

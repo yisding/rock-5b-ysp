@@ -176,7 +176,7 @@ authoritative fingerprint, not the RELEASE file. The **installed
   hardware** for every gate a non-root session can drive, and `0072`'s reject is
   now runtime-verified (previously compile-verified only).
 - The root-only gates are now green on this tip too (correctness scope).
-- **Follow-up:** rebuild a **production** (non-KASAN) image of this `0072` tail for
-  the performance/soak rungs and install/rollback. The `FFDIR` ffmpeg-rockchip
-  transcode deadlock (W21) and the `ffmpeg-suite.sh` width-0/`timeout -k` harness
-  gaps remain.
+- **Follow-up, done:** a **production** (non-KASAN) image of this tail passed full
+  conformance on [2026-07-24](2026-07-24-production-ppa-kernel-full-conformance-run.md),
+  with an FFmpeg build that has the W21 fix. The soak runs followed on
+  [2026-08-04](2026-08-04-forward-port-6-18-42-0092-production-validation.md#sustained-soak).

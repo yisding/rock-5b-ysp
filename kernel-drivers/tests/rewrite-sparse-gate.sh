@@ -61,9 +61,10 @@ if [ "$have_sparse" = 1 ]; then
        C=1 CF="-D__CHECKER__ -Wbitwise -Wcontext" \
        drivers/video/rockchip/mpp-rewrite/mpp_rewrite.o \
        drivers/video/rockchip/rga-rewrite/rga_rewrite.o 2>&1 | tee "$tmp_out/sparse.log"; then
-    echo "WARN: sparse run had build errors (see $tmp_out/sparse.log)" >&2
-  fi
-  if grep -q "warning:" "$tmp_out/sparse.log"; then
+    echo "FAIL: sparse run had build errors" >&2
+    cat "$tmp_out/sparse.log" >&2
+    fail=1
+  elif grep -q "warning:" "$tmp_out/sparse.log"; then
     echo "FAIL: sparse reported warnings" >&2
     cat "$tmp_out/sparse.log" >&2
     fail=1

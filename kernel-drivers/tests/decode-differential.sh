@@ -12,8 +12,7 @@
 # stride, or coefficient error a pass/fail gate would miss).
 #
 # Covers H.264, H.265, VP9, and AV1. AV1 + VP9 are the paths test-decode.sh does
-# not, and AV1 is only present on the av1-fwport variant
-# (../rock-5b/kernel/linux-6.18-rkvenc-av1-fwport, /proc/mpp_service DEVICE AV1DEC).
+# not. The forward port and the rewrite both have the AV1 decoder.
 #
 # Inputs are SOFTWARE-encoded here (libx264/libx265/libvpx-vp9/libsvtav1), so a
 # finite PSNR implicates the DECODER, never our encoder. Generated on the fly if
@@ -23,7 +22,7 @@
 #
 # PASS = every enabled codec decodes 30 frames AND PSNR == inf (bit-exact).
 #
-# Prereq: combined/av1-fwport kernel booted; device access to /dev/mpp_service +
+# Prereq: a forward-port or rewrite kernel booted; device access to /dev/mpp_service +
 # /dev/dma_heap/* (root, or the video group via ../scripts/99-rockchip-codec.rules).
 # =============================================================================
 set -uo pipefail

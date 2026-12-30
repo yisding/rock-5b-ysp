@@ -9,6 +9,15 @@
 > Date: 2026-07-24
 > Trust: CODE-INSPECTED, COMPILE-VERIFIED — no booted kernel, no hardware run
 
+> **Update 2026-12-30:** the KUnit suite had its first complete boot on 2026-07-26, and the
+> doubt below was right: 29 of the 232 cases failed
+> ([root causes](2026-07-26-rewrite-kunit-failure-root-causes.md)). It passes now, and on
+> [2026-12-28](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)
+> the rewrite passed production conformance on the board, with all 29 librga outputs equal
+> to the forward port's. The two source files were
+> [split on 2026-12-29](2026-12-29-rewrite-drivers-split-and-refactored.md), so the line
+> numbers below fit only the old files.
+
 ## Result
 
 A 38-agent audit (14 subsystem-scoped finders, then one independent adversarial

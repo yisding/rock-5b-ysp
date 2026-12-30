@@ -11,6 +11,14 @@
 >
 > Trust: **MEASURED** / **BOOT-VERIFIED** / **KASAN-CLEAN** / **PARTIAL**.
 
+> **Update 2026-12-30:** the open points in the Boundary are closed. A production package
+> with `0074` and `0075` was validated on
+> [2026-08-04](2026-08-04-forward-port-6-18-42-0092-production-validation.md), the two
+> GStreamer failures were fixed on
+> [2026-08-06](2026-08-06-rewrite-kasan-media-suite-userspace-fixes-and-intermittent-h264.md#gstreamer-fixes),
+> and all 31 required librga cases pass on
+> [6.18.68](2026-12-16-forward-port-6-18-68-production-conformance-run.md).
+
 ## Result
 
 The booted KASAN forward-port closes the two gates that were still owed after

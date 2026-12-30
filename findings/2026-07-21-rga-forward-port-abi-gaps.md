@@ -66,9 +66,8 @@ Contract evidence:
 `kernel-drivers/tests/logs/abi-replay/kasan-narrowed-20260721-034716.contract.log`
 and run directory
 `../rock-5b/build/rockchip-conformance/logs/forward-port/20260721-034716-kasan-narrowed/`.
-The production package still predates these patches; rebuild, upload,
-exact-image conformance, and rollback remain tracked in
-[`status.md`](../status.md).
+The production package has had these patches since 2026-07-23 and
+[passed the same replay](2026-07-24-production-ppa-kernel-full-conformance-run.md).
 
 These ABI fixes do not address the separately measured RGA2 page-table DMA
 ownership violation; that remains tracked in

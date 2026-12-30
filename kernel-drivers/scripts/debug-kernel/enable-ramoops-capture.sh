@@ -137,7 +137,7 @@ verify_packaged_ramoops() {
 
   if [[ ! -r "$DTB_FILE" ]]; then
     echo "Missing selected ROCK 5B DTB: ${DTB_FILE}" >&2
-    echo "Install the rebuilt linux-dtb-current-rockchip64 package first." >&2
+    echo "Install the linux-dtb package of the debug kernel first (linux-dtb-video-*-kasan-rockchip64)." >&2
     exit 1
   fi
 
@@ -145,7 +145,7 @@ verify_packaged_ramoops() {
   if [[ "$reg" != "0 118000 0 d0000" ]]; then
     echo "${DTB_FILE} does not contain the fixed ramoops reservation." >&2
     echo "Expected /reserved-memory/ramoops@118000 reg = <0 118000 0 d0000>." >&2
-    echo "Install the rebuilt linux-dtb-current-rockchip64 package first." >&2
+    echo "Install the linux-dtb package of the debug kernel first (linux-dtb-video-*-kasan-rockchip64)." >&2
     exit 1
   fi
 }
@@ -193,7 +193,7 @@ write_sysctl() {
 # on-6-18-40-kernels.md) — the earlier "does not survive" result was scoped
 # to the 6.18.38-era kernels. A 2026-07-29 panic record also survived the
 # configured panic=10 reboot, proving the direct panic path.
-# The distributable kernel keeps the fail-fast default (panic_on_oops=1).
+# The PPA kernels have the same default (CONFIG_PANIC_ON_OOPS is not set).
 kernel.panic_on_oops = 0
 EOF
 

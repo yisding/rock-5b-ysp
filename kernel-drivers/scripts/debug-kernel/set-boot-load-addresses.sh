@@ -92,7 +92,7 @@ while [ $# -gt 0 ]; do
     --device)  TGT_MODE="device"; DEVICE="${2:?--device needs a partition}"; shift 2 ;;
     --root)    TGT_MODE="root"; ROOT_DIR="${2:?--root needs a dir}"; shift 2 ;;
     --yes|-y)  ASSUME_YES=1; shift ;;
-    -h|--help) sed -n '2,52p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,57p' "$0"; exit 0 ;;
     *) die "unknown argument: $1 (see --help)" ;;
   esac
 done

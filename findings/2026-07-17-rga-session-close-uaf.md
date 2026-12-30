@@ -12,6 +12,16 @@
 > Trust: MEASURED (the Oops) / CODE-INSPECTED (both paths) / INFERRED (the exact
 > faulting function was not captured)
 
+> **Update 2026-12-30:** the driver fix has run on hardware. The `leak` reproducer stayed
+> quiet for 5,000 rounds on
+> [2026-07-21](2026-07-21-rga-request-completion-vs-session-close-uaf-kasan.md), which
+> supports the doubt below that the leaked handle was the crasher. Its `cross` mode found
+> two other use-after-frees, on the request (same page) and on
+> [the session](2026-07-21-rga-job-vs-session-close-uaf-kasan.md). Both are fixed, and it
+> has been quiet since 2026-07-22. Buffer ownership was then
+> [reworked in August](2026-08-08-forward-port-rga-mpp-ownership-audit-fixes.md). Watch
+> item W15 was retired on 2026-08-05.
+
 ## Result
 
 Two defects chained into a kernel crash while running the ABI probe:

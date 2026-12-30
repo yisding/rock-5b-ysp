@@ -10,6 +10,13 @@
 > Trust: MEASURED (complete Oops and trigger) / CODE-INSPECTED (race and fix) /
 > COMPILE-VERIFIED (three affected objects) / HARDWARE-RETEST PENDING
 
+> **Update 2026-12-30:** the fix has been in every booted forward-port kernel since
+> 2026-07-18, and single reads of `/proc/mpp_service` finish cleanly
+> ([first run](2026-07-18-mpp-reset-session-dma-double-free-kasan.md#attribution-boundary)).
+> The procfs-against-churn test under "Boundary and next gate" is not recorded anywhere,
+> so the race itself is fixed by inspection only. The two patches are `0039` and `0040` in
+> current numbers.
+
 ## Result
 
 The first version of the RKMPP lifecycle experiment sampled

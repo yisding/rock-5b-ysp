@@ -5,6 +5,9 @@
 #
 # WHAT THIS MEASURES
 #
+# Since b37f6e9825b1 (2026-08-01) the reset-domain lock covers both paths below, so
+# a maintained kernel must report `clean`. The text describes the driver before it.
+#
 # rk_mpp_hw_power_on() deasserts the target core's reset unconditionally, on
 # every call and not just on a 0->1 power transition. On a soft-CCU decoder,
 # rk_mpp_rkvdec2_acquire_soft_ccu() reaches that for *sibling* cores holding
@@ -102,9 +105,8 @@
 # On a kernel without them the harness falls back to the *submit* rate as a
 # stand-in for the deassert rate, and says so, because that is an upper bound
 # rather than the real figure: rk_mpp_rkvdec2_acquire_soft_ccu() only calls
-# rk_mpp_rkvdec2_power_on_ccu_cores() when the job has no power hold yet
-# (`!job->rkvdec_ccu_powered_core_count`), and
-# rk_mpp_rkvdec2_transfer_powered_ccu_cores() hands an existing hold to the next
+# rk_mpp_cluster_power_lease_acquire() when the job has no power lease yet, and
+# rk_mpp_cluster_power_lease_move() hands an existing lease to the next
 # queued job on the coordinator. So a run of pipelined jobs powers the group up
 # once and the rest inherit it, and the deassert rate can be far below the
 # submit rate.

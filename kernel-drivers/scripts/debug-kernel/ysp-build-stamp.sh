@@ -109,10 +109,10 @@ function kernel_make_config__ysp_ccache_nohashdir() {
 
 # Force LINUXFAMILY, which is the ONLY seam where that is possible.
 #
-# config-prepare.sh:141 does an unconditional LINUXFAMILY="${BOARDFAMILY}" after
+# config-prepare.sh does an unconditional LINUXFAMILY="${BOARDFAMILY}" after
 # every config is sourced, so neither a userpatches config nor a compile.sh
 # argument survives -- both were tried and measured failing. But this hook fires
-# at :226, after that reset and BEFORE LINUXSOURCEDIR is derived at :284, and
+# in the same file, after that reset and BEFORE LINUXSOURCEDIR is derived, and
 # LINUXFAMILY is never made readonly. So a value set here reaches all three
 # consumers: the worktree path, the default patch dir, and the package name.
 #

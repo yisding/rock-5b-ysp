@@ -17,7 +17,7 @@
 
 ## Result
 
-The BSP RKNPU driver is **8,598 lines across 12 C files** — about a fifth of
+The BSP RKNPU driver is **8,598 lines in 10 C files and 11 headers** — about a fifth of
 the MPP+RGA code already forward-ported (MPP ~27.1k, RGA3 stack ~19.1k) — and
 most of it is conventional platform/DRM driver material (`dma_fence`,
 `sync_file`, clocks, resets, regulators, per-core job queues, IRQ completion).

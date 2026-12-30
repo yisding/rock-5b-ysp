@@ -176,7 +176,7 @@ memory-safety bugs.
 
 The one-line fix, KASAN rebuild, and narrowed clean reproduction are complete.
 The separate `rkvenc2_wait_result` UAF subsequently found on that build is also
-fixed and KASAN-verified as patch `0043`. The remaining gate is to rebuild the
-production/PPA forward-port with both patches, isolate the functional
-multi-instance/slice anomalies seen during the contended KASAN run, and resume
-full conformance plus rollback validation.
+fixed and KASAN-verified as patch `0043`. The rest is done too: the multi-instance and
+slice anomalies were [harness faults](2026-07-18-rkvenc2-wait-result-task-uaf-kasan.md),
+and the production package passed
+[full conformance on 2026-07-24](2026-07-24-production-ppa-kernel-full-conformance-run.md).

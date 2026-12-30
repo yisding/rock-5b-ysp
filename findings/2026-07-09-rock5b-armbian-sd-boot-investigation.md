@@ -9,6 +9,19 @@
 > SOURCE-INSPECTED for code/package deltas; HYPOTHESIS where the exact BootROM
 > or SPL preemption mechanism is named without a fresh UART capture
 
+> **Update 2026-12-30:** three points below have changed.
+>
+> - Why an SD loader blocks a good SPI: the SPL's boot order is SD, SPI NOR, eMMC
+>   (`u-boot,spl-boot-order` in Radxa's `rk3588-u-boot.dtsi`), even when the SPL itself
+>   came from SPI. This is from source, not from a UART log.
+> - The first suspect is no longer the DDR/SPL blob but the
+>   [empty control DTB](2026-07-13-rock5b-u-boot-fit-dtb-race.md) in the 26.2.1 loader.
+>   The hardware test is still open.
+> - `/usr/lib/linux-u-boot-current-rock-5b` now holds 26.11.6, so the hashes under
+>   "Practical commands" do not match. For the 26.5.1 test use the
+>   [raw-SD script](../scripts/README.md#rock-5b-raw-sd-u-boot-hypothesis-test) with
+>   `--artifact-dir`.
+
 ## Short version
 
 The Armbian 26.2.1 Minimal Debian 13 / vendor 6.1.115 image is not failing

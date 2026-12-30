@@ -17,6 +17,9 @@
 > every required conformance case
 > ([KASAN](../../findings/2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md),
 > [release build](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
+> The "landed" below for the Coccinelle rules of W2 is not evidence that they ran: three of
+> the four rules had never been read by their tool, and one static check had reported
+> success without running ([2026-12-29](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md)).
 > The [consolidation plan](rewrite-consolidation-plan.md) pauses W1 and W2 until its
 > Phase 4 and owns the file split.
 >
@@ -69,7 +72,7 @@ defect class this project has actually hit:
 | Stronger mechanical guards | the next structural twin introduced by a future patch | round 3 found 11 defects of which 8 were missed twins; the ownership plan's source-audit rules remain text-shaped |
 | Simulated hardware edge | IRQ/timeout/fault interleavings that only manifest on a board | soft-CCU wedge, USERPTR map-before-power fault, dispatch race were all board-only discoveries |
 | Runtime self-verification | silent invariant violations during long runs | quarantine exists because stop proof can silently fail; no on-board check re-verifies retained resources |
-| Sanitizer/config additions | watchdog/delayed-work double-init and soak-latent stale-memory classes | the watchdog-target and RGA fault-lifetime follow-up classes; the board debug kernel already carries `DEBUG_OBJECTS`, but the build-gate `memory` profile and its documentation do not |
+| Sanitizer/config additions | watchdog/delayed-work double-init and soak-latent stale-memory classes | the watchdog-target and RGA fault-lifetime follow-up classes; the board debug kernel, the build-gate `memory` profile and [`debug-kernel.md`](debug-kernel.md) all have `DEBUG_OBJECTS` since W5 item 1 landed |
 | Fuzzing escalation | cross-call lifetime races single-ioctl mutation cannot reach | the validation-plan §5 fuzzers ran under KASAN on 2026-12-20, but never under KCOV, and do not reach these races |
 
 **Priority boundary:** status track 4 owns the order of record — boot and
@@ -278,9 +281,10 @@ a booted debug kernel.
 
 ## W5 — Sanitizer/config additions (configuration only)
 
-1. **Close the `DEBUG_OBJECTS` documentation/profile gap.** The board debug
-   kernel already selects `DEBUG_OBJECTS` (+TIMERS/+WORK/+FREE/+RCU_HEAD) in
-   its instrumentation fragment; the gap is that
+1. **Close the `DEBUG_OBJECTS` documentation/profile gap.** *Landed 2026-08-25;
+   what follows is the state before.* The board debug kernel already selects
+   `DEBUG_OBJECTS` (+TIMERS/+WORK/+FREE/+RCU_HEAD) in its instrumentation
+   fragment; the gap is that
    [`debug-kernel.md`](debug-kernel.md)'s option tables omit the family and
    the build-gate `memory` profile does not mirror it. Add both, and verify
    coexistence with the gate profile's KASAN settings at the next memory-

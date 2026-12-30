@@ -56,7 +56,7 @@ MANIFEST="$MANIFEST"
 SOURCES="drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c drivers/video/rockchip/rga-rewrite/rga_rewrite.c"
 
 # Fast path: only act when a rewrite KUnit source is actually staged.
-staged=\$(git diff --cached --name-only)
+staged=\$(git diff --cached --name-only | tr '\n' ' ')
 touched=0
 for s in \$SOURCES; do
 	case " \$staged " in *" \$s "*) touched=1 ;; esac

@@ -47,7 +47,7 @@
 >   discarded it. Fixed by keying the post-clean on the bounce direction
 >   instead (`bounce->dir != DMA_TO_DEVICE`; read-only bounces have
 >   nothing copied back); `0051` (originally `34a1d970da1c5`, the hash
->   the `P9636` build carries) amended to `162edad7bb9c7`,
+>   the `P9636` build carries) amended to `13c503286f6e2`,
 >   checkpatch-clean, native-compiled. The content-exact gate re-runs on
 >   the next debug build.
 
@@ -100,6 +100,12 @@
 > performance feature" framing. The gate list's "artificially exhausted
 > bounce pool" scenario is closed by this same code path
 > (map-failure → `EOPNOTSUPP`, no corruption).
+>
+> **Update 2026-12-30:** the 256 KiB limit no longer decides this. `0093` splits a user
+> buffer into segments that fit, and since `0095` a DMA-BUF above 4 GiB is copied through
+> one below-4-GiB buffer per job, up to 64 MiB
+> ([staging](2026-08-08-forward-port-rga2-dmabuf-staging.md),
+> [final form](2026-08-08-forward-port-rga-mpp-ownership-audit-fixes.md)).
 
 > **2026-07-21 `0051` gate CLOSED on `P7589-C4ad2` (`#7`, carrying the
 > `162edad7bb9c7` amendment — BOOT-VERIFIED PASS):** the full

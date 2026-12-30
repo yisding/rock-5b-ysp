@@ -22,7 +22,9 @@
 > R1–R15) is the work list; this page owns the order and the exit evidence.
 > Current qualification state stays with [status track 4](../../status.md).
 >
-> **Trust:** DESIGN. What has been implemented has run only in a KVM guest.
+> **Trust:** DESIGN. The changes of 2026-12-22 and 2026-12-23 passed conformance on the board
+> in a release build ([2026-12-28](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
+> The split and refactored drivers have run only in a KVM guest.
 
 ## Objective
 
@@ -96,7 +98,7 @@ Phases 3 and 4 are independent of each other and may run in either order.
 | 0. Baseline | A line-coverage map of both driver files per conformance and fuzz stage; one release-configuration boot with conformance and a paired performance figure against the forward port; D1–D5 recorded. | A booted `rewrite-debug` build of the current tip. | Planned. |
 | 1. Run recovery as built | A board result for every row of the [recovery matrix](rewrite-validation-plan.md#4-fault-injection-recovery-matrix-net-new-highest-value); each of M1, M2, M7 and R8 marked reproduced, not reproduced or unreachable. | Phase 0. | Planned. |
 | 2. Bound every failure | The Phase 1 matrix rerun in a loop with the hung-task detector armed: every row ends in an error code, no wait is unbounded, and unbind then rebind returns after an injected quarantine. | Phase 1, D2, D3. | Planned. |
-| 3. RGA decodes once | Corpus replay equal before and after, except a listed set of intended verdict changes; no policy refusal remains in an emitter; conformance and both fuzz cores green on the board. | Phase 2. | Code done 2026-12-23, checked in a KVM guest with random requests in place of the corpus; the board runs are open. |
+| 3. RGA decodes once | Corpus replay equal before and after, except a listed set of intended verdict changes; no policy refusal remains in an emitter; conformance and both fuzz cores green on the board. | Phase 2. | Code done 2026-12-23, checked in a KVM guest with random requests in place of the corpus. Conformance passed on the board on 2026-12-28 in a release build; the runs on both fuzz cores are open. |
 | 4. MPP subtracts | The Phase 2 loop and bit-exact decode green on the board; the metrics below at their targets. | Phase 2, D1. | Planned. |
 | 5. Tests, files, IOMMU surface | A release build with no test-only branch in production code (done 2026-12-23); the public-interface statement in [`rewrite-drivers.md`](rewrite-drivers.md) names the exact provider surface. | Phases 3 and 4, D4. | Planned. |
 
@@ -111,7 +113,7 @@ Phases 3 and 4 are independent of each other and may run in either order.
 - Boot a release-configuration build (no KUnit, no KASAN) of the same tip. Run
   conformance and the paired comparators with `PERF_MAX_RATIO`. No such boot
   exists: the PPA alpha that passed conformance on 2026-12-28 has KUnit built in
-  ([finding](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)), and the KUnit-enabled build runs different RGA control flow (R12).
+  ([finding](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)). The KUnit-enabled build no longer runs different RGA control flow: R12 was fixed on 2026-12-23.
 - Add high-water gauges for retained MPP jobs per session and RGA requests,
   imports and pinned pages per opener, so D3 is sized from data. This is the
   only driver change in the phase.
@@ -129,8 +131,8 @@ driver's debugfs directory:
 | Fail the IOMMU restore after reset | Quarantine through the restore branch |
 | Fail the RGA soft-reset poll | RGA tombstone and retained power (R8) |
 
-The same hook replaces the KUnit-only `kunit_recovery_reset_result` field, so
-the guest and the board use one mechanism.
+The KUnit-only `kunit_recovery_reset_result` field, which this hook was to
+replace, was removed on 2026-12-23. The guest and the board use one mechanism.
 
 Then run, on the debug kernel:
 
@@ -246,8 +248,9 @@ Then refactor:
   becomes singular, delete the rules that guarded its duplicates.
 - **IOMMU surface** (R14, D4). Test whether giving shadowed boundary pages
   whole-page scatterlist entries keeps `dma_map_sgtable()` contiguous. If it
-  does, delete the hand-rolled IOVA path and the `dma-iommu.c` export. This is
-  an untested idea from the review.
+  does, delete the hand-rolled IOVA path and the `dma-iommu.c` export.
+  **Update 2026-12-30:** answered by D4. The refactored RGA driver maps with
+  `dma_iova_link()` and needs no export. The published drivers still use it.
 - Correct the public-interface statement in `rewrite-drivers.md` to name the
   provider surface that remains.
 

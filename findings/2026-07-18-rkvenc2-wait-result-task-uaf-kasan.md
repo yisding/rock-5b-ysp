@@ -158,6 +158,7 @@ not a regression in the `0043` lifetime fix.
 
 1. **Completed:** the isolated corrected cases and full 12-case MPP matrix pass
    on the KASAN build with clean bracketed kernel logs.
-2. Rebuild the production/PPA forward-port with `0042` and `0043`, then resume
-   exact-image conformance and rollback validation before promoting it over the
-   July 4 baseline. RGA and GStreamer still have separate open gates.
+2. **Completed 2026-07-24:** the production package with both patches passed
+   [full conformance](2026-07-24-production-ppa-kernel-full-conformance-run.md). The RGA
+   and GStreamer gates have closed too
+   ([6.18.68](2026-12-16-forward-port-6-18-68-production-conformance-run.md)).

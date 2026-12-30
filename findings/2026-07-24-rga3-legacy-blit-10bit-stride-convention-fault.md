@@ -9,6 +9,14 @@
 > Date: 2026-07-24
 > Trust: MEASURED / SOURCE-CONFIRMED
 
+> **Update 2026-12-30:** the fix below was incomplete. `0072` corrected the stride but not
+> the UV plane offset, so oversized surfaces gave wrong chroma with no error. `0074` fixed
+> that the same day
+> ([UV-offset finding](2026-07-24-rga-10bit-uv-plane-offset-still-pixel-scaled.md)). The
+> booted gates for `0072` and `0074`
+> [passed on 2026-07-25](2026-07-25-forward-port-6-18-40-kasan-full-validation.md#0074-rga-10-bit-gates).
+> No record shows the `0073` gate (an RGA2 page above 4 GiB).
+
 ## Result
 
 The GStreamer NV12_10 RGA failures from the
@@ -133,7 +141,9 @@ no booted rewrite 10-bit hardware evidence exists. Fixed by
 `185d4dcec110` on `rk3588-rewrite-6.18` (cherry-picked as `d5165caeddb7`
 on `rk3588-rewrite-mainline`): byte-stride semantics end-to-end for raster
 10-bit (layout, validators incl. a new active-window byte-fit check, RGA3
-write-offset path), TILE/FBC retain the pixel convention, KUnit
+write-offset path), TILE/FBC retain the pixel convention (wrong for TILE,
+[corrected the same day](2026-07-24-rga-10bit-tile-byte-stride-and-fbc-exception.md);
+right for FBC), KUnit
 expectations moved to byte strides with a new TILE pixel-convention guard
 case, and `ABI.rst` documents the contract. Checkpatch-clean,
 compile-verified on both trees; the booted-KUnit re-run rides the existing

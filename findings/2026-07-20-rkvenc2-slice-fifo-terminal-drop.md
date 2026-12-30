@@ -224,7 +224,8 @@ findings.** The four load-bearing results, each re-verified against the source:
 Two **pre-existing** hazards were re-confirmed as neither created nor worsened by
 this patch: audit item F2 (two result waiters on one fd can double-pop a task and
 break the fifo's single-consumer assumption) and F3 (timeout-work ownership).
-F2 has a direct bearing on scoring the gate — see below.
+F2 has a direct bearing on scoring the gate — see below. (Both are fixed since August:
+F2 in `0096`, F3 in `0084` and `0089`.)
 
 This is a static review. It lowers the risk of the KASAN run; it does not replace
 it.

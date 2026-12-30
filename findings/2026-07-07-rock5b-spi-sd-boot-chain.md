@@ -67,8 +67,9 @@ bypass" model is not reliable as a practical assumption on this board. A later
 test showed that an Armbian SD card with an intact-but-bad raw Rockchip loader
 blocked both SD boot and NVMe fallback, while backing up and zeroing only the SD
 raw-loader gap at sectors 64..32767 made the same SD rootfs boot successfully
-via the known-good SPI path. Treat the exact priority/preemption mechanism here
-as unresolved without UART or boot-order source confirmation; see
+via the known-good SPI path. The reason is the SPL's boot order (added 2026-12-30):
+SD card, then SPI NOR, then eMMC (`u-boot,spl-boot-order` in `rk3588-u-boot.dtsi`). An
+SPL loaded from SPI still looks for U-Boot at sector 16384 of the SD card first; see
 [`2026-07-08-armbian-26.2.1-bl31-handoff-hang.md`](2026-07-08-armbian-26.2.1-bl31-handoff-hang.md).
 
 The Radxa Debian Bookworm SD card layout observed with `parted` / `lsblk`:

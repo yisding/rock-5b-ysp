@@ -183,6 +183,8 @@ before the sg-table reaches the DMA layer:
    ranges; do not emit `WARN_ON_ONCE()` for userspace input.
 5. Preserve the existing import ABI for valid BSP users while keeping the
    rewrite driver's deliberate `-EOPNOTSUPP` rejection of raw physical imports.
+   (Changed since: patch `0085` makes the forward port refuse these imports with
+   `-EOPNOTSUPP` too.)
 
 This validation prevents the observed crash, but raw physical-address import
 remains a privileged and fragile ABI design: unlike dma-buf import, it provides
@@ -218,8 +220,8 @@ one, capture a dmesg/ramoops baseline and run the targeted negative probe first:
 ABI_PROBE_ENABLE_RGA_PHYSICAL=1 bash kernel-drivers/tests/abi-probe.sh
 ```
 
-For the forward port, `0x1000` should return an error (normally `EINVAL`)
-without a warning, oops, reboot, or new RGA/IOMMU fault. The rewrite profile
+For the forward port, `0x1000` should return an error (`EOPNOTSUPP` since `0085`,
+`EINVAL` before) without a warning, oops, reboot, or new RGA/IOMMU fault. The rewrite profile
 continues to require `EOPNOTSUPP`. Run the wider ABI, librga, fuzz, decode,
 encode, and transcode suites only after that targeted gate and a clean dmesg.
 A known-valid physical allocation should be tested only if a real compatibility

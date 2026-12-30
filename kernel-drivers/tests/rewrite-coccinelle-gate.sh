@@ -7,7 +7,7 @@
 # current rewrite sources. If spatch is not installed or no kernel trees are
 # available, prints the bootstrap command and exits 0 (degraded mode) so the
 # main check-repo.sh gate does not spuriously fail on a tooling gap.
-# CI with --strict turns missing-tool into a hard failure.
+# STRICT=1 in the environment turns a missing tool into a hard failure.
 
 set -euo pipefail
 

@@ -50,7 +50,7 @@
 #   sudo bash rewrite-fixes-gate.sh              # everything it can run
 #   VALIDATE_ONLY=1 bash rewrite-fixes-gate.sh   # device-free config check
 #   GATE_CHECKS="slice abort" bash rewrite-fixes-gate.sh
-#   GATE_CONTENTION_EXPECT=contended sudo bash rewrite-fixes-gate.sh
+#   sudo GATE_CONTENTION_EXPECT=clean bash rewrite-fixes-gate.sh
 set -uo pipefail
 
 TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

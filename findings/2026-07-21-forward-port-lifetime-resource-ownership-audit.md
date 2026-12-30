@@ -38,6 +38,16 @@
 > 80-slot storage) still needs the storage resized — a separate change
 > beyond the `0055` fail-closed safety fix.
 
+> **Update 2026-12-30:** most of the deferred items are fixed in the forward port now
+> (source checked at `267beb21927c`). F1 and F5: each session has its own import records
+> (`0085`, `0095`). F2: one result waiter at a time (`0096`). F3: the timeout work is
+> cancelled and waited for (`0084`, `0089`). F6: `0082` and `0096`. F18 and F19: `0096`.
+> F7 is narrower: pages without normal RAM behind them are refused (`0079`). The codec
+> drivers can no longer be unbound through sysfs (last gap closed by `0101`), which closes
+> that way into the remove paths. Still open: F4, F13, F21 and the 80-entry
+> AV1 storage, which refuses what does not fit. See the
+> [2026-08-08 ownership fixes](2026-08-08-forward-port-rga-mpp-ownership-audit-fixes.md).
+
 ## Result
 
 The current forward-port driver still has at least three high-confidence paths

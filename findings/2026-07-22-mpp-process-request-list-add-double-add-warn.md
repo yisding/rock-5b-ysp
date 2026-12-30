@@ -5,6 +5,12 @@
 > Date: 2026-07-22
 > Trust: board-observed + deterministically reproduced, KASAN/lockdep/DEBUG_LIST build; ROOT-CAUSED
 
+> **Update 2026-12-30:** fixed and verified. On 2026-07-23 the second `INIT_CLIENT_TYPE`
+> returned `EBUSY` on a KASAN boot, with no warning
+> ([run](2026-07-23-forward-port-current-tip-full-validation-run.md)). The patch is
+> `0069` in current numbers. Since `0096` a per-session lock also covers two callers that
+> race. Watch item W19 was retired on 2026-08-05.
+
 ## Result — root cause (confirmed)
 
 Issuing **`MPP_CMD_INIT_CLIENT_TYPE` twice on the same `/dev/mpp_service`

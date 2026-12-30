@@ -375,9 +375,10 @@ The consolidated validation record is
 
 ## Why it matters / follow-up
 
-- The shipped 2026-07-24 production stack still has no correct 10-bit RGA path.
-  The 2026-07-25 KASAN tail proves the kernel fix, but production packaging must
-  ship kernel `0074` and the matching librga changes together.
+- The 2026-07-24 production stack had no correct 10-bit RGA path. Production has had
+  kernel `0074` and the matching librga changes since
+  [2026-08-04](2026-08-04-forward-port-6-18-42-0092-production-validation.md) at the
+  latest.
 - **Verification gate for `0074`: closed 2026-07-25.** The raw stride and
   UV-offset gates, P010/NV15 probes with fresh librga, GStreamer chroma checks,
   FFmpeg Main10 P010 RGA case, and targeted kernel-log windows are all green.
@@ -386,6 +387,8 @@ The consolidated validation record is
   `uv_addr` = user virtual base) and confirm an above-4G RGA2 legacy blit
   returns `-EOPNOTSUPP` with the `rga2 page table reject` log and no bus error.
 - The rewrite drivers adopted byte-stride semantics end-to-end on 2026-07-24
-  (`185d4dc` / `d5165ca`) including layout and validators, so they are
-  **not** expected to carry this specific split — but they have no booted 10-bit
-  evidence either, so that is an assumption, not a result.
+  (`185d4dc` / `d5165ca`) for raster. Their TILE layout still had this split; it was
+  [fixed the same day](2026-07-24-rga-10bit-tile-byte-stride-and-fbc-exception.md). On
+  the board, raster P010 is bit-exact on RGA3 since
+  [2026-12-17](2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md#p010-rotate-content-check);
+  TILE 10-bit has not run.

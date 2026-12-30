@@ -328,7 +328,7 @@ reinterpret raw geometry.
 | Current object | Useful ownership already present | State that is still at the wrong altitude |
 |---|---|---|
 | `rk_mpp_service` | hardware registry, scheduler queue, diagnostics, reset-domain and shadow-cluster registries, and the ref-owning quarantine-tombstone list | DMA groups, DCHS global state, and topology are recorded but not yet composed into one admission/recovery ownership model; quarantine is reboot-only rather than reclaimable |
-| `rk_mpp_reset_domain` | stable node identity, member lifetime, mutex, single-target operations, one cluster-validated epoch for each hard-CCU group pulse, and typed single/group effect/epoch results | IRQ lease and quarantine authority remain absent |
+| `rk_mpp_reset_domain` | stable node identity, member lifetime, mutex, single-target operations, one cluster-validated epoch for each hard-CCU group pulse, and typed single/group effect/epoch results | quarantine authority remains with the service; the IRQ register lease (checkpoint 6C) is held by `rk_mpp_hw` |
 | `rk_mpp_cluster` | stable CCU identity, unbounded member lifetime, borrowed coordinator, core/type summary, singular reset authority, derived DMA relationship count, hard-CCU reset-participant validation, member power-lease identity, coordinator running-list/link ownership, soft/hard arm/START publication, and typed single/group reuse gating | descriptor admission, quarantine policy, and complete activation lifetime remain outside cluster ownership |
 | `rk_mpp_cluster_power_lease` | refcounted exact member-core power/hardware references; the activation resource record transfers it coherently across a hard-CCU retry and releases it once | coordinator register power remains a separate hardware-level concern |
 | `rk_mpp_dma_group` | IOMMU group, normal/isolation domains, member list, terminal isolation, and serialized per-group refresh used by hard recovery | no retained refresh epoch or admission authority |
@@ -340,15 +340,21 @@ The current reset-domain and cluster objects prove reset transaction ownership,
 not that the whole cluster migration is finished. `rk_mpp_hw_power_on()` and
 `rk_mpp_hw_reset_active()` invoke complete single-target operations, while
 hard-CCU coordinator stop validates its existing participant snapshot and owns
-one group epoch. The fixed powered-core array is gone, but the new cluster
-lease still transfers through legacy jobs and coordinator power remains
-per-job. Single-core and hard-CCU group reset effects are coupled to IOMMU
+one group epoch. The fixed powered-core array is gone: the resource record
+of the activation holds the cluster lease and the coordinator's power mark, and
+a hard-CCU retry takes over the whole record. Single-core and hard-CCU group reset effects are coupled to IOMMU
 refresh and expose separate retirement/reuse decisions; the group path
 deduplicates the already reference-pinned participants' DMA groups before it
 permits resend. Descriptor admission, a retained refresh epoch, and quarantine
 authority remain outside this typed result.
 
 ### RGA
+
+> **Update 2026-12-30:** this table is the state before [Phase 4](#phase-4),
+> source-complete since 2026-08-11. In the published driver `rk_rga_task_exec` owns the
+> hardware, the mappings and the command memory of one task, the active slot of `rk_rga_hw`
+> points at that execution, `rk_rga_acquire_set` owns the acquire fences, and pinned user
+> memory counts against `userptr_pin_limit_mb` (1024 MiB for the service, no limit per opener).
 
 | Current object | Useful ownership already present | State that is still at the wrong altitude |
 |---|---|---|
@@ -501,9 +507,9 @@ allocate attempts separately or retain the embedded storage until every
 asynchronous reference drains.
 
 The active and timeout slots now store activation pointers behind slot helpers.
-IRQ, timeout, IOMMU fault, session abort, unbind, and shutdown still adapt the
-claimed activation back to its containing job; the transition-engine step must
-remove those direct terminal completions rather than introduce another slot.
+IRQ, timeout, IOMMU fault, session abort, unbind, and shutdown go through one
+reasoned claim owner, and one completion tail publishes the result (Phase 3,
+item 4).
 
 The transition engine then performs the slow work:
 
@@ -1115,6 +1121,8 @@ no job/power/import/callback counter leak. Forced stop/reset failure must retain
 the expected tombstone and dispatch lease rather than reporting a false leak-free
 success.
 
+<a id="phase-4"></a>
+
 ### Phase 4 — split RGA task execution from the whole job
 
 **Source-complete at the 2026-08-11 checkpoint.**
@@ -1189,7 +1197,7 @@ framework. The initial split should approximately isolate:
   exercise.
 
 The first commits are code motion only. They must preserve symbol behavior,
-the 112-MPP/156-RGA named manifest, ownership and fixture-debt signal counts,
+the 112-MPP/155-RGA named manifest, ownership and fixture-debt signal counts,
 warning-fatal object builds, and the exact-tip runtime baseline recorded before
 the move. Backend-specific semantics should remain explicit: file size alone
 is not a reason to manufacture one broad abstraction over MPP, RGA2, and RGA3.
@@ -1437,6 +1445,12 @@ exact missed-twin class. Keep the allowlist small enough that a reviewer can
 read every exception.
 
 ## Latent-risk map
+
+> **Update 2026-12-30:** the second column is a record of 2026-08-01. Phases 2 to 5 have
+> closed the source gaps it names for IOMMU refresh, cluster power, retry and quarantine
+> ownership, and RGA task recovery, and pinned user memory has a limit for the whole service.
+> The defects known today are in the
+> [2026-12-20 critique](../../findings/2026-12-20-rewrite-driver-critique-recovery-ownership-rule-duplication.md).
 
 | Risk area | Evidence boundary on 2026-08-01 | Owner that should absorb it | Gate before moving on |
 |---|---|---|---|

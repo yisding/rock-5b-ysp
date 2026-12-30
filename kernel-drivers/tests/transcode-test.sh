@@ -13,7 +13,7 @@
 #
 # Covers: h264 decode, hevc decode, h264 encode, hevc encode, RGA scale+CSC (x2).
 #
-# Devices /dev/mpp_service + /dev/rga are root-only, so:  sudo bash transcode-test.sh
+# Needs root for the dmesg check at the end:  sudo bash transcode-test.sh
 # =============================================================================
 set -uo pipefail
 TEST_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

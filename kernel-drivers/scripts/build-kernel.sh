@@ -47,7 +47,7 @@
 #   KERNEL_TREE=/path PATCH_PREFIX=my-series bash build-kernel.sh forward-port  # expert override
 #   KERNEL_TREE=/path KERNEL_TREE_BRANCH=name bash build-kernel.sh rewrite-debug  # another branch of the rewrite
 #
-# LOCAL-FLAVOR MECHANICS (validated against Armbian 6.18.37/26.08.0-trunk;
+# LOCAL-FLAVOR MECHANICS (last built against Armbian 27.02.0-trunk, a4a89b8a;
 # re-check the skip list and core patch names when the Armbian base moves):
 #   1. Resolve the newest reachable stable tag for the selected source tree
 #      (v6.18.x, falling back to v6.18), then regenerate BASE_TAG..HEAD minus
@@ -131,15 +131,15 @@ BASE_TAG="${BASE_TAG:-auto}"
 # LINUXFAMILY: settable, but ONLY from a late_family_config extension hook.
 #
 # A compile.sh argument does NOT work and was measured failing:
-# config-prepare.sh:141 does an unconditional LINUXFAMILY="${BOARDFAMILY}" after
+# config-prepare.sh does an unconditional LINUXFAMILY="${BOARDFAMILY}" after
 # configs are sourced, so it clobbers config values and command-line values
 # alike. Armbian's own comment on that line concedes it ("this... shouldn't
 # happen, extensions might change it too"). A build run with the argument logged
 # it applied early, then "already set" after config, and still produced the
 # artifact kernel-rockchip-rk3588-video-port-kasan.
 #
-# The reachable seam is call_extension_method "late_family_config" at :226 --
-# after the :141 reset, and before LINUXSOURCEDIR is computed at :284.
+# The reachable seam is call_extension_method "late_family_config" in the
+# same file, after that reset and before LINUXSOURCEDIR is computed.
 # LINUXFAMILY is never made readonly. So the hook lands in time to move all three
 # derived values together:
 #
@@ -926,7 +926,7 @@ say "  family: $SLOT_FAMILY${ARMBIAN_LINUXFAMILY:+ (forced via late_family_confi
 BUILD_MARKER="$(mktemp "$WORKSPACE/.ysp-build-marker.XXXXXX")"
 trap 'rm -f "$BUILD_MARKER"' EXIT
 
-# --patch-only stops Armbian after kernel_main_patching (kernel.sh:57), so the
+# --patch-only stops Armbian after kernel_main_patching (kernel.sh), so the
 # shared worktree ends up holding exactly this flavor's series and nothing is
 # compiled. Mark it as a non-artifact operation and bypass both local and remote
 # artifact caches. Without those controls a stale binary cache can skip patching,
@@ -1147,8 +1147,8 @@ fi
 
 # Post-flight: prove the flavor's drivers are actually IN the kernel we just
 # packaged. Do NOT test the deb's P#### hash for 0000 -- that was tried and is
-# useless: Armbian hashes the UNION of patch/kernel/$KERNELPATCHDIR (356 core
-# patches) and userpatches/kernel/$KERNELPATCHDIR, and returns 16 zeros only when
+# useless: Armbian hashes the UNION of patch/kernel/$KERNELPATCHDIR (over 200
+# core patches) and userpatches/kernel/$KERNELPATCHDIR, and returns 16 zeros only when
 # the COMBINED list is empty (hash-files.sh:66-69). With KERNELPATCHDIR pinned the
 # core dir is never empty, so P0000 became unreachable while the dangerous case
 # -- core patches applied, zero vendor patches -- still hashes non-zero and looks
