@@ -13,13 +13,13 @@ below comes from builds, from tests in a virtual machine, and from reading.
 ## Result
 
 Each driver was one C file of about 24,000 lines. Now each is a directory with one file for each
-subject, and a test file beside each source file. The interface to userspace is the same. How the
+subject, and a test file beside most of them. The interface to userspace is the same. How the
 drivers work today is in the
 [architecture guide](../kernel-drivers/docs/rewrite-driver-architecture/README.md).
 
 | | MPP before | MPP after | RGA before | RGA after |
 |---|---:|---:|---:|---:|
-| Driver code, lines | 16,423 | 13,395 | 12,890 | 10,902 |
+| Driver code, lines | 16,423 | 13,395 | 12,889 | 10,902 |
 | Longest function, lines | 315 | 66 | 293 | 69 |
 | Functions over 80 lines | 27 | 0 | 18 | 0 |
 
@@ -40,7 +40,7 @@ job that ended could take many paths. What was simplified:
 - **RGA requests in four steps:** find the buffers, check the request, choose a core, and work out
   the registers. Code that writes registers no longer reads the request from userspace.
 - **Hard CCU alone in one file.** It can be removed by deleting three files and a few lines in
-  others, which was tried. The owner decided to keep it until it has been
+  thirteen others, which was tried. The owner decided to keep it until it has been
   [tested on the board](../kernel-drivers/mpp/docs/hard-ccu-test-plan.md).
 
 ### How it was checked
@@ -48,7 +48,8 @@ job that ended could take many paths. What was simplified:
 - **Against the old code.** The same random calls went to the old and the new driver on simulated
   hardware, and the results, register accesses and their order were compared, in the final checks with 12,288
   sequences for each driver. The RGA code that works out registers was compared on more than 280
-  million random requests. Every difference is a change listed below.
+  million random requests. Every difference was traced to a change made on purpose. Those that
+  matter outside the driver are listed below.
 - **KUnit** in a virtual machine on Linux 7.4, also with KASAN and lockdep. On Linux 6.18 all
   suites passed too, but on an earlier state of the work (`aca99aee416c`) and without KASAN.
 - **Planted faults.** A reviewer who had not written the change broke the new code on purpose, in
@@ -58,9 +59,11 @@ job that ended could take many paths. What was simplified:
   lockdep.
 - Builds without warnings, with sparse, without the tests, and as modules.
 
-One thing is unexplained. On a busy host, one run of the simulation reported a stalled CPU in the
-guest. No function of the drivers was in the part of the trace that was read, and it did not
-happen again.
+One thing is unexplained. Three times a run of the simulation reported a stalled CPU in the guest
+(RCU stall), twice together with a warning from a self-test of the kernel
+(`rcu_tasks_verify_work_fn()`). In the third case the host was heavily loaded, and the guest with
+the old driver reported it as well. No function of the drivers was in the parts of the traces that
+were read, and repeats were clean. The cause was not found.
 
 ### What changed in behaviour
 
@@ -72,21 +75,22 @@ For programs:
   as such, and an RGA request that is closed while it moves to another core ends with `-EFAULT`.
 - If several acquire fences of an RGA request fail, the first one in the request counts.
 - A dma-buf of size 0 is refused.
+- A job that reaches an MPP core which has failed ends with `-EIO`; before it was `-ENODEV`.
 
 For scripts and people reading logs:
 
 - MPP debugfs: the counter `quarantine_count` and the section `# clusters` are gone. Reading
-  `state` can fail with `-EBUSY` in the moment when a job starts or ends. The interrupt column is 0
+  `state` can fail with `-EBUSY` while an encoder job starts or ends. The interrupt column is 0
   when the core is off.
 - RGA debugfs appears before the first core has been probed.
-- Both drivers use one wording when a core does not stop: `retrying`, with the reason. On such
-  a core, unbind and shutdown wait as before.
+- When a core does not stop, the messages of both drivers contain the word `retrying` and the
+  error. On such a core, unbind and shutdown wait as before.
 
 Inside:
 
 - Shutting down a decoder pair ends its jobs at once with `-ESHUTDOWN`. Before, some of them were
-  still started. Apart from the overlap, this is the only place where MPP writes registers
-  differently.
+  still started. Apart from the overlap and from hard CCU, this is the only place where MPP writes
+  registers differently.
 - After it has reset a core because of a decode error, the driver no longer waits for the bus to
   become idle. The reset has already stopped it.
 
@@ -111,9 +115,10 @@ In code that runs today:
 - Unloading the RGA module did not wait for work that was still waiting for a fence.
 
 In hard CCU, which no board uses: an interrupt could be lost, a fault handler could read a register
-of a core in reset, the coordinator could be told to use cores that were not switched on, and one
-failed start could block the decoder until reboot. The refactor itself added one more, a missing
-check when a core and its coordinator are set to different modes; its review found it.
+of a core in reset, the coordinator could be told to use cores that were not switched on, a start
+that found no core left could block every later one, and a forced stop could take the decoder out of
+use until reboot. The refactor itself added one more, a missing check when a core and its
+coordinator are set to different modes; its review found it.
 
 In the checks: one KUnit case could not fail. One static check had reported success without
 running, and three of four pattern rules had never been read by their tool. The old source audits
