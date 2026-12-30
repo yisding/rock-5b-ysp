@@ -1,4 +1,4 @@
-From 0b05d66ad0e9bc028967265621dab955ec452b4a Mon Sep 17 00:00:00 2001
+From 2e2607bf5664c6dd4f67c93f25b0649369ebfe4f Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 29 Jul 2026 09:58:53 -0700
 Subject: [PATCH 079/109] video: rockchip: rga: fix job/buffer lifetime,
@@ -284,5 +284,5 @@ index 6a6c66ee244a..5e3a22bcaca1 100644
  
  	if (DEBUGGER_EN(TIME))
 -- 
-2.56.1
+2.98.0
 

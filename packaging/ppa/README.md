@@ -37,7 +37,7 @@ even after deletion.
 | `ppa:yi-ding/rock5b-ffmpeg81-upstream` | Isolated upstream FFmpeg 8.1 comparison baseline |
 | `ppa:yi-ding/rock5b-ffmpeg81-rockchip` | Isolated ABI-changing FFmpeg 8.1 Rockchip forward port; depends on the normal PPA for MPP/RGA |
 | `ppa:yi-ding/rock5b-kernel618-rewrite` | Co-installable experimental Linux 6.18 rewrite package |
-| `ppa:yi-ding/rock5b-kernel72rc2-rewrite` | Co-installable experimental 7.2-rc rewrite package; archive name is historical |
+| `ppa:yi-ding/rock5b-kernel72rc2-rewrite` | Co-installable experimental mainline rewrite package, now on 7.4; archive name is historical |
 | `ppa:yi-ding/ubuntu-rock-5b-experimental` | Isolated diagnostic/recovery candidates, migration holding copies, the co-installable maximum-mainline `public`/`wip` kernels, and the [OpenSSH backport](openssh/README.md), which does replace the distro `openssh-*` packages on any host that enables the archive |
 
 The normal PPA targets Ubuntu 26.04 Resolute on arm64. Architecture-independent
@@ -108,7 +108,8 @@ verdicts.
 | [`kernel-rewrite-alpha-6.18/`](kernel-rewrite-alpha-6.18/README.md) | Package the co-installable 6.18 rewrite experiment. |
 | [`kernel-rewrite-alpha-7.2-rc3/`](kernel-rewrite-alpha-7.2-rc3/README.md) | Package the co-installable 7.2-rc3 rewrite experiment. |
 | [`kernel-rewrite-alpha-7.2-rc5/`](kernel-rewrite-alpha-7.2-rc5/README.md) | Preserve the deferred 7.2-rc5 rewrite package definition. |
-| [`kernel-rewrite-alpha-7.3-rc2/`](kernel-rewrite-alpha-7.3-rc2/README.md) | Package the co-installable 7.3-rc2 rewrite experiment, the current mainline rewrite package line. |
+| [`kernel-rewrite-alpha-7.3-rc2/`](kernel-rewrite-alpha-7.3-rc2/README.md) | Preserve the 7.3-rc2 rewrite package definition, replaced by 7.4. |
+| [`kernel-rewrite-alpha-7.4/`](kernel-rewrite-alpha-7.4/README.md) | Package the co-installable 7.4 rewrite experiment, the current mainline rewrite package line. |
 | [`kernel-maxline/`](kernel-maxline/README.md) | Package maximum-mainline profiles owned by [`kernel-versions/maxline/`](../../kernel-versions/maxline/README.md); its source packages go to `ubuntu-rock-5b-experimental`. |
 | [`kernel-sgguard/`](kernel-sgguard/README.md) | Preserve the focused sg-guard diagnostic package definition. |
 

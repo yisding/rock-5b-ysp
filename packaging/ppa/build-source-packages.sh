@@ -44,7 +44,7 @@ GRD_DELTA="${GRD_DELTA:-}"
 KERNEL_PPA_SOURCE="${KERNEL_PPA_SOURCE:-linux-rockchip64-ysp}"
 KERNEL_PPA_REPO="${KERNEL_PPA_REPO:-$WORKSPACE_ROOT/build/kernel/rock5b-kernel-build/armbian-build-ppa/cache/sources/linux-kernel-worktree/6.18__rockchip64__arm64__ppa-forward-port}"
 KERNEL_PPA_CONFIG="${KERNEL_PPA_CONFIG:-$ROOT/packaging/ppa/kernel-forward-port/debian/config/arm64-rockchip64.config}"
-KERNEL_PPA_UPSTREAM_VERSION="${KERNEL_PPA_UPSTREAM_VERSION:-6.18.68+rk3588av1fwport20261215}"
+KERNEL_PPA_UPSTREAM_VERSION="${KERNEL_PPA_UPSTREAM_VERSION:-6.18.71+rk3588av1fwport20261230}"
 
 KERNEL_SGGUARD_SOURCE="${KERNEL_SGGUARD_SOURCE:-linux-rockchip64-ysp-sgguard}"
 # Diagnostic variant of the forward-port kernel: same worktree, same production
@@ -56,8 +56,8 @@ KERNEL_SGGUARD_UPSTREAM_VERSION="${KERNEL_SGGUARD_UPSTREAM_VERSION:-6.18.40+rk35
 
 KERNEL_ALPHA_618_SOURCE="${KERNEL_ALPHA_618_SOURCE:-linux-rockchip64-ysp-alpha-6.18}"
 KERNEL_ALPHA_618_REPO="${KERNEL_ALPHA_618_REPO:-$WORKSPACE_ROOT/kernel/linux-6.18-rkvenc}"
-KERNEL_ALPHA_618_COMMIT="${KERNEL_ALPHA_618_COMMIT:-4bbcd48c3a35f6d5bda7320d129a8c2ec8010bb2}"
-KERNEL_ALPHA_618_UPSTREAM_VERSION="${KERNEL_ALPHA_618_UPSTREAM_VERSION:-6.18.68+rk3588rewritealpha20261224}"
+KERNEL_ALPHA_618_COMMIT="${KERNEL_ALPHA_618_COMMIT:-5a91e72195a0192fd7e944c29510e14ab0a38f10}"
+KERNEL_ALPHA_618_UPSTREAM_VERSION="${KERNEL_ALPHA_618_UPSTREAM_VERSION:-6.18.71+rk3588rewritealpha20261230}"
 
 KERNEL_ALPHA_72RC3_SOURCE="${KERNEL_ALPHA_72RC3_SOURCE:-linux-rockchip64-ysp-alpha-7.2-rc3}"
 KERNEL_ALPHA_72RC3_REPO="${KERNEL_ALPHA_72RC3_REPO:-$WORKSPACE_ROOT/kernel/linux}"
@@ -73,6 +73,11 @@ KERNEL_ALPHA_73RC2_SOURCE="${KERNEL_ALPHA_73RC2_SOURCE:-linux-rockchip64-ysp-alp
 KERNEL_ALPHA_73RC2_REPO="${KERNEL_ALPHA_73RC2_REPO:-$WORKSPACE_ROOT/kernel/linux}"
 KERNEL_ALPHA_73RC2_COMMIT="${KERNEL_ALPHA_73RC2_COMMIT:-23383677d98095a839fd9e0233f751b00f82ba90}"
 KERNEL_ALPHA_73RC2_UPSTREAM_VERSION="${KERNEL_ALPHA_73RC2_UPSTREAM_VERSION:-7.3.0~rc2+rk3588rewritealpha20260913}"
+
+KERNEL_ALPHA_74_SOURCE="${KERNEL_ALPHA_74_SOURCE:-linux-rockchip64-ysp-alpha-7.4}"
+KERNEL_ALPHA_74_REPO="${KERNEL_ALPHA_74_REPO:-$WORKSPACE_ROOT/kernel/linux}"
+KERNEL_ALPHA_74_COMMIT="${KERNEL_ALPHA_74_COMMIT:-3481c20b1216def0b9eef3c9069a0816c4699d20}"
+KERNEL_ALPHA_74_UPSTREAM_VERSION="${KERNEL_ALPHA_74_UPSTREAM_VERSION:-7.4.0+rk3588rewritealpha20261230}"
 
 GDM_HWENC_SOURCE="${GDM_HWENC_SOURCE:-gnome-remote-desktop-gdm-hwenc}"
 GDM_HWENC_VERSION="${GDM_HWENC_VERSION:-1.0}"
@@ -545,6 +550,15 @@ build_kernel_alpha_73rc2() {
         "packaging/ppa/kernel-rewrite-alpha-7.3-rc2"
 }
 
+build_kernel_alpha_74() {
+    prepare_source \
+        "$KERNEL_ALPHA_74_SOURCE" \
+        "$KERNEL_ALPHA_74_REPO" \
+        "$KERNEL_ALPHA_74_COMMIT" \
+        "$KERNEL_ALPHA_74_UPSTREAM_VERSION" \
+        "packaging/ppa/kernel-rewrite-alpha-7.4"
+}
+
 build_gdm_hwenc() {
     prepare_native_source \
         "$GDM_HWENC_SOURCE" \
@@ -599,6 +613,7 @@ for package in "$@"; do
         kernel-alpha-7.2-rc3|rewrite-alpha-7.2-rc3|linux-rockchip64-ysp-alpha-7.2-rc3) build_kernel_alpha_72rc3 ;;
         kernel-alpha-7.2-rc|kernel-alpha-7.2-rc5|rewrite-alpha-7.2-rc|rewrite-alpha-7.2-rc5|linux-rockchip64-ysp-alpha-7.2-rc5) build_kernel_alpha_72rc5 ;;
         kernel-alpha-7.3-rc|kernel-alpha-7.3-rc2|rewrite-alpha-7.3-rc|rewrite-alpha-7.3-rc2|linux-rockchip64-ysp-alpha-7.3-rc2) build_kernel_alpha_73rc2 ;;
+        kernel-alpha-7.4|rewrite-alpha-7.4|linux-rockchip64-ysp-alpha-7.4) build_kernel_alpha_74 ;;
         *) echo "unknown package: $package" >&2; usage >&2; exit 2 ;;
     esac
 done

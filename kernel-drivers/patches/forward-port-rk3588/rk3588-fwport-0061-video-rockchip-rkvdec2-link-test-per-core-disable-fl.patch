@@ -1,4 +1,4 @@
-From d6cf261bccde4677007ee8d240b24a9e900698ac Mon Sep 17 00:00:00 2001
+From 6bb42b0c04dca4eb6a99fa1de4e576db2d61fc36 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:12:29 -0700
 Subject: [PATCH 061/109] video: rockchip: rkvdec2-link: test per-core disable
@@ -27,5 +27,5 @@ index 8ff38b00255f..a2b03665f504 100644
  			work_mode |= dec->core_mask;
  			rkvdec2_ccu_link_fix_rcb_regs(dec);
 -- 
-2.56.1
+2.98.0
 

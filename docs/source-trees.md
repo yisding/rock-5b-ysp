@@ -195,6 +195,8 @@ owns the public verdict.
 
 | Snapshot | Pin and base | Historical relationships |
 |----------|--------------|--------------------------|
+| 6.18 rewrite on 6.18.71 with the encoder fix, 2026-12-30 | `rk3588-rewrite-6.18@41f06bffdc94b6f130f2f1d2d746f60047526fe6` on `v6.18.71@68322516d397` | The 532 commits through `f83a72ab6867` rebased with identical diffs, plus one that refuses the encoder's link-table mode ([finding](../findings/2026-12-30-kernel-lines-on-6-18-71-and-7-4.md)). Pushed 2026-12-30. 533-commit local range |
+| Mainline rewrite on 7.4 with the encoder fix, 2026-12-30 | `rk3588-rewrite-mainline@e396a4eaa55fc5cef06bd70f0ab80ccaade6acc7` on `v7.4@87b69755cfd3` | The 456 commits through `72739c352be9`, rebased with `vsi-iommu.c` merged by hand, plus the same fix. Pushed 2026-12-30. 457-commit local range |
 | 6.18 rewrite misaligned-base refusal, RGB565 fix and RGA2 routing, 2026-12-20 | `rk3588-rewrite-6.18@ab169b790c70305eecf5dc3a2bf00d25be0299ea` on `v6.18.68@a3c82e3f4eda` | `697cb614a8ef` plus the RGA2 sink guard `21a9346b0b55`, the base-alignment refusal `28bcc9ebf469`, the RGB565 dither-flag fix `3e378a24c358` and RGA2 routing for RGA3-unfetchable USERPTR jobs. 481-commit local range |
 | 6.18 rewrite review fixes R1, R2, M5, M9, 2026-12-20 | `rk3588-rewrite-6.18@1197604321b6359961cda475a554d39b89ee526d` on `v6.18.68@a3c82e3f4eda` | `ab169b790c70` plus one commit fixing four defects from the 2026-12-20 review. 482-commit local range |
 | Mainline rewrite review fixes R1, R2, M5, M9, 2026-12-20 | `rk3588-rewrite-mainline@dd79c1db9003f3810cde675906cc11af1df899b9` on `v7.4-rc3@aebb72744764` | `16a0f2e384a8` plus the same commit. 406-commit local range |
@@ -341,6 +343,8 @@ The Debian composite trees remain reconstructible:
 
 | Composite | Base and layering |
 |-----------|-------------------|
+| `rk3588-rewrite-armbian-6.18.71@5a91e72195a0` | `v6.18.71@68322516d397` + Armbian build checkout `a4a89b8a` / snapshot `1f39af06caf6` (four core patches disabled), then all 533 commits of `rk3588-rewrite-6.18@41f06bffdc94`, then one commit removing the patcher backups |
+| `rk3588-rewrite-armbian-7.4@3481c20b1216` | `v7.4@87b69755cfd3` + Armbian build checkout `a4a89b8a` / snapshot `34cb2e1136b6`, then all 457 commits of `rk3588-rewrite-mainline@e396a4eaa55f`, then one commit removing the patcher backups |
 | `rk3588-rewrite-armbian-6.18.68@4bbcd48c3a35` | The next row plus the 35 commits `6346124be84b..f83a72ab6867` of `rk3588-rewrite-6.18` |
 | `rk3588-rewrite-armbian-6.18.68@848d79eb8afc` | The next row plus the nine commits `5258a8dc1666..6346124be84b` of `rk3588-rewrite-6.18` |
 | `rk3588-rewrite-armbian-6.18.68@9b988267440b` | The next row plus the six commits `1197604321b6..5258a8dc1666` of `rk3588-rewrite-6.18` |
@@ -350,14 +354,14 @@ The Debian composite trees remain reconstructible:
 | `rk3588-rewrite-armbian-6.18.38@8daf5e9513b8` | Armbian snapshot `2ff6303a64ce`, then the 6.18 rewrite through `563f329dd8c4` |
 | `rk3588-rewrite-armbian-7.2-rc3@24f7424fb958` | `v7.2-rc3@a13c140cc289` + Armbian build checkout `5cbc1c59c` / snapshot `2657f01c9b9a`, then the mainline rewrite |
 
-`4bbcd48c3a35` is the current 6.18 package pin, built on 2026-12-24 from the
-then-current 6.18 rewrite tip. It passes the focused build and both
+`5a91e72195a0` and `3481c20b1216` are the current 6.18 and 7.4 package pins, made on
+2026-12-30 and neither compiled locally nor booted. `4bbcd48c3a35` was the 6.18 pin
+from 2026-12-24. It passes the focused build and both
 KUnit suites in a KVM guest, and on 2026-12-28 it passed KUnit and conformance on
 the board ([finding](../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)); its
 [package record](../packaging/ppa/kernel-rewrite-alpha-6.18/README.md) owns
-that evidence. The 7.3-rc2 composite is the current mainline package pin and
-carries the 2026-09-13 rewrite tip: no composite has been built for a
-`v7.4-rc3` tip. The others are historical package reconstruction pins
+that evidence. The 7.3-rc2 composite was the mainline package pin until 7.4 and
+carries the 2026-09-13 rewrite tip. The others are historical package reconstruction pins
 rather than validation evidence. No other composite carries a boot or hardware
 result. Fetch the public `yisding/linux-rock5b` branches and
 check out the hashes above; the Armbian snapshot commits live in the Armbian

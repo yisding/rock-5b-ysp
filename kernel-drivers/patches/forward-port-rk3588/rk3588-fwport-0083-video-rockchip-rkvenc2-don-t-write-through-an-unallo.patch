@@ -1,4 +1,4 @@
-From 8ff04fd15f1805098a50c9e9a6d8316ef1901b52 Mon Sep 17 00:00:00 2001
+From c81ab02ddc709228280e72db9562ae73cdad9bbc Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 1 Aug 2026 21:39:42 -0700
 Subject: [PATCH 083/109] video: rockchip: rkvenc2: don't write through an
@@ -77,5 +77,5 @@ index d6b2e22a2d29..9aceaaa77f69 100644
  			seq_printf(seq, "%8s|", name);
  		} else {
 -- 
-2.56.1
+2.98.0
 

@@ -1,4 +1,4 @@
-From e3684ec51af8a55525139d3b5e62906f58e9c05c Mon Sep 17 00:00:00 2001
+From 11b269fa13d5f6f7bfb244fd8ee7dceed69ba7b7 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:57 -0800
 Subject: [PATCH 104/109] video: rockchip: rga3: reject palette modes RGA2
@@ -41,5 +41,5 @@ index 9b1ae012fa8b..148c48a6b9c8 100644
  	      (req->render_mode == UPDATE_PALETTE_TABLE_MODE))) {
  		if (unlikely(rga_hw_out_of_range(&data->input_range,
 -- 
-2.56.1
+2.98.0
 

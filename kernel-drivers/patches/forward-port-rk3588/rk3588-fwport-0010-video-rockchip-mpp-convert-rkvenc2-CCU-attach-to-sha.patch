@@ -1,4 +1,4 @@
-From fdbaa166abfceeef6b29c5f92d3037a062156c92 Mon Sep 17 00:00:00 2001
+From b642cdf78ee4ca05220d0d5661cb1a4395a38ab9 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 3 Jul 2026 20:28:54 -0700
 Subject: [PATCH 010/109] video: rockchip: mpp: convert rkvenc2 CCU attach to
@@ -108,5 +108,5 @@ index 54ce55397919..5a7bce784196 100644
  		   ccu->main_core->msgs_cap) {
  		ccu->main_core->msgs_cap--;
 -- 
-2.56.1
+2.98.0
 

@@ -1,4 +1,4 @@
-From ca005d929a0351e6ae877063ca5d31db3e1d6323 Mon Sep 17 00:00:00 2001
+From 1d686bf53bb15ac36451a3a7fd8873e66ec14f60 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 3 Jul 2026 20:39:20 -0700
 Subject: [PATCH 011/109] video: rockchip: mpp: harden CCU shared-domain RCB
@@ -224,5 +224,5 @@ index 5a7bce784196..d40eb8b4fb89 100644
  	ret = iommu_map(domain, iova, sram_start, sram_size,
  			IOMMU_READ | IOMMU_WRITE, GFP_KERNEL);
 -- 
-2.56.1
+2.98.0
 

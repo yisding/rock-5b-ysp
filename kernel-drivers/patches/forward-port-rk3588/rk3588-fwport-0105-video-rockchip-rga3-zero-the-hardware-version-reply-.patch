@@ -1,4 +1,4 @@
-From 0a28d2f76a224f7b6770789e4f4f017bd093724e Mon Sep 17 00:00:00 2001
+From 2a332fe58275e83a36924af56e41716f0d33fe4d Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:58 -0800
 Subject: [PATCH 105/109] video: rockchip: rga3: zero the hardware-version
@@ -32,5 +32,5 @@ index 0b43558c3895..db7ae5b2bbdc 100644
  	struct rga_session *session = file->private_data;
  
 -- 
-2.56.1
+2.98.0
 

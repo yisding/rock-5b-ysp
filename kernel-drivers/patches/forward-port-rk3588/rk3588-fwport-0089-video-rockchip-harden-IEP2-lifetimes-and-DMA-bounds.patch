@@ -1,4 +1,4 @@
-From 6c7a16d8f3ac4d50a757cade7b5ee32d2992955a Mon Sep 17 00:00:00 2001
+From 418ad52e33e053f6f9068f38fcc0f5d28995e82e Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 2 Aug 2026 22:13:37 -0700
 Subject: [PATCH 089/109] video: rockchip: harden IEP2 lifetimes and DMA bounds
@@ -911,5 +911,5 @@ index f32c2b848dc8..7a5ae91724d6 100644
  
  #endif /* __SOC_ROCKCHIP_VSI_IOMMU_H */
 -- 
-2.56.1
+2.98.0
 

@@ -1,4 +1,4 @@
-From 4334bcfe0c34f368a0d691c6e3023d6c6aa4e50e Mon Sep 17 00:00:00 2001
+From f5daac6e5484760f306fdf7ed78897277a50fc4f Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 08:09:27 -0700
 Subject: [PATCH 048/109] video: rockchip: rga3: derive 10-bit plane offsets
@@ -60,5 +60,5 @@ index d94110769ac6..865c9edd8a97 100644
  
  		//warning: rga3 may need /2 for all
 -- 
-2.56.1
+2.98.0
 

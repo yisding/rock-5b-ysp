@@ -1,4 +1,4 @@
-From 8a388ec1b8efeb0d94a4d78c019c99c7c88c3a1d Mon Sep 17 00:00:00 2001
+From 9f16a4967831c5d6b94370dde329673ed2e46078 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:18:23 -0700
 Subject: [PATCH 068/109] video: rockchip: rga: require feature superset
@@ -26,5 +26,5 @@ index 935efd8b91d0..ecd940c4bdb1 100644
  					rga_job_log(job, "%s(%#x), break on feature\n",
  						rga_get_core_name(scheduler->core),
 -- 
-2.56.1
+2.98.0
 

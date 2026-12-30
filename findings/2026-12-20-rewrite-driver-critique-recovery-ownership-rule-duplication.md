@@ -67,6 +67,10 @@ These were looked for specifically and came up clean:
   flushes fault work after unpublishing.
 - The MPP fd-to-IOVA table has no raw register word that can carry an arbitrary
   base address.
+  *Corrected 2026-12-30: not true for the encoder. The driver accepted a start
+  mode in which the encoder takes its registers from memory, where the driver
+  cannot check addresses. Both lines
+  [refuse it now](2026-12-30-kernel-lines-on-6-18-71-and-7-4.md#the-encoder-fix).*
 
 ## 1. Recovery fails into hangs and permanent loss
 

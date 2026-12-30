@@ -1,4 +1,4 @@
-From b28c4850405f659135d147e67e7e206a91e5946f Mon Sep 17 00:00:00 2001
+From 8805c4e373b65981d446ada1ca19073a686494d4 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 29 Jul 2026 09:57:26 -0700
 Subject: [PATCH 076/109] video: rockchip: mpp: bound user register requests
@@ -424,5 +424,5 @@ index 236ee0ada3d9..564e0c8776d1 100644
  	.dev_ops = &rkvdec_vdpu383_dev_ops,
  };
 -- 
-2.56.1
+2.98.0
 

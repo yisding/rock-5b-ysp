@@ -1,4 +1,4 @@
-From 167d704d64b2b677518095224a5b99906e16aa38 Mon Sep 17 00:00:00 2001
+From 06761a68edb5b2bcc14aa7768c7750866c74d9d7 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 17:21:00 -0700
 Subject: [PATCH 052/109] video: rockchip: mpp: don't oops when a task's
@@ -125,5 +125,5 @@ index 65cb3a625f5b..f19728d8f73e 100644
  	/*
  	 * In the link table mode, the prepare function of the device
 -- 
-2.56.1
+2.98.0
 

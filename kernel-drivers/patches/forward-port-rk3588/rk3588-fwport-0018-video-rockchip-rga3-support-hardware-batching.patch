@@ -1,4 +1,4 @@
-From 6d253938a4c9d35a52854bdaaac27fe60b0cac60 Mon Sep 17 00:00:00 2001
+From 24781c2ee559e06fe1515bd7c55bd08055f33dc8 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Wed, 8 Apr 2026 20:22:45 +0800
 Subject: [PATCH 018/109] video: rockchip: rga3: support hardware batching
@@ -2015,5 +2015,5 @@ index 2554f4bf6389..83909898a19f 100644
  		scheduler = rga_drvdata->scheduler[i];
  
 -- 
-2.56.1
+2.98.0
 

@@ -1,4 +1,4 @@
-From deb06dbc99af455a495331e75129df053e1255e5 Mon Sep 17 00:00:00 2001
+From d53ac344ee3240b0a1117c12575c8b8b6d4b8a1e Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 08:50:22 -0700
 Subject: [PATCH 050/109] video: rockchip: rga3: serve over-4G memory on RGA2
@@ -901,5 +901,5 @@ index ee469309d689..46b40d9e0dd2 100644
  			job_buffer->addr = NULL;
  			goto error_free_dma_buf;
 -- 
-2.56.1
+2.98.0
 

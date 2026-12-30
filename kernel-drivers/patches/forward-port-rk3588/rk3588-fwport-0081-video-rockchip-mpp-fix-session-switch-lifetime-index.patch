@@ -1,4 +1,4 @@
-From 4ea42fd67c7d72f6562941d1584f830edf5ae08a Mon Sep 17 00:00:00 2001
+From 6401ef26bf4e94417020202022d64d6e3356b25a Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 1 Aug 2026 21:39:15 -0700
 Subject: [PATCH 081/109] video: rockchip: mpp: fix session-switch lifetime,
@@ -262,5 +262,5 @@ index b34e439c6e14..462caf0b2028 100644
  
  	mpp_debug_leave();
 -- 
-2.56.1
+2.98.0
 

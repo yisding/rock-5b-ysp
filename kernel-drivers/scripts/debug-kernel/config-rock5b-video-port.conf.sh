@@ -36,7 +36,9 @@ declare -g LINUXFAMILY="rockchip64"
 # Pointing it at a slot-named file would silently change C#### -- seeding one
 # from /boot/config-$(uname -r) (which is what the debug flavors do on purpose)
 # swaps in the running PPA kernel's configuration and moved C#### b831 -> 435e.
-declare -g LINUXCONFIG="linux-rockchip64-current"
+# Armbian moved 6.18 from `current` to `oldlts` on 2026-12-24 (4883d71b); the
+# `current` file is its 7.3 config now.
+declare -g LINUXCONFIG="linux-rockchip64-oldlts"
 
 # No KERNELBRANCH pin: inherit Armbian's default for a mainline family, which
 # config/sources/mainline-kernel.conf.sh resolves to

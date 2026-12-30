@@ -1,4 +1,4 @@
-From 8cfe9290679e069bb03f697f0f3b319b240c7d5d Mon Sep 17 00:00:00 2001
+From fa1679575cb73ff3704b2ca2a2f953470da73343 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 11 Aug 2026 14:21:33 -0700
 Subject: [PATCH 097/109] video: rockchip: rga3: remap contiguous high USERPTRs
@@ -80,5 +80,5 @@ index 16ba3bf69e4a..f6c0e1e7096b 100644
  			break;
  		}
 -- 
-2.56.1
+2.98.0
 

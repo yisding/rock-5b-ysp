@@ -1,4 +1,4 @@
-From 4915bfdf568acb7123c96539ad9a5f2456d81948 Mon Sep 17 00:00:00 2001
+From 4c4c7fa11d5b089f1db476f519905c8b63ae7b59 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 8 Aug 2026 11:48:02 -0700
 Subject: [PATCH 093/109] video: rockchip: rga3: cap RGA2 USERPTR SG segments
@@ -128,5 +128,5 @@ index 11aa0d9d7825..883fd1a66dca 100644
  			ret = PTR_ERR(sgt);
  			break;
 -- 
-2.56.1
+2.98.0
 

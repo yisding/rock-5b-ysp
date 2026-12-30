@@ -4,14 +4,12 @@ This directory defines the co-installable ROCK 5B 6.18 rewrite kernel package.
 The replacement package now uses the exact Armbian current/forward-port source
 line first, then applies the clean-room rewrite series.
 
-> **Board-verified, without sanitizers (2026-12-28):** the current pin was
-> installed from the PPA and booted. Boot KUnit passes 111 + 155, the conformance
-> run passes every required case with clean kernel logs, and all 29 librga
-> artifacts equal the forward port's
+> **Not booted, not compiled locally (2026-12-30):** Launchpad's build is the first
+> compile of the current pin, and its new KUnit case has not run anywhere. The
+> previous pin, `4bbcd48c3a35` on 6.18.68, passed boot KUnit (111 + 155) and the
+> conformance run on the board on 2026-12-28
 > ([finding](../../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
-> No KASAN build of this source has run, unbind under load and suspend are
-> untested, and performance has not been compared. Keep a recovery kernel
-> installed.
+> Its series is the same apart from one commit. Keep a recovery kernel installed.
 
 ## Package shape
 
@@ -20,22 +18,22 @@ line first, then applies the clean-room rewrite series.
 | PPA | `ppa:yi-ding/rock5b-kernel618-rewrite` |
 | Source package | `linux-rockchip64-ysp-alpha-6.18` |
 | Binary packages | `linux-image-ysp-alpha-6.18-rockchip64`, `linux-dtb-ysp-alpha-6.18-rockchip64`, `linux-headers-ysp-alpha-6.18-rockchip64` |
-| Kernel release | `6.18.68-ysp-alpha-6.18-rockchip64` |
-| Debian version | `6.18.68+rk3588rewritealpha20261224-0ubuntu1` |
-| Publication state | Uploaded 2026-12-25 (05:02 UTC); accepted at 05:02 UTC as source publication [`19259528`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+sourcepub/19259528/+listing-archive-extra); arm64 build [`34763405`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+build/34763405) `Successfully built` at 06:05 UTC. The source and all three arm64 binaries are Published, superseding `6.18.68+rk3588rewritealpha20261223-0ubuntu1`. Installed and booted on the board 2026-12-28. [W05](../../../status.md#watch-w05) owns the live archive record. |
+| Kernel release | `6.18.71-ysp-alpha-6.18-rockchip64` |
+| Debian version | `6.18.71+rk3588rewritealpha20261230-0ubuntu1` |
+| Publication state | Uploaded 2026-12-30 (10:24 UTC); accepted at 10:25 UTC as source publication [`19271121`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+sourcepub/19271121/+listing-archive-extra); arm64 build [`34782755`](https://launchpad.net/~yi-ding/+archive/ubuntu/rock5b-kernel618-rewrite/+build/34782755). The build succeeded (10:25–11:19 UTC, gcc 15.2.0); the binaries were not published yet at 11:52 UTC. Not installed. [W05](../../../status.md#watch-w05) owns the live archive record. |
 
 ## Source inputs
 
 | Layer | Pin |
 |-------|-----|
-| Official base | kernel.org `v6.18.68`, commit `a3c82e3f4eda6662daba4bc5b67b4078cc76aa60` |
-| Armbian patch source | build checkout `bb94f01e`, `rockchip64-current` patch set (`archive/rockchip64-6.18`), with `media-0001`, `media-0007`, `media-0010` and `iommu-rockchip-drop-global-rk-ops-per-device-ops` disabled |
-| Armbian-patched snapshot | `ee90bda2aaf44448676cae2844692626afe78dbe` (242 commits above the base) |
-| Rewrite series source | `rk3588-rewrite-6.18` at `f83a72ab68673de29b7bb156bf63bb6af511553d` |
-| Composite branch | `rk3588-rewrite-armbian-6.18.68` (pushed to `linux-rock5b`) |
-| Composite package head | `4bbcd48c3a35f6d5bda7320d129a8c2ec8010bb2` (775 commits above the base) |
+| Official base | kernel.org `v6.18.71`, commit `68322516d3972657bbf338e17fd1dcad276aa2ad` |
+| Armbian patch source | build checkout `a4a89b8a`, `rockchip64-oldlts` patch set (`archive/rockchip64-6.18`), with `media-0001`, `media-0007`, `media-0010` and `iommu-rockchip-drop-global-rk-ops-per-device-ops` disabled |
+| Armbian-patched snapshot | `1f39af06caf6f5e31521c0e16bdb11d84f5a4746` (241 commits above the base) |
+| Rewrite series source | `rk3588-rewrite-6.18` at `41f06bffdc94b6f130f2f1d2d746f60047526fe6` |
+| Composite branch | `rk3588-rewrite-armbian-6.18.71` (pushed to `linux-rock5b`) |
+| Composite package head | `5a91e72195a0192fd7e944c29510e14ab0a38f10` (775 commits above the base) |
 | Default repository | `$WORKSPACE_ROOT/kernel/linux-6.18-rkvenc`; the exporter archives the composite commit directly, independent of the checked-out branch |
-| Config | Armbian `linux-rockchip64-current.config` at that checkout (sha256 `3dbc880a162d…`), plus rewrite/KUnit enablement and conflicting MPP/RGA drivers disabled. No KASAN, lockdep or kmemleak |
+| Config | Unchanged from the 6.18.68 packages: Armbian `linux-rockchip64-current.config` at `bb94f01e` (sha256 `3dbc880a162d…`), plus rewrite/KUnit enablement and conflicting MPP/RGA drivers disabled. No KASAN, lockdep or kmemleak |
 
 The Armbian snapshot was regenerated by the harness rather than reused from an
 older release:
@@ -43,8 +41,8 @@ older release:
 ```sh
 # with the four DISABLE_PATCHES entries of build-kernel.sh renamed to
 # *.disabled and userpatches/kernel/archive/rockchip64-6.18 empty
-./compile.sh kernel-patches-to-git BOARD=rock-5b BRANCH=current \
-    KERNELBRANCH=tag:v6.18.68 KERNEL_EXTRA_DIR=ppa-rewrite-snapshot
+./compile.sh kernel-patches-to-git BOARD=rock-5b BRANCH=oldlts \
+    KERNELBRANCH=tag:v6.18.71 KERNEL_EXTRA_DIR=ppa-rewrite-snapshot
 ```
 
 The disabled set is the one `build-kernel.sh` uses for the local rewrite
@@ -56,6 +54,19 @@ the rewrite's provider hooks. The userpatches directory must be empty for this
 run: a local rewrite build leaves the whole rewrite series staged there, and
 the snapshot would otherwise contain it. `KERNEL_EXTRA_DIR` keeps the run in
 its own kernel worktree, so it does not discard a local flavor's build state.
+
+Armbian moved 6.18 from `current` to `oldlts` on 2026-12-24 (`4883d71b`), so the
+snapshots before that date used `BRANCH=current`.
+
+The 2026-12-30 pin puts all 533 commits of `rk3588-rewrite-6.18@41f06bffdc94` on a
+new snapshot of 6.18.71. They are the 532 commits of the pin before, with
+identical diffs, plus the
+[encoder fix](../../../findings/2026-12-30-kernel-lines-on-6-18-71-and-7-4.md#the-encoder-fix).
+The series has the same effect on both bases: the diff from `v6.18.71` to the
+rewrite tip and the one from the snapshot to the replayed head differ only in one
+hunk offset in `rk3588-base.dtsi`. The driver files and both IOMMU providers are
+byte-identical to the branch tip. One more commit removes seven `*.orig` patcher
+backups.
 
 The 2026-12-24 pin is the 2026-12-23 composite `848d79eb8afc` plus the 35
 commits `6346124be84b..f83a72ab6867`, carried over with an identical delta. The
@@ -113,6 +124,18 @@ bash kernel-drivers/scripts/build-kernel.sh ppa-rewrite-6.18
 the repository's checked-out branch does not affect the export.
 
 ## Validation
+
+### 2026-12-30 pin (`5a91e72195a0`)
+
+- **Source audits: pass** on the contents of the branch tip `41f06bffdc94`: nothing
+  new in ownership, writers or test fixtures, and the manifest is 112 + 155.
+- **Not compiled locally, not run in the KVM guest,** at the owner's request.
+- **Source package: pass.** Signatures and `Checksums-Sha256` verify, the archive has
+  no `*.orig` file, and its 138 driver, IOMMU and header files match the branch tip.
+- **Launchpad arm64 build:** build `34782755` is the first compile of this pin.
+  It succeeded in 54 minutes. The log has no
+  warning or error in `drivers/video/rockchip/` or `drivers/iommu/`; its 49 compiler
+  warnings are all in Armbian's `rtl8852bs` wireless driver.
 
 ### 2026-12-24 pin (`4bbcd48c3a35`)
 
@@ -227,7 +250,7 @@ rolling back to another kernel was not tested.
 
 ## Runtime behavior and post-reboot validation
 
-When this package's `6.18.68-ysp-alpha-6.18-rockchip64` kernel is booted,
+When this package's `6.18.71-ysp-alpha-6.18-rockchip64` kernel is booted,
 `CONFIG_ROCKCHIP_MPP_REWRITE=y` and `CONFIG_ROCKCHIP_RGA_REWRITE=y` make the
 rewrite drivers the built-in owners of `/dev/mpp_service` and `/dev/rga`. The
 conflicting vendor MPP service and RGA drivers are disabled. Installing the

@@ -1,4 +1,4 @@
-From f528cde1e9e80f8946aac9b92cb8f24be9ff6933 Mon Sep 17 00:00:00 2001
+From 4b011a31a795a709cc77bc3218144e47c8c012c6 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Mon, 13 Oct 2025 21:05:08 +0800
 Subject: [PATCH 030/109] video: rockchip: rga3: fix incorrect check in
@@ -97,5 +97,5 @@ index 321492c1b572..6ba713bff7f6 100644
  
  	return 0;
 -- 
-2.56.1
+2.98.0
 

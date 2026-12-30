@@ -1,4 +1,4 @@
-From f2b6e91f07c75831df1001299e78c78d209d2a8f Mon Sep 17 00:00:00 2001
+From ff19b152b326782dc64edd8f42843cd7a2856050 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:13:16 -0700
 Subject: [PATCH 063/109] video: rockchip: rga: balance acquire-fence
@@ -59,5 +59,5 @@ index ec709f5b84d8..2bd6bfe2617c 100644
  
  int rga_request_release_signal(struct rga_scheduler_t *scheduler, struct rga_job *job)
 -- 
-2.56.1
+2.98.0
 

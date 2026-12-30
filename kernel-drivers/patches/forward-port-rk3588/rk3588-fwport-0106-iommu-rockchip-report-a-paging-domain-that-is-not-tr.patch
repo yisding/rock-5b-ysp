@@ -1,4 +1,4 @@
-From 66028e32263e88e9688e842d271f68d62befcec8 Mon Sep 17 00:00:00 2001
+From 93d8ed9a8a9d844530099ce758b78e13c455d09f Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:10:51 -0800
 Subject: [PATCH 106/109] iommu/rockchip: report a paging domain that is not
@@ -77,5 +77,5 @@ index 3a19dee05a91..2ab724488ab4 100644
  {
  	return -ENODEV;
 -- 
-2.56.1
+2.98.0
 

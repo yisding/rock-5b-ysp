@@ -1,4 +1,4 @@
-From 30a2058f5949513fc43adeb3a07b5b69be4f119a Mon Sep 17 00:00:00 2001
+From 47ff1e1ee0451e9ab3ac70724352d412b2a78d99 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 5 Jul 2026 19:42:03 -0700
 Subject: [PATCH 016/109] media: rockchip: keep rkvenc RCB SRAM optional
@@ -45,5 +45,5 @@ index f5e7cbb5330f..e98c0ac46d43 100644
  	ret = devm_request_threaded_irq(dev, mpp->irq,
  					mpp_dev_irq,
 -- 
-2.56.1
+2.98.0
 

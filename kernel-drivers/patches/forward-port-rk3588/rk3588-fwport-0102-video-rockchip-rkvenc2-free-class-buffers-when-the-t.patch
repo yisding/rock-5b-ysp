@@ -1,4 +1,4 @@
-From 2e6cb61bf889cd45d763b8db18bbf0421375f4ed Mon Sep 17 00:00:00 2001
+From b5b299d4725b17842c2bf8ee8b9bd1182f6b2998 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:31 -0800
 Subject: [PATCH 102/109] video: rockchip: rkvenc2: free class buffers when the
@@ -40,5 +40,5 @@ index bf22a6823163..aab92e0990bf 100644
  	rkvenc_free_class_msg(task);
  free_task:
 -- 
-2.56.1
+2.98.0
 

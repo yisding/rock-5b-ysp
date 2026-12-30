@@ -1,4 +1,4 @@
-From 00dd0a9f62be834d96d6ab30a37d858bd08b74d6 Mon Sep 17 00:00:00 2001
+From db2e7019972d5dac49840ca504a2bd3888bd3989 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 8 Aug 2026 16:48:55 -0700
 Subject: [PATCH 096/109] video: rockchip: mpp: serialize task and fault
@@ -1108,5 +1108,5 @@ index 7a5ae91724d6..37f83d5f4594 100644
  				     iommu_fault_handler_t handler, void *token)
  {
 -- 
-2.56.1
+2.98.0
 

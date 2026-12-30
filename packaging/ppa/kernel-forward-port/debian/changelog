@@ -1,3 +1,16 @@
+linux-rockchip64-ysp (6.18.71+rk3588av1fwport20261230-0ubuntu1~rk1) resolute; urgency=medium
+
+  * Rebase the package from Linux 6.18.68 to longterm Linux 6.18.71 commit
+    68322516d397. All 109 patches replay onto v6.18.71 with identical diffs;
+    6.18.69 to 6.18.71 change none of the files the series touches.
+  * Move the Armbian build input from bb94f01e to a4a89b8a, which drops the
+    dw_wdt patches that 6.18.71 contains.
+  * Runtime basis: the 6.18.68 / 0001-0109 package passes the standard
+    production conformance set on the ROCK 5B. The 6.18.71 base has not been
+    booted, and no local build was made; Launchpad's is the first.
+
+ -- Yi Ding <yi.s.ding@gmail.com>  Wed, 30 Dec 2026 01:00:00 -0800
+
 linux-rockchip64-ysp (6.18.68+rk3588av1fwport20261215-0ubuntu1~rk1) resolute; urgency=medium
 
   * Rebase the package from Linux 6.18.67 to longterm Linux 6.18.68 commit

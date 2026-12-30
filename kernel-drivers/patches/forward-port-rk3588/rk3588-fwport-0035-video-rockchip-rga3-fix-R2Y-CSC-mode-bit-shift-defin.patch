@@ -1,4 +1,4 @@
-From 36be86b7855be369b887d5da9edf4594b635f466 Mon Sep 17 00:00:00 2001
+From 0d023b13db6fff2537ef56333b21c301d8193732 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Mon, 11 May 2026 20:17:49 +0800
 Subject: [PATCH 035/109] video: rockchip: rga3: fix R2Y CSC mode bit shift
@@ -33,5 +33,5 @@ index 3d185ac7ab28..7de682eab870 100644
  
  enum rga_memory_type {
 -- 
-2.56.1
+2.98.0
 

@@ -1,4 +1,4 @@
-From 206615deac8009f905aab96c217c1d16cbfaeb7e Mon Sep 17 00:00:00 2001
+From d64608cb50cf987db0df6d1a1ff77a10a1b2439d Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 8 Aug 2026 16:48:38 -0700
 Subject: [PATCH 095/109] video: rockchip: rga3: harden request and DMA-BUF
@@ -2690,5 +2690,5 @@ index 15834b04c593..16ba3bf69e4a 100644
  }
  
 -- 
-2.56.1
+2.98.0
 

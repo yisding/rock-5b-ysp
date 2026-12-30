@@ -1,4 +1,4 @@
-From bb37fc1761b0614b5dbd5e83ae50cc8c8563b136 Mon Sep 17 00:00:00 2001
+From 578f9a6795e2650cd35a7f72dd57ed6a34c82f0d Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 22:20:55 -0700
 Subject: [PATCH 056/109] =?UTF-8?q?rga:=200057=20=E2=80=94=20job=20holds?=
@@ -71,5 +71,5 @@ index cc8e9a7bc965..ec709f5b84d8 100644
  
  	scheduler = rga_job_schedule(job);
 -- 
-2.56.1
+2.98.0
 

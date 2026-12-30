@@ -1,4 +1,4 @@
-From 0591511cf81350c1759fe98238ecbe43de7468e4 Mon Sep 17 00:00:00 2001
+From 5dee41b6932f052bee9dfce992a9795039cc08f9 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Fri, 20 Mar 2026 16:04:46 +0800
 Subject: [PATCH 021/109] video: rockchip: rga3: fix request submit failed when
@@ -67,5 +67,5 @@ index 019c308591c1..9c133e9f2f35 100644
  				rga_dma_fence_put(request->release_fence);
  				request->release_fence = NULL;
 -- 
-2.56.1
+2.98.0
 

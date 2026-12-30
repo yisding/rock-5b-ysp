@@ -1,4 +1,4 @@
-From 1df4a07d91a7bce55806e542a98159203841933d Mon Sep 17 00:00:00 2001
+From af81f2a958269a4a96e3016c8f6b803ba395eff8 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Thu, 16 Jul 2026 15:19:45 -0700
 Subject: [PATCH 032/109] video: rockchip: rga3: clear tile4x4 chroma bases
@@ -26,5 +26,5 @@ index 6ba713bff7f6..e50093d9b40c 100644
  			 * When Y400 as the input format, because the current RGA does
  			 * not support closing the access of the UV channel, the address
 -- 
-2.56.1
+2.98.0
 

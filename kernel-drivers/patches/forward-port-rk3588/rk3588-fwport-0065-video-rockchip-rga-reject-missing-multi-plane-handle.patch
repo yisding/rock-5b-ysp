@@ -1,4 +1,4 @@
-From 3d698e21709cd16ca0ffbf39f0a23b091e219c37 Mon Sep 17 00:00:00 2001
+From c65a770b565fe1c8f097b2894abde750de11a940 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:15:51 -0700
 Subject: [PATCH 065/109] video: rockchip: rga: reject missing multi-plane
@@ -119,5 +119,5 @@ index 46b40d9e0dd2..ce9d50a0e5c7 100644
  		img->yrgb_addr = yrgb_offset;
  		img->uv_addr = (yrgb_count << PAGE_SHIFT) + uv_offset;
 -- 
-2.56.1
+2.98.0
 

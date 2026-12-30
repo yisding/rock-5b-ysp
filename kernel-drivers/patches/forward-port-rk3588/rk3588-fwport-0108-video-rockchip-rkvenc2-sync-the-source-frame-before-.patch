@@ -1,4 +1,4 @@
-From 9330cc8f785734e5703a5fbdff6ce9355d214941 Mon Sep 17 00:00:00 2001
+From 38a72cf5004172bd3c7b580f3a28940480cb3664 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 28 Nov 2026 10:41:24 -0800
 Subject: [PATCH 108/109] video: rockchip: rkvenc2: sync the source frame
@@ -122,5 +122,5 @@ index aab92e0990bf..123f932d58af 100644
  			cnt = trans_info->count;
  			tbl = trans_info->table;
 -- 
-2.56.1
+2.98.0
 

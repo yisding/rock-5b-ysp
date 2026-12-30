@@ -1,4 +1,4 @@
-From d1d5085f1c782c11b8b233fbda3fcdffb098806f Mon Sep 17 00:00:00 2001
+From e79380f765b8948a20e6db941a013a550bf1c78b Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 29 Jul 2026 09:58:04 -0700
 Subject: [PATCH 077/109] video: rockchip: mpp: fix IOMMU cookie typing and
@@ -185,5 +185,5 @@ index 777b4babd2d9..da970c572634 100644
  	/* link to dma session buffer list */
  	struct list_head link;
 -- 
-2.56.1
+2.98.0
 

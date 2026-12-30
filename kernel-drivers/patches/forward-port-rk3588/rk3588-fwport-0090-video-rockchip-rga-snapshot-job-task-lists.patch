@@ -1,4 +1,4 @@
-From bb2133700a89a925333d24679680c48ab1b5938b Mon Sep 17 00:00:00 2001
+From 7c08e62c170e89dc42e3b9fe81f8c3b0e95b5ce8 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 4 Aug 2026 16:16:35 -0700
 Subject: [PATCH 090/109] video: rockchip: rga: snapshot job task lists
@@ -160,5 +160,5 @@ index 2777cebf275c..dcfaa5656b7a 100644
  		rga_req_err(request, "failed to commit job!\n");
  		goto err_abort_request;
 -- 
-2.56.1
+2.98.0
 

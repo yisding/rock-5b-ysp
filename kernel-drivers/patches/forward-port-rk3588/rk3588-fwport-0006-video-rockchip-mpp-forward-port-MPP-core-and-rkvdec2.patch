@@ -1,4 +1,4 @@
-From 2acfd873d3355d9f8a0c272efa417863dbedae1e Mon Sep 17 00:00:00 2001
+From d09b47d995aad6ab29f241c411d85709d8edacda Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 3 Jul 2026 19:43:12 -0700
 Subject: [PATCH 006/109] video: rockchip: mpp: forward-port MPP core and
@@ -1570,5 +1570,5 @@ index 9a24407001ec..2244b63f405c 100644
  
  /* data common struct for parse out */
 -- 
-2.56.1
+2.98.0
 

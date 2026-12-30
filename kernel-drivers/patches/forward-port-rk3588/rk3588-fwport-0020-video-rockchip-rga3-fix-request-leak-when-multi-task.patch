@@ -1,4 +1,4 @@
-From efaac5689a6e14cfdd0eda925f37812607ebf67a Mon Sep 17 00:00:00 2001
+From 3bf2391076414f0dd99880d6e70918897e0de3e3 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Thu, 2 Apr 2026 17:18:28 +0800
 Subject: [PATCH 020/109] video: rockchip: rga3: fix request leak when
@@ -43,5 +43,5 @@ index 052938214e99..6af4e607aef7 100644
  
  static long rga_ioctl_request_cancel(unsigned long arg)
 -- 
-2.56.1
+2.98.0
 

@@ -3,6 +3,37 @@
 This directory owns the source-package path for the co-installable ROCK 5B
 forward-port kernel.
 
+**Uploaded 2026-12-30:**
+`6.18.71+rk3588av1fwport20261230-0ubuntu1~rk1` — the unchanged `0001`–`0109`
+forward-port series, rebased onto longterm Linux 6.18.71 (`68322516d397`) as
+`267beb21927c`, which is also the fork's `rk3588-video-6.18` tip. All 109 patches
+replayed with identical `git patch-id --stable` diffs, and 6.18.69 to 6.18.71
+change none of the files the series touches. The Armbian build input moved from
+`bb94f01e` to `a4a89b8a`, which drops the `dw_wdt` patches that 6.18.71 contains. No
+local build was run: Launchpad's build is the first compile of this tree. Not
+booted.
+
+The archive reports Linux 6.18.71, has no `*-rewrite` or `*.orig` paths, and its 134
+driver, IOMMU and header files are byte-identical to `267beb21927c`;
+`rk3588-base.dtsi` differs only by Armbian's CAN-FD nodes and the VPU121 compatible
+override, as before. The packaged config is the unchanged tracked file. `gpg --verify`
+reports good signatures on the `.dsc`, `.buildinfo` and source `.changes`. Signed-artifact
+SHA-256 values:
+
+- orig: `96b642a50044e8c711f46e16007688b4c1447719ac4babaf2b7fe0f3bead0ce0`;
+- Debian tar: `5d5c70c5dc62efa4a6e86ceb3ba6b6eed5bddf3f2c0e7877af2c3b9d33e6b189`;
+- `.dsc`: `8ef515dda224377a9911e6eee0190e7775a548da31aaa8dcdfbf84de157c68be`;
+- `.buildinfo`: `47fb7ee9b600f4a0110ab3747253d6a301fc4cf26de4697c659e40aac016e75c`;
+- source `.changes`: `4b5284f721d20439b13a342aec167a57b4dd1473047d75e900e8a002305bbf30`.
+
+`dput` transferred all five artifacts in one attempt by 10:31 UTC, and Launchpad
+accepted them as source publication
+[`19271147`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+sourcepub/19271147/+listing-archive-extra); arm64 build
+[`34782768`](https://launchpad.net/~yi-ding/+archive/ubuntu/ubuntu-rock-5b/+build/34782768) started at 10:32 UTC. It
+succeeded at 11:23 UTC (gcc 15.2.0) without a compiler warning, and the three arm64
+binaries were `Pending` publication at 11:52 UTC.
+[W05](../../../status.md#watch-w05) owns later observations.
+
 **Uploaded 2026-12-15:**
 `6.18.68+rk3588av1fwport20261215-0ubuntu1~rk1` — the unchanged `0001`–`0109`
 forward-port series, rebased onto longterm Linux 6.18.68 (`a3c82e3f4eda`) as

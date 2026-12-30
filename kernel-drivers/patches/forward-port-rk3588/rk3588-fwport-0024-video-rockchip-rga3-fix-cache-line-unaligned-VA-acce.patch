@@ -1,4 +1,4 @@
-From 16fd8adc70562004462a4d955ad029cefdf47155 Mon Sep 17 00:00:00 2001
+From c8e914a6b7e2e03bfcbc114ab599ffe9ad5926ea Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Tue, 17 Mar 2026 16:10:45 +0800
 Subject: [PATCH 024/109] video: rockchip: rga3: fix cache-line unaligned VA
@@ -106,5 +106,5 @@ index 8914197a80c3..9391d72188c1 100644
  	switch (dump_buffer->type) {
  	case RGA_DMA_BUFFER:
 -- 
-2.56.1
+2.98.0
 

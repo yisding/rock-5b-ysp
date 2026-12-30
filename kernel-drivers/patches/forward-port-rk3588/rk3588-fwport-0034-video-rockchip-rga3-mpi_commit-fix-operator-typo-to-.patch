@@ -1,4 +1,4 @@
-From f6ae437859fd28be824242e4d3c5fc37ba502d82 Mon Sep 17 00:00:00 2001
+From 425a99e49391a166ca644559abbbae8872a7cef0 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Fri, 17 Apr 2026 18:23:01 +0800
 Subject: [PATCH 034/109] video: rockchip: rga3: mpi_commit: fix operator typo
@@ -39,5 +39,5 @@ index 5388cf919043..84df6f8c14bc 100644
  		dh = msg->dst.act_w;
  	} else {
 -- 
-2.56.1
+2.98.0
 

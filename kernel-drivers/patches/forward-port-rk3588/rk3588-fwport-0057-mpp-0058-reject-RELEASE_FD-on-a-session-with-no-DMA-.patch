@@ -1,4 +1,4 @@
-From 14e22cc6792bbfd93772cc15e984b11e1dcb0304 Mon Sep 17 00:00:00 2001
+From 60216b75d1751f2b7d746182253a36df2e60ab6f Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 22:20:56 -0700
 Subject: [PATCH 057/109] =?UTF-8?q?mpp:=200058=20=E2=80=94=20reject=20RELE?=
@@ -94,5 +94,5 @@ index 27fc50ef0cee..c02124f4c4ba 100644
  	if (IS_ERR_OR_NULL(buffer)) {
  		dev_err(dev, "can not find %d buffer in list\n", fd);
 -- 
-2.56.1
+2.98.0
 

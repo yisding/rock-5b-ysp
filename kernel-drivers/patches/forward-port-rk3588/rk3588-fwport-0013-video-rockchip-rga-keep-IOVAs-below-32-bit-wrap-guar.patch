@@ -1,4 +1,4 @@
-From c68073b306bd59feb93f6efb5067c91ede456d8d Mon Sep 17 00:00:00 2001
+From c9c859fdf223c122b52311dc226cdcb8f2d94d5c Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 4 Jul 2026 19:27:34 -0700
 Subject: [PATCH 013/109] video: rockchip: rga: keep IOVAs below 32-bit wrap
@@ -43,5 +43,5 @@ index 3ecd7ff6a325..320d89ca2370 100644
  		dma_set_mask(dev, DMA_BIT_MASK(32));
  		dma_set_coherent_mask(dev, DMA_BIT_MASK(32));
 -- 
-2.56.1
+2.98.0
 

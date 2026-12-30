@@ -1,4 +1,4 @@
-From 8fc2c391bc3e4017b4d04de56a50ce28c7998f03 Mon Sep 17 00:00:00 2001
+From a9a02e36a6b97553f6c42a8394f6a5a137ca2bb2 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 1 Aug 2026 21:40:15 -0700
 Subject: [PATCH 085/109] video: rockchip: rga: authenticate the ioctl boundary
@@ -384,5 +384,5 @@ index 51cefcc72401..c072a2e14ee3 100644
  			rga_err("[tgid:%d] Destroy handle[%d] when the user exits\n",
  			       session->tgid, buffer->handle);
 -- 
-2.56.1
+2.98.0
 

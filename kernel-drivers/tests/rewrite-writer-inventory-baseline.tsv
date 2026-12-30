@@ -1,6 +1,6 @@
 # Rewrite protected-state writer inventory; new signals fail, resolved signals are allowed.
-# source-head	72739c352be9cd128ae4784a13b9f2492d53c75e
-# source-head	f83a72ab68673de29b7bb156bf63bb6af511553d
+# source-head	41f06bffdc94b6f130f2f1d2d746f60047526fe6
+# source-head	e396a4eaa55fc5cef06bd70f0ab80ccaade6acc7
 # category	source	function	ordinal	normalized source signal
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_drain_resources	1	activation->resource_state = RK_MPP_ACTIVATION_RESOURCES_DRAINED;
 mpp-activation-state-write	drivers/video/rockchip/mpp-rewrite/mpp_rewrite.c	rk_mpp_activation_finish_observed_terminal_locked	1	activation->slot_state = RK_MPP_ACTIVATION_RETIRED;

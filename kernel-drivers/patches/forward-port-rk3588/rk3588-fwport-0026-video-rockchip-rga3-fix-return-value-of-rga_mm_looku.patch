@@ -1,4 +1,4 @@
-From fdf464a193b16a3fd169da153be5937502eb192b Mon Sep 17 00:00:00 2001
+From 5b80c8fc8cbc6a96387c31599216cc4a681fc559 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Mon, 16 Mar 2026 21:03:19 +0800
 Subject: [PATCH 026/109] video: rockchip: rga3: fix return value of
@@ -74,5 +74,5 @@ index 88623fca782d..1994ef25aaae 100644
  		break;
  	case RGA_MMU:
 -- 
-2.56.1
+2.98.0
 

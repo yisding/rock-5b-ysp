@@ -1,4 +1,4 @@
-From b4d0fbee7e82900c891e285f18f94837e69b61a7 Mon Sep 17 00:00:00 2001
+From 9a373339325f787d06585a2ea77a676d057a4d39 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:11:21 -0700
 Subject: [PATCH 058/109] video: rockchip: mpp: handle task message allocation
@@ -40,5 +40,5 @@ index 1ac08b3144cb..2b5fb5bbf0e0 100644
  			msgs->ext_fd = bat_msg.fd;
  
 -- 
-2.56.1
+2.98.0
 

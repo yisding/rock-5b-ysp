@@ -1,4 +1,4 @@
-From b7c4c995f99699c6289a007873a8318ef1e63dc0 Mon Sep 17 00:00:00 2001
+From ddcdf8067d58bfb7ac3c7f314c234e4ac52889b5 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Thu, 9 Apr 2026 20:44:30 +0800
 Subject: [PATCH 019/109] video: rockchip: rga3: fix RGA2/RGA3 slave_mode
@@ -103,5 +103,5 @@ index fceca4a06791..4506ab7063f4 100644
  
  	if (DEBUGGER_EN(TIME))
 -- 
-2.56.1
+2.98.0
 

@@ -1,4 +1,4 @@
-From 44a12b1699369c2a0c02c3fed24f8d6f6700355c Mon Sep 17 00:00:00 2001
+From 4e761db4d8ba83c53add353abef417b101f70662 Mon Sep 17 00:00:00 2001
 From: Codex <codex@example.invalid>
 Date: Sun, 5 Jul 2026 15:49:18 -0700
 Subject: [PATCH 015/109] media: rockchip: rga3: map scattered userptr through
@@ -630,5 +630,5 @@ index c242712565f6..cd8b73b10823 100644
  
  /*
 -- 
-2.56.1
+2.98.0
 

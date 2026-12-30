@@ -1,4 +1,4 @@
-From ed991a587611c5f28023ad98e777e0290f60e952 Mon Sep 17 00:00:00 2001
+From 6b93162ec90849d3815a3fa91a83be24f476e246 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 1 Aug 2026 21:39:39 -0700
 Subject: [PATCH 082/109] video: rockchip: mpp: make MPP_CMD_RELEASE_FD give
@@ -114,5 +114,5 @@ index da970c572634..d31f0314de65 100644
  	/* alloc by device */
  	struct device *dev;
 -- 
-2.56.1
+2.98.0
 

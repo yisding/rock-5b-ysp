@@ -1,4 +1,4 @@
-From 4a5b5a5161713476b71e3de775685a14e162c45a Mon Sep 17 00:00:00 2001
+From 6220ce0d62c9c3427a621129a35ea8c510c4fed2 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:03:06 -0800
 Subject: [PATCH 100/109] video: rockchip: mpp: release a failed task's core
@@ -51,5 +51,5 @@ index 5e3400a40f50..46dd862c0bfd 100644
  
  done:
 -- 
-2.56.1
+2.98.0
 

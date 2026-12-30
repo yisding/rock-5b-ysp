@@ -1,4 +1,4 @@
-From 744403967d9a7657359526018709f83bfe63fb00 Mon Sep 17 00:00:00 2001
+From 328114c8fb999d304fce49a0174e4e485e90037a Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Thu, 16 Jul 2026 14:49:27 -0700
 Subject: [PATCH 017/109] video: rockchip: rga: add RK3588 low-voltage
@@ -52,5 +52,5 @@ index 8d9a620e91b8..052938214e99 100644
  		} else if (!strcmp(scheduler->version.str, "3.6.92812") ||
  			 !strcmp(scheduler->version.str, "3.7.93215")) {
 -- 
-2.56.1
+2.98.0
 

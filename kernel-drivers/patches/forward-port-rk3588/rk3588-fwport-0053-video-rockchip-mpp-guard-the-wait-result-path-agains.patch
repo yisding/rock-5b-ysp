@@ -1,4 +1,4 @@
-From 7b0925af3fe4b794dec5ac3eeb8958533aa7b356 Mon Sep 17 00:00:00 2001
+From 4b78a65514f414e016d956c8aa543beaf9b95067 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 17:27:13 -0700
 Subject: [PATCH 053/109] video: rockchip: mpp: guard the wait-result path
@@ -52,5 +52,5 @@ index f19728d8f73e..b981bcbb1ae9 100644
  	if (msgs->flags & MPP_FLAGS_POLL_NON_BLOCK) {
  		if (!test_bit(TASK_STATE_DONE, &task->state))
 -- 
-2.56.1
+2.98.0
 

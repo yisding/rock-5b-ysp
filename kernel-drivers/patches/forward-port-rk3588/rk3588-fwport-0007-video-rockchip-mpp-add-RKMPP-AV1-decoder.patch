@@ -1,4 +1,4 @@
-From bf361d42e27310e09ad8a41a327ba46665c0f026 Mon Sep 17 00:00:00 2001
+From d85fb99e8c5895a6b279429aaf2ca6c9d708b28e Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 3 Jul 2026 19:43:26 -0700
 Subject: [PATCH 007/109] video: rockchip: mpp: add RKMPP AV1 decoder
@@ -1334,5 +1334,5 @@ index 000000000000..947e16a78239
 +	},
 +};
 -- 
-2.56.1
+2.98.0
 

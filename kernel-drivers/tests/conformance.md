@@ -1392,8 +1392,8 @@ sudo journalctl -k -b --no-pager | \
   grep -Ei 'mpp|rga|iommu|fault|timeout|oops|warning|panic'
 ```
 
-The expected release is `6.18.68-ysp-alpha-6.18-rockchip64` for the 6.18
-package or `7.2.0-rc3-ysp-alpha-7.2-rc3-rockchip64` for the 7.2-rc3 package.
+The expected release is `6.18.71-ysp-alpha-6.18-rockchip64` for the 6.18
+package or `7.4.0-ysp-alpha-7.4-rockchip64` for the 7.4 package.
 Both character devices and both rewrite debugfs directories must exist. The
 debugfs check distinguishes rewrite ownership from a different driver that
 happens to expose the same device-node names. Review the complete filtered

@@ -1,4 +1,4 @@
-From b1e597f0dd6f9fc98d3d9bce5676878ada4cb060 Mon Sep 17 00:00:00 2001
+From e88696111e1cba3f57b9b7569ccd3000f0838b51 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:12:34 -0700
 Subject: [PATCH 062/109] video: rockchip: rkvenc2: bound class request arrays
@@ -41,5 +41,5 @@ index 5bade0e3880c..567712fe05f3 100644
  				rkvenc_update_req(task, j, req, rreq);
  				task->reg[j].valid = 1;
 -- 
-2.56.1
+2.98.0
 

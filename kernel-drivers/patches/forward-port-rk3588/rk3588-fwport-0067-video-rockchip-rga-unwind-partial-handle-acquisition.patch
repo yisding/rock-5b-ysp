@@ -1,4 +1,4 @@
-From a3b4c1d1796154486d8b48374cfdc1095cd45185 Mon Sep 17 00:00:00 2001
+From 435a7550daa0a182ae012828c9d83a3110e9fbd2 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:18:02 -0700
 Subject: [PATCH 067/109] video: rockchip: rga: unwind partial handle
@@ -102,5 +102,5 @@ index b3d15efa47c7..4be9f18a2ae5 100644
  
  static void rga_mm_put_handle_info(struct rga_job *job,
 -- 
-2.56.1
+2.98.0
 

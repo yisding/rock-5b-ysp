@@ -1,4 +1,4 @@
-From d13b95672ca8b461bdd822b4bb2a2ec1627c5803 Mon Sep 17 00:00:00 2001
+From c4a959ed6eb2250daceb3b6ee4cab44fa6eb91df Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 22 Jul 2026 08:13:33 -0700
 Subject: [PATCH 064/109] video: rockchip: rga: clean shutdown jobs outside irq
@@ -51,5 +51,5 @@ index 2bd6bfe2617c..ecc2b26bd6b6 100644
  
  finish:
 -- 
-2.56.1
+2.98.0
 

@@ -1,4 +1,4 @@
-From c1da26fb2732b0af19aa943714dde1079fc1290a Mon Sep 17 00:00:00 2001
+From bb4e90c86d3aac32bef18c4d4f1d7432d41a4466 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 15:56:38 -0700
 Subject: [PATCH 051/109] video: rockchip: rga3: drop the request initial
@@ -169,5 +169,5 @@ index d99336d2e840..cc8e9a7bc965 100644
  {
  	kref_get(&request->refcount);
 -- 
-2.56.1
+2.98.0
 

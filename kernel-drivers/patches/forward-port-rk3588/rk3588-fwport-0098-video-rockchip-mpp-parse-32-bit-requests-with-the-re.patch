@@ -1,4 +1,4 @@
-From 55957869085b1e5c818d0d8db974347e2366d6cb Mon Sep 17 00:00:00 2001
+From eb150c269b49ef4aa3f534ceae7f73b2c996f4e6 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:01:35 -0800
 Subject: [PATCH 098/109] video: rockchip: mpp: parse 32-bit requests with the
@@ -81,5 +81,5 @@ index a369b6b5bea2..66c590e900a7 100644
  
  	return 0;
 -- 
-2.56.1
+2.98.0
 

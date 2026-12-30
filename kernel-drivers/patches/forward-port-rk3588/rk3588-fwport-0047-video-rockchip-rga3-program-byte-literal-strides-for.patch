@@ -1,4 +1,4 @@
-From 0fb47f6efd3ecbd92042ba97241a5306b708f72c Mon Sep 17 00:00:00 2001
+From 88996e5052d38323904ac3400065c2a6a7ed947d Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Tue, 21 Jul 2026 06:13:15 -0700
 Subject: [PATCH 047/109] video: rockchip: rga3: program byte-literal strides
@@ -88,5 +88,5 @@ index 4506ab7063f4..759c508cfb15 100644
  		*bRGA3_WR_U_BASE = (u32) msg->wr.uv_addr;
  
 -- 
-2.56.1
+2.98.0
 

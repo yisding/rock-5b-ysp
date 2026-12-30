@@ -1,4 +1,4 @@
-From ebc2c9e2f14ed8bd3c7409168455741c4d8d6ff0 Mon Sep 17 00:00:00 2001
+From adfa2780816db905f93b711d53f39d3401e82d03 Mon Sep 17 00:00:00 2001
 From: Yu Qiaowei <cerf.yu@rock-chips.com>
 Date: Thu, 30 Apr 2026 10:30:46 +0800
 Subject: [PATCH 025/109] video: rockchip: rga3: fix VA map size calculation
@@ -33,5 +33,5 @@ index 9391d72188c1..88623fca782d 100644
  	} else {
  		real_offset = 0;
 -- 
-2.56.1
+2.98.0
 

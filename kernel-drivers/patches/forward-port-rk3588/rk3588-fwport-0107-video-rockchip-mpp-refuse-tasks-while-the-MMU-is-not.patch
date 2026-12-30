@@ -1,4 +1,4 @@
-From 305577355b3f838653fe539f4630f9f57a2c0683 Mon Sep 17 00:00:00 2001
+From f21be5207864e31e82017ac044984271d94b0e4a Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sun, 22 Nov 2026 07:10:52 -0800
 Subject: [PATCH 107/109] video: rockchip: mpp: refuse tasks while the MMU is
@@ -108,5 +108,5 @@ index 1114d863418a..f76e14f8fd38 100644
  		/* pending to running */
  		mpp_taskqueue_pending_to_run(queue, mpp_task);
 -- 
-2.56.1
+2.98.0
 

@@ -1,4 +1,4 @@
-From 145c4a9517b4ac90472f45d41ab27f47db62a087 Mon Sep 17 00:00:00 2001
+From 6f3264d74db2b5fbfc68c638c2c7e1e9e591c722 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Wed, 29 Jul 2026 09:58:28 -0700
 Subject: [PATCH 078/109] video: rockchip: rkvenc2/rkvdec2-link: fix window
@@ -322,5 +322,5 @@ index f52b7448cf33..d6b2e22a2d29 100644
  	.dev_ops = &rkvenc_ccu_dev_ops,
  };
 -- 
-2.56.1
+2.98.0
 

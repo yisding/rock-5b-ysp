@@ -1,4 +1,4 @@
-From d8f98e558a710b6a799c815a05efcdbbb20960be Mon Sep 17 00:00:00 2001
+From 0fe9e3913098cf6d4edaf8dceaa4276a9459e269 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 24 Jul 2026 19:06:57 -0700
 Subject: [PATCH 074/109] video: rockchip: rga: derive 10-bit UV plane offsets
@@ -79,5 +79,5 @@ index 865c9edd8a97..f100894dff63 100644
  			img->v_addr = 0;
  			return;
 -- 
-2.56.1
+2.98.0
 

@@ -1,4 +1,4 @@
-From f625423c0516c6bb577f9d49869352e02d2db142 Mon Sep 17 00:00:00 2001
+From 3c324e032de2e38b525b696fe1671b5df108e7f7 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Sat, 8 Aug 2026 12:51:06 -0700
 Subject: [PATCH 094/109] video: rockchip: rga3: stage incompatible RGA2
@@ -897,5 +897,5 @@ index 94eacdd2afd0..45d4715bb69c 100644
  		scheduler = rga_drvdata->scheduler[i];
  
 -- 
-2.56.1
+2.98.0
 

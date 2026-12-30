@@ -502,8 +502,12 @@ source/config/package-bound evidence gate owned result attribution. See the
 
 As of 2026-12-23 the tests of each driver are one block at the end of its file,
 production code has no test hook, and sessions, jobs and cores in tests are set
-up by the functions the driver uses. The manifest is 111/155 (266 cases) at 6.18
-`f83a72ab6867` and mainline `72739c352be9`, and fixture debt is 229 signals/tree. See
+up by the functions the driver uses. The manifest was 111/155 (266 cases) at 6.18
+`f83a72ab6867` and mainline `72739c352be9`, and fixture debt is 229 signals/tree. Since
+2026-12-30 it is 112/155 (267 cases) at 6.18 `41f06bffdc94` and mainline
+`e396a4eaa55f`: `rk_mpp_rkvenc2_link_table_kunit` came with the
+[encoder fix](../../findings/2026-12-30-kernel-lines-on-6-18-71-and-7-4.md#the-encoder-fix)
+and has not run yet. See
 the [reduction finding](../../findings/2026-12-23-rewrite-drivers-reduced-vm-checked.md).
 
 On 2026-12-16 the maintained tips were 6.18 `3ea94dbd2e7294bd20a0dbe5124610c8a3a10b6b` on `v6.18.68`

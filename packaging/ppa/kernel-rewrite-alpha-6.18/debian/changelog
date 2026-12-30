@@ -1,3 +1,20 @@
+linux-rockchip64-ysp-alpha-6.18 (6.18.71+rk3588rewritealpha20261230-0ubuntu1) resolute; urgency=medium
+
+  * MPP: refuse an encoder job whose start command makes the encoder fetch
+    register sets from a table in memory. The driver could not check the
+    addresses in such a table. libmpp does not use this mode.
+  * Rebase from Linux 6.18.68 to longterm Linux 6.18.71 commit 68322516d397,
+    and move the Armbian patch layer from build checkout bb94f01e to a4a89b8a.
+    The rewrite series is rk3588-rewrite-6.18 at 41f06bffdc94: the 532
+    commits of the previous package with identical diffs, plus this fix. The
+    package config is unchanged.
+  * Runtime basis: the 20261224 package passes KUnit and the conformance run
+    on the ROCK 5B. This one has not been booted, and neither the fix's KUnit
+    case nor the 6.18.71 base has run anywhere yet; Launchpad's build is the
+    first.
+
+ -- Yi Ding <yi.s.ding@gmail.com>  Wed, 30 Dec 2026 01:00:00 -0800
+
 linux-rockchip64-ysp-alpha-6.18 (6.18.68+rk3588rewritealpha20261224-0ubuntu1) resolute; urgency=medium
 
   * Add 35 commits of rk3588-rewrite-6.18, now at f83a72ab6867, that make both

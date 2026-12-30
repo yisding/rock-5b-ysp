@@ -1,4 +1,4 @@
-From cdf5c053e02070fdf1d628cecc9997c2a0b288b0 Mon Sep 17 00:00:00 2001
+From d6fbe7bdd4d7f552b6d0301d0cd3d46d3f427503 Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 24 Jul 2026 05:07:50 -0700
 Subject: [PATCH 073/109] video: rockchip: rga: reject above-4G RGA2 MMU
@@ -111,5 +111,5 @@ index 6ce00f363080..6a6c66ee244a 100644
  		img->yrgb_addr = img_offset;
  		rga_convert_addr(img, false);
 -- 
-2.56.1
+2.98.0
 

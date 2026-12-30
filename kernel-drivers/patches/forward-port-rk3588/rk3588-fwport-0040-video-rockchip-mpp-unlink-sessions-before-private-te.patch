@@ -1,4 +1,4 @@
-From db722d5b5d62d7edaeb069139ae5669e8828a61d Mon Sep 17 00:00:00 2001
+From 72c1ff621ab56c3eb8ec26073e501c1c68ec185c Mon Sep 17 00:00:00 2001
 From: rkvenc forward-port <forward-port@local>
 Date: Fri, 17 Jul 2026 17:00:14 -0700
 Subject: [PATCH 040/109] video: rockchip: mpp: unlink sessions before private
@@ -97,5 +97,5 @@ index c9ea9607a930..1bb7ef85a7e7 100644
  	/* item name */
  	seq_puts(seq, "------------------------------------------------------");
 -- 
-2.56.1
+2.98.0
 
