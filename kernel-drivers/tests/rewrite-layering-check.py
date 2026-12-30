@@ -101,9 +101,6 @@ RULES = {
          "Rockchip's userspace reads these files, so one place lists them"),
         ("field", "slot", "mpp_run.c", "one file starts and ends jobs"),
         ("field", r"start(?=\()", "mpp_run.c", "the slot has a job before it starts"),
-        # A codec does not write START, but gives the register to that function.
-        ("word", r"writel\w*\([^;]*_START_BASE", "",
-         "rk_mpp_hw_start() writes START, after the watchdog is armed"),
         ("store", "state", "mpp_job.c mpp_sched.c",
          "a job is done only after its core and buffers are free"),
         ("store", "failed", "mpp_topology.c",
