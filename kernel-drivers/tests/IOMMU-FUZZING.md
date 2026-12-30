@@ -4,9 +4,9 @@ How to exercise and validate the whole Rock 5B IOMMU surface: RGA3 scattered
 userptr through the driver-owned IOMMU fallback, hardware video decode, and the
 AV1 decoder.
 
-Older debug kernels may expose the legacy internal debugfs name `route_b`.
-Current repo-facing docs call the mechanism **RGA userptr-IOMMU fallback** and
-new debug patches expose `userptr_iommu`.
+The docs call the mechanism **RGA userptr-IOMMU fallback**. Its debugfs
+directory is `userptr_iommu` in the forward port and `route_b` in the rewrite
+driver and in older debug kernels. The scripts here read both.
 
 Scope note: "the IOMMU machinery" here is **two** providers. `rockchip-iommu.c`
 serves RGA3, RKVDEC/VP9/H26x, RKVENC, VOP and NPU; `vsi-iommu.c` (Verisilicon)
@@ -44,15 +44,14 @@ The original broad instrumentation is in the forward port
 (`../rock-5b/kernel/linux-6.18-rkvenc-av1-fwport`). The rewrite intentionally keeps a
 narrower debug surface: aggregate MPP/RGA counters under
 `/sys/kernel/debug/rk_mpp_rewrite` and `/sys/kernel/debug/rk_rga_rewrite`, plus
-RGA userptr-IOMMU fallback counters under the compatibility path
-`rk_rga_rewrite/userptr_iommu`. The forward-port provider-level
+RGA userptr-IOMMU fallback counters under `rk_rga_rewrite/route_b`. The forward-port provider-level
 per-master fault counters and DIAG logs are useful while debugging that tree, but
 they are not part of the rewrite contract.
 
 | Signal | Path / mechanism | Answers |
 |--------|------------------|---------|
 | MPP/RGA rewrite faults | `/sys/kernel/debug/rk_mpp_rewrite/iommu_fault_count`, `/sys/kernel/debug/rk_rga_rewrite/iommu_fault_count` | did a rewrite-owned IOMMU fault callback run |
-| RGA userptr-IOMMU fallback fired? how often? | forward-port: `/sys/kernel/debug/rkrga/userptr_iommu/attempt`, rewrite: `/sys/kernel/debug/rk_rga_rewrite/userptr_iommu/attempt`; same for `ok` | did the scattered-userptr fallback run, and succeed |
+| RGA userptr-IOMMU fallback fired? how often? | forward-port: `/sys/kernel/debug/rkrga/userptr_iommu/attempt`, rewrite: `/sys/kernel/debug/rk_rga_rewrite/route_b/attempt`; same for `ok` | did the scattered-userptr fallback run, and succeed |
 | RGA userptr-IOMMU fallback leak? | `.../userptr_iommu/active` | maps minus unmaps — **must be 0 at rest** |
 | Force every driver-owned RGA map through the fallback | `.../userptr_iommu/force_remap` (forward-port also has module param `rga_force_iommu_remap`) | 100% coverage + same-buffer differential |
 | RGA userptr-IOMMU fallback span detail | forward-port `dmesg` when `DEBUGGER_EN(MM)` on | nents, data/map size, offset, programmed IOVA |
@@ -186,7 +185,7 @@ forward-port builds. PCIe is behind ARM `smmu3` — out of scope here.
 
 **RGA userptr-IOMMU fallback coverage & health** (after a run):
 ```sh
-RGA_USERPTR_IOMMU_DEBUGFS=/sys/kernel/debug/rk_rga_rewrite/userptr_iommu   # rewrite
+RGA_USERPTR_IOMMU_DEBUGFS=/sys/kernel/debug/rk_rga_rewrite/route_b   # rewrite
 [ -d "$RGA_USERPTR_IOMMU_DEBUGFS" ] || RGA_USERPTR_IOMMU_DEBUGFS=/sys/kernel/debug/rkrga/userptr_iommu
 cd "$RGA_USERPTR_IOMMU_DEBUGFS"
 grep . attempt ok active
@@ -202,8 +201,7 @@ grep . attempt ok active
 `iommu-machinery-fuzz.sh` enforces these rules automatically when it captures
 RGA userptr-IOMMU fallback counters. If a clean RGA run prints "no RGA userptr-IOMMU fallback counters captured", it
 is still useful behavioral evidence, but not direct fallback attribution unless
-you rerun with a kernel exposing `userptr_iommu` counters, or a legacy kernel
-exposing equivalent `route_b` counters, or enable
+you rerun with a kernel exposing `userptr_iommu` or `route_b` counters, or enable
 `IOMMU_FUZZ_REQUIRE_RGA_USERPTR_IOMMU_COUNTERS=1`.
 
 **Rewrite fault counters and optional per-master provider counters:**
@@ -233,7 +231,7 @@ IOMMU data corruption.
 
 ### 6a. "Make RGA userptr-IOMMU fallback run on demand" (coverage without luck)
 ```sh
-RGA_USERPTR_IOMMU_DEBUGFS=/sys/kernel/debug/rk_rga_rewrite/userptr_iommu   # rewrite
+RGA_USERPTR_IOMMU_DEBUGFS=/sys/kernel/debug/rk_rga_rewrite/route_b   # rewrite
 [ -d "$RGA_USERPTR_IOMMU_DEBUGFS" ] || RGA_USERPTR_IOMMU_DEBUGFS=/sys/kernel/debug/rkrga/userptr_iommu
 echo 1 | sudo tee "$RGA_USERPTR_IOMMU_DEBUGFS/force_remap"            # every driver-owned map -> RGA userptr-IOMMU fallback
 # run any librga workload or rga-iommu-fuzz; then:
@@ -280,7 +278,7 @@ finite PSNR with a clean fault log is the same signature on the AV1/RKVDEC path.
 ### 6e. "Prove there's no leak" (soak)
 ```sh
 # baseline at rest
-RGA_USERPTR_IOMMU_DEBUGFS=/sys/kernel/debug/rk_rga_rewrite/userptr_iommu
+RGA_USERPTR_IOMMU_DEBUGFS=/sys/kernel/debug/rk_rga_rewrite/route_b
 [ -d "$RGA_USERPTR_IOMMU_DEBUGFS" ] || RGA_USERPTR_IOMMU_DEBUGFS=/sys/kernel/debug/rkrga/userptr_iommu
 cat "$RGA_USERPTR_IOMMU_DEBUGFS/active"                     # expect 0
 grep MemAvailable /proc/meminfo
