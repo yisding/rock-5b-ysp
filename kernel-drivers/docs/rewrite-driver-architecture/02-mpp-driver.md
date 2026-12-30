@@ -51,15 +51,17 @@ flowchart TB
         RI["mpp_regio.c<br/>image to registers and back"]
         TO["mpp_topology.c<br/>list of cores"]
     end
-    IO --> SE & JO & IM --> SC
+    IO --> SE & JO & IM & PO & SC
     IM --> IP
     SC --> RU --> BE
     BE --> RI & PW
     RU --> PW & RS & IR
     RS --> MM
     SC --> TO
-    PO --> JO
 ```
+
+Only the main calls are drawn. An interrupt comes in from below: `mpp_irq.c` calls
+`mpp_run.c`.
 
 | File | What it is for |
 |------|----------------|

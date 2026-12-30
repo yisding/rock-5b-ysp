@@ -47,14 +47,16 @@ flowchart TB
         E3["rga3*.c"]
     end
     IO --> JO --> SC --> RU --> CO
-    IO --> RV --> IP
+    IO --> IP
     JO --> FE
+    JO --> RV --> IP
     RU --> MP --> UP
     MP --> IP
-    SC & RU --> E2 & E3
-    CO --> E2 & E3
+    SC & RU & CO --> E2 & E3
     E2 & E3 --> TA
 ```
+
+Only the main calls are drawn.
 
 | File | What it is for |
 |------|----------------|
