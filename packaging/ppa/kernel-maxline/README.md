@@ -58,6 +58,13 @@ whole-package builds of this pin, and neither log has a compiler warning.
 The sources and all six arm64 binaries are **Published** (binaries at 04:17
 UTC), so `apt` now selects this pin. Neither package is installed on the
 board, and the binaries' payloads have not been inspected.
+
+**Pending for the next build** (config changed 2026-12-31, not in `20261221.1`): TCP
+uses CUBIC by default instead of Reno
+([finding](../../../findings/2026-08-01-armbian-rockchip64-defaults-tcp-reno.md)), and
+`RT_GROUP_SCHED_DEFAULT_DISABLED=y`, so that PipeWire gets real-time priority
+([finding](../../../findings/2026-12-30-rt-group-scheduling-blocks-pipewire-realtime.md)).
+Name both in that build's changelog entry.
 [W05](../../../status.md#watch-w05) owns the live archive record.
 
 | Binary | `public` bytes | `wip` bytes |

@@ -26,8 +26,9 @@ configs were older copies and did not.
 On the 6.18 alpha the `data-loop` threads of PipeWire, WirePlumber and `pipewire-pulse`
 run as `SCHED_RR` priority 20.
 
-The forward-port and 7.4 configs set the option since today. It takes effect with the
-next build of each package; the published `20261230` packages do not have it.
+The forward-port and 7.4 configs set the option since 2026-12-30, the maxline config
+since 2026-12-31. It takes effect with the next build of each package; the packages
+published by then (`20261230`, and maxline `20261221.1`) do not have it.
 
 ## Boundary
 
@@ -36,8 +37,6 @@ next build of each package; the published `20261230` packages do not have it.
 - The new configs are resolved with `olddefconfig` only, not built or booted.
 - On a kernel without the option, `rt_group_sched=0` on the command line should do the
   same. The parameter is in the 6.18.71 source; it has not been tried here.
-- The maxline config still lacks the option. Its checksum is pinned in
-  `kernel-versions/maxline/verification.md`, so it has to change there too.
 
 ## Reproduce
 

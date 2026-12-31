@@ -13,10 +13,10 @@
 > as `7c132d35`, and no rockchip config there selects reno any more. The board
 > now runs cubic, on the 6.18 rewrite alpha. This repository's forward-port and
 > 7.4 rewrite configs were copies of Armbian's config from July, before the fix,
-> and were carried from one package to the next. They select cubic since today.
+> and were carried from one package to the next. They select cubic since that day.
 > The packages published so far (`20261230` and older) still default to reno; the
-> next build of each is the first with cubic. The maxline config has the same
-> old line and still selects reno.
+> next build of each is the first with cubic. The maxline config had the same
+> old line and selects cubic since 2026-12-31, also from its next build.
 
 ## Result
 

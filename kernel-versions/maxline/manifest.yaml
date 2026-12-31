@@ -280,7 +280,10 @@ series_ported_20261221:
       which one of them needs. Two picks were resolved by hand.
 config:
   path: config/arm64-rockchip64.config
-  sha256: 3bbf174222209cd72214c61bd2e4aa6129906c0256f52d5f4e61bfb5d80935da
+  sha256: a17b273c0e5adecef046d702252644084dcfd2775b3fa9f9deb6ae5f93c6d8ae
+  # Changed on 2026-12-31 (TCP CUBIC, real-time group scheduling off by default);
+  # not built yet. The uploaded packages below used this one:
+  uploaded_sha256: 3bbf174222209cd72214c61bd2e4aa6129906c0256f52d5f4e61bfb5d80935da
 public_series_ledger: public-series.tsv
 wip_donor_ledger: wip-donors.tsv
 verification:

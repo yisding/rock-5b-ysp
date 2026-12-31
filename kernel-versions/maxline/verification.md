@@ -90,9 +90,18 @@ The exported deltas are pinned as follows:
 | --- | --- |
 | `patches/maxline-public.patch` | `43f2ee239ff6d02c1b6d2c009b424fe3e0332ba00cb30dc4a92dfc0921bcfca9` |
 | `patches/maxline-wip.patch` | `379a6002cb58cd0acb8945b3b7d7db26c2dad293382df12f7080f1b2a684bab5` |
-| `config/arm64-rockchip64.config` | `3bbf174222209cd72214c61bd2e4aa6129906c0256f52d5f4e61bfb5d80935da` |
+| `config/arm64-rockchip64.config` | `a17b273c0e5adecef046d702252644084dcfd2775b3fa9f9deb6ae5f93c6d8ae` |
 
-The configuration differs from the one pinned through 2026-12-20
+The configuration changed on 2026-12-31, after the upload: TCP uses CUBIC by default
+instead of Reno
+([finding](../../findings/2026-08-01-armbian-rockchip64-defaults-tcp-reno.md)), and
+real-time group scheduling is off by default, so that PipeWire gets real-time priority
+([finding](../../findings/2026-12-30-rt-group-scheduling-blocks-pipewire-realtime.md)).
+`olddefconfig` on the WIP head changes nothing else. It has not been built. The builds
+and packages of 2026-12-21 recorded below used the configuration before it, SHA-256
+`3bbf174222209cd72214c61bd2e4aa6129906c0256f52d5f4e61bfb5d80935da`.
+
+That configuration differs from the one pinned through 2026-12-20
 (`a571b504f7bd…`) by two added lines, `CONFIG_VIDEO_ROCKCHIP_IEP2=m` and
 `CONFIG_VIDEO_ROCKCHIP_JPEGD=m`. The six ports did not change it:
 `DRM_AUX_HPD_TYPEC_BRIDGE`, the one option they add, is hidden and defaults
