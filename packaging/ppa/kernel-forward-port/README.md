@@ -695,6 +695,11 @@ build products, `.orig` backups, and `debian/`. It then overlays this directory'
 `debian/` packaging and copies the tracked production config into
 `debian/config/arm64-rockchip64.config`.
 
+**Pending for the next build** (config changed 2026-12-30, not in `20261230`): TCP
+uses CUBIC by default instead of Reno, as Armbian does since August
+([finding](../../../findings/2026-08-01-armbian-rockchip64-defaults-tcp-reno.md)).
+Name it in that build's changelog entry.
+
 ## Debian helper scripts
 
 These helpers are invoked by `debian/rules`, not directly by board users. The

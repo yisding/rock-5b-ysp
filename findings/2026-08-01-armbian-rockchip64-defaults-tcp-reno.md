@@ -11,8 +11,11 @@
 
 > **Update 2026-12-30:** fixed in Armbian. The patch below was merged on 2026-08-05
 > as `7c132d35`, and no rockchip config there selects reno any more. The board
-> now runs cubic, on the 6.18 rewrite alpha. The configs of this repository's
-> forward-port and 7.4 rewrite packages still have `CONFIG_DEFAULT_RENO=y`.
+> now runs cubic, on the 6.18 rewrite alpha. This repository's forward-port and
+> 7.4 rewrite configs were copies of Armbian's config from July, before the fix,
+> and were carried from one package to the next. They select cubic since today.
+> The packages published so far (`20261230` and older) still default to reno; the
+> next build of each is the first with cubic.
 
 ## Result
 

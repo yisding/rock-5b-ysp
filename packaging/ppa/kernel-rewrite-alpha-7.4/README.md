@@ -32,7 +32,7 @@ the clean-room rewrite series. It replaces
 | Composite branch | `rk3588-rewrite-armbian-7.4` (pushed to `linux-rock5b`) |
 | Composite package head | `3481c20b1216def0b9eef3c9069a0816c4699d20` (958 commits above the base) |
 | Default repository | `$WORKSPACE_ROOT/kernel/linux`; the exporter archives the composite commit directly, independent of the checked-out branch |
-| Config | carried over from the 7.3-rc2 package (`debian/config/arm64-rockchip64.config`); `olddefconfig` resolves new 7.4 symbols at build time. Both rewrite drivers, their tests and both IOMMU drivers stay on. 20 options drop out, mostly old file systems and protocols. The notable one is Android binder: 7.4 has only the Rust version, and this config has no Rust |
+| Config | carried over from the 7.3-rc2 package (`debian/config/arm64-rockchip64.config`); `olddefconfig` resolves new 7.4 symbols at build time. Both rewrite drivers, their tests and both IOMMU drivers stay on. 20 options drop out, mostly old file systems and protocols. The notable one is Android binder: 7.4 has only the Rust version, and this config has no Rust. **Pending for the next build** (changed 2026-12-30, not in `20261230`): TCP uses CUBIC by default instead of Reno ([finding](../../../findings/2026-08-01-armbian-rockchip64-defaults-tcp-reno.md)); name it in that build's changelog entry |
 
 ```sh
 ./compile.sh kernel-patches-to-git BOARD=rock-5b BRANCH=bleedingedge \
