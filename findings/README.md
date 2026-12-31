@@ -141,10 +141,11 @@ Failures that stop the board rather than a driver.
 - [`2026-07-23`](2026-07-23-rock5b-boot-hang-recurred-with-patched-plymouth.md) — ROCK 5B boot hang recurred with the patched Plymouth provably in the boot path
 - [`2026-07-22`](2026-07-22-rock5b-boot-hang-plymouth-initramfs-daemon.md) — ROCK 5B boot was held by an unresponsive initramfs Plymouth daemon
 
-### Board platform: power, clocks, network (4)
+### Board platform: power, clocks, network (5)
 
 RK3588 platform behaviour outside the media path.
 
+- [`2026-12-30`](2026-12-30-rt-group-scheduling-blocks-pipewire-realtime.md) — The forward-port kernel refuses real-time priority to PipeWire; config fixed for the next build
 - [`2026-08-01`](2026-08-01-armbian-rockchip64-defaults-tcp-reno.md) — Armbian's rockchip64 kernel configs default TCP congestion control to reno
 - [`2026-07-27`](2026-07-27-rk3588-pvtm-volt-sel-measured.md) — This ROCK 5B's BSP voltage-select index measured: L5 little / L7 both big clusters
 - [`2026-07-26`](2026-07-26-dwc-pcie-pmu-bus-notifier-lockdep-false-positive.md) — DWC PCIe PMU nests distinct same-class bus notifier locks and disables lockdep
@@ -396,6 +397,7 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 `status.md` always uses current numbers.
 
 <!-- findings-index:start -->
+- [`2026-12-30-rt-group-scheduling-blocks-pipewire-realtime.md`](2026-12-30-rt-group-scheduling-blocks-pipewire-realtime.md) — The forward-port kernel refuses real-time priority to PipeWire
 - [`2026-12-30-rk3588-npu-drivers-ports-and-rocket.md`](2026-12-30-rk3588-npu-drivers-ports-and-rocket.md) — The RK3588 NPU already has working vendor-ABI ports and open LLM runtimes; maxline can take rocket DVFS now
 - [`2026-12-30-rk3588-media-driver-design-choices.md`](2026-12-30-rk3588-media-driver-design-choices.md) — Why the BSP, rewrite, mainline, and maxline media drivers differ, and what each is good for
 - [`2026-12-30-rewrite-rga-scope-against-the-bsp.md`](2026-12-30-rewrite-rga-scope-against-the-bsp.md) — RGA features the rewrite lacks against the BSP: rare modes, parallel tasks, and physical addresses, which should stay out

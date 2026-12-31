@@ -695,10 +695,19 @@ build products, `.orig` backups, and `debian/`. It then overlays this directory'
 `debian/` packaging and copies the tracked production config into
 `debian/config/arm64-rockchip64.config`.
 
-**Pending for the next build** (config changed 2026-12-30, not in `20261230`): TCP
-uses CUBIC by default instead of Reno, as Armbian does since August
-([finding](../../../findings/2026-08-01-armbian-rockchip64-defaults-tcp-reno.md)).
-Name it in that build's changelog entry.
+**Pending for the next build** (config changed 2026-12-30, not in `20261230`). These
+follow Armbian's current 6.18 config; name them in that build's changelog entry:
+
+- TCP uses CUBIC by default instead of Reno
+  ([finding](../../../findings/2026-08-01-armbian-rockchip64-defaults-tcp-reno.md)).
+- `RT_GROUP_SCHED_DEFAULT_DISABLED=y`, so that PipeWire gets real-time priority
+  ([finding](../../../findings/2026-12-30-rt-group-scheduling-blocks-pipewire-realtime.md)).
+- `CRYPTO_CRC32C=y`: btrfs needs it to mount. `REALTEK_PHY=y` and `BLK_DEV_DM=y`: no
+  longer dependent on the initramfs.
+- `MODULE_ALLOW_BTF_MISMATCH=y`: a module whose debug type information does not match
+  the kernel loads with a warning instead of being rejected.
+- `LSM` uses Armbian's list. AppArmor stays the main module; new are the BPF hooks,
+  which systemd uses to restrict file systems, and `safesetid`.
 
 ## Debian helper scripts
 

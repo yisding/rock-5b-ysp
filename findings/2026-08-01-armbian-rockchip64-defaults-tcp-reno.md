@@ -15,7 +15,8 @@
 > 7.4 rewrite configs were copies of Armbian's config from July, before the fix,
 > and were carried from one package to the next. They select cubic since today.
 > The packages published so far (`20261230` and older) still default to reno; the
-> next build of each is the first with cubic.
+> next build of each is the first with cubic. The maxline config has the same
+> old line and still selects reno.
 
 ## Result
 

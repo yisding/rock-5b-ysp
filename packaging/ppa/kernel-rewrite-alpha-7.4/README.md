@@ -32,7 +32,7 @@ the clean-room rewrite series. It replaces
 | Composite branch | `rk3588-rewrite-armbian-7.4` (pushed to `linux-rock5b`) |
 | Composite package head | `3481c20b1216def0b9eef3c9069a0816c4699d20` (958 commits above the base) |
 | Default repository | `$WORKSPACE_ROOT/kernel/linux`; the exporter archives the composite commit directly, independent of the checked-out branch |
-| Config | carried over from the 7.3-rc2 package (`debian/config/arm64-rockchip64.config`); `olddefconfig` resolves new 7.4 symbols at build time. Both rewrite drivers, their tests and both IOMMU drivers stay on. 20 options drop out, mostly old file systems and protocols. The notable one is Android binder: 7.4 has only the Rust version, and this config has no Rust. **Pending for the next build** (changed 2026-12-30, not in `20261230`): TCP uses CUBIC by default instead of Reno ([finding](../../../findings/2026-08-01-armbian-rockchip64-defaults-tcp-reno.md)); name it in that build's changelog entry |
+| Config | carried over from the 7.3-rc2 package (`debian/config/arm64-rockchip64.config`); `olddefconfig` resolves new 7.4 symbols at build time. Both rewrite drivers, their tests and both IOMMU drivers stay on. 20 options drop out, mostly old file systems and protocols. The notable one is Android binder: 7.4 has only the Rust version, and this config has no Rust. **Replaced for the next build**, see [Pending config](#pending-config) |
 
 ```sh
 ./compile.sh kernel-patches-to-git BOARD=rock-5b BRANCH=bleedingedge \
@@ -60,6 +60,30 @@ since: the same reviews, fixes and reduction as the 6.18 packages, up to the
 The rebase from `v7.4-rc3` needed one merge by hand, in
 `drivers/iommu/vsi-iommu.c`
 ([what was kept from each side](../../../findings/2026-12-30-kernel-lines-on-6-18-71-and-7-4.md#the-one-merge-by-hand)).
+
+## Pending config
+
+Changed on 2026-12-30, not in `20261230`. The July config that was carried from package
+to package is replaced by Armbian's `linux-rockchip64-bleedingedge.config` at `a4a89b8a`
+(sha256 `77cf10a4c3f2e57d…`) with these deliberate differences only:
+
+- both rewrite drivers and their tests on, with `KUNIT=y`;
+- the mainline RGA driver off, because it conflicts with the rewrite;
+- `RUST` off. Armbian turns it on for the Android binder driver. Here nothing needs it,
+  and the package has no Rust build dependency.
+
+Against the old config, `olddefconfig` turns 40 options on, turns 5 off and changes 3.
+The 5 are the Unisoc Wi-Fi options that Armbian does not set. What matters on the ROCK 5B
+and belongs in the next changelog entry:
+
+- TCP uses CUBIC by default instead of Reno
+  ([finding](../../../findings/2026-08-01-armbian-rockchip64-defaults-tcp-reno.md)).
+- `RT_GROUP_SCHED_DEFAULT_DISABLED=y`, so that PipeWire gets real-time priority
+  ([finding](../../../findings/2026-12-30-rt-group-scheduling-blocks-pipewire-realtime.md)).
+- `REALTEK_PHY=y`, `BLK_DEV_DM=y`, `MODULE_ALLOW_BTF_MISMATCH=y` and Armbian's `LSM` list,
+  as in the [forward port](../kernel-forward-port/README.md#source-inputs).
+
+The rest are drivers for other boards. They have not been compiled in this package.
 
 ## Build
 
