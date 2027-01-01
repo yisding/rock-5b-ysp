@@ -207,10 +207,11 @@ The `/dev/rga` driver — session lifetime, userptr/dma-buf imports, and the 10-
 - [`2026-07-20`](2026-07-20-rga2-unmapped-page-table-dma-sync.md) — RGA2 syncs page-table memory through an unmapped DMA address
 - [`2026-07-17`](2026-07-17-rga-session-close-uaf.md) — RGA session-close force-free ignores refcounts; a leaked test handle exposed it as a kernel Oops
 
-### Clean-room rewrite drivers (77)
+### Clean-room rewrite drivers (78)
 
 The from-scratch MPP/RGA replacement: reviews, soft-CCU wedges, and reset/lifecycle races.
 
+- [`2027-01-01`](2027-01-01-rewrite-clock-started-before-the-hardware.md) — The rewrite drivers timed out frames that the hardware had not been given yet
 - [`2027-01-01`](2027-01-01-rewrite-recovery-suspend-and-the-av1-gap.md) — What recovery and suspend rest on in the rewrite drivers, and how AV1 could recover
 - [`2027-01-01`](2027-01-01-rewrite-why-so-many-iterations.md) — Why the rewrite drivers needed so many bugs and iterations
 - [`2026-12-30`](2026-12-30-kernel-lines-on-6-18-71-and-7-4.md) — Forward port and both rewrite lines moved to Linux 6.18.71 and 7.4, with an encoder fix in the rewrite
@@ -404,6 +405,7 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 <!-- findings-index:start -->
 - [`2027-01-01-rewrite-why-so-many-iterations.md`](2027-01-01-rewrite-why-so-many-iterations.md) — Why the rewrite drivers needed so many bugs and iterations
 - [`2027-01-01-rewrite-recovery-suspend-and-the-av1-gap.md`](2027-01-01-rewrite-recovery-suspend-and-the-av1-gap.md) — What recovery and suspend rest on in the rewrite drivers, and how AV1 could recover
+- [`2027-01-01-rewrite-clock-started-before-the-hardware.md`](2027-01-01-rewrite-clock-started-before-the-hardware.md) — The rewrite drivers timed out frames that the hardware had not been given yet
 - [`2027-01-01-librga-imsync-hides-failed-jobs.md`](2027-01-01-librga-imsync-hides-failed-jobs.md) — librga reported failed RGA jobs as finished, so FFmpeg delivered wrong frames; and FFmpeg dropped requests for RGA2
 - [`2027-01-01-ffmpeg-rkmpp-gives-up-before-the-driver.md`](2027-01-01-ffmpeg-rkmpp-gives-up-before-the-driver.md) — FFmpeg's rkmpp decoder gives up on a slow frame before the kernel driver does
 - [`2026-12-31-refactored-rewrite-drivers-first-board-run.md`](2026-12-31-refactored-rewrite-drivers-first-board-run.md) — Refactored rewrite drivers run on the board: conformance passes under KASAN, and overlapping decode frames are exact

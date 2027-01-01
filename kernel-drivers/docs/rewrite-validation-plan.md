@@ -30,7 +30,7 @@ and definition of done.
 > and on `f83a72ab6867` in a release configuration
 > ([2026-12-28](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
 > Open: injected faults, unbind under load, KCSAN, soak, performance, and any board
-> run of the mainline line. The refactored, unpublished drivers passed KUnit, conformance and
+> run of the mainline line. The refactored drivers, in no package yet, passed KUnit, conformance and
 > unbind under load on the board on 2026-12-31, under KASAN
 > ([finding](../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md)).
 

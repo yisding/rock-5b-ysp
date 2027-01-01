@@ -53,13 +53,13 @@ Writing registers is one small step in the middle.
 6. A scheduler picks a core that can do it and puts the job into a queue.
 7. When the core is free, the job goes into the core's **slot**. From then on
    every event of this core is about this job.
-8. The driver powers the core, writes registers or command words, arms a
-   deadline, and writes the start bit last.
+8. The driver powers the core, writes registers or command words, writes the
+   start bit, and only then sets a deadline.
 9. The ioctl may have returned long ago. Job, buffers and session must therefore
    live on without it.
 10. The hardware reads and writes memory by itself (**DMA**).
-11. It raises an interrupt. A short handler reads the status; a thread that may
-    sleep does the rest.
+11. It raises an interrupt. A short handler reads the status; a thread (MPP) or a
+    worker (RGA) that may sleep does the rest.
 12. The thread takes the job out of the slot, makes sure that the hardware is
     done with the memory, releases it, and publishes the result.
 13. When the last reference to the job is dropped, it is freed.
@@ -206,10 +206,17 @@ references like everything else: each successful get needs one put.
 | Context | May sleep | What it does here |
 |---------|-----------|-------------------|
 | ioctl | yes | copy, check, allocate, submit, close |
-| hard interrupt | no | read and acknowledge the status, note it, wake the thread |
-| interrupt thread | yes | end the run: read results, reset if needed, power off, complete |
-| work item | yes | deadline, IOMMU fault, fences, scheduling |
+| hard interrupt | no | read and acknowledge the status, note it, wake the thread or queue the work |
+| interrupt thread (MPP) | yes | end the run: read results, reset if needed, power off, complete |
+| work item | yes | deadline, IOMMU fault, fences, scheduling; in RGA every end of a run |
 | IOMMU fault callback | no | note the fault, start the work item |
+
+An interrupt thread runs at real-time priority, by default on the CPU that takes the
+interrupt, and on this board that is CPU 0 for all of them. While it runs, no ordinary
+task gets that CPU. So it must be short. MPP's thread reads a few registers. RGA has to
+unmap pictures and start the next task, which takes milliseconds, so it does that in a
+worker. All workers of both drivers may run on any CPU. Lesson 6.6 says what happened
+before that was so.
 
 A hard interrupt cannot take a mutex, and nothing may sleep under a spinlock.
 Hence two kinds of lock per core: spinlocks for the few fields an interrupt reads

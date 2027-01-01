@@ -253,7 +253,7 @@ What each stack does with one stream today:
 |---|---|---|
 | Vendor MPP driver and our forward port, `fast_parse` on | both | yes |
 | Our rewrite as published, since `8fdb00c973403` | both, taking turns | no: one dispatched decode job per session |
-| Our refactored rewrite, unpublished | both | yes, [exact on the board](../../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md#overlapping-frames) |
+| Our refactored rewrite, in no package yet | both | yes, [exact on the board](../../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md#overlapping-frames) |
 | Mainline multicore series (§ 8) | one at a time | no: one job per context |
 
 The rewrite serializes because corruption persisted after start order was

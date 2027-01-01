@@ -230,7 +230,7 @@ reads a status word back from each descriptor and does not rely on the count.
   (D1 in the [consolidation plan](../../docs/rewrite-consolidation-plan.md);
   [test plan](../../mpp/docs/hard-ccu-test-plan.md)).
 - The larger single-stream gain is in SOFT: overlapping one session's frames
-  safely. The refactored, unpublished driver does that again, with a fix for the
+  safely. The refactored driver, in no package yet, does that again, with a fix for the
   [likely cause](../../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md#bugs-found-and-fixed)
   of the earlier corruption, and it is
   [exact on the board](../../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md#overlapping-frames).

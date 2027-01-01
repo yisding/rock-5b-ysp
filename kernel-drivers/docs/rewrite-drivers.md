@@ -67,7 +67,7 @@ comments contradict — see
 > required conformance set as the forward port, with identical librga output
 > ([finding](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
 > The remaining gaps are unbind under load, a KASAN run of the newest source, soak
-> and performance (§6). The refactored, unpublished drivers have passed the first two
+> and performance (§6). The refactored drivers, in no package yet, have passed the first two
 > ([finding](../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md)). The support repo now
 > has versioned wrappers for the official MPP test matrix, including generated
 > VP9 IVF input for explicit VP9 decode cases, official librga sample suite,
@@ -1489,8 +1489,8 @@ sealed MPP images plus immutable RGA task plans. The teaching
 [case study](./rewrite-driver-architecture/07-ownership-refactor-case-study.md)
 explains what that work solved, and what the refactor of December 2026 kept
 and dropped. Phase 6 source
-organization is done only on a [local, unpublished
-branch](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md), which
+organization is done only on a [branch of
+its own](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md), which
 [passed conformance on the board](../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md)
 on 2026-12-31. Phase 7 runtime qualification remains open.
 

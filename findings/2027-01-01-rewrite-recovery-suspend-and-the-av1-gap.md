@@ -93,7 +93,9 @@ clips. Both were checked without the decoder on 2027-01-01:
 
 ## Verification gate
 
-In this order, because each step can cost more than the one before:
+First a kernel that [does not time out good frames](2027-01-01-rewrite-clock-started-before-the-hardware.md#verification-gate):
+a false timeout resets a core, which is what these steps try to provoke under control. Then, in this order,
+because each step can cost more than the one before:
 
 1. Suspend and resume under load, on the KASAN kernel.
 2. `sudo EXPECT=clean bash rewrite-reset-contention.sh`: damaged H.265. In August

@@ -130,8 +130,9 @@ sequenceDiagram
     S->>R: rk_rga_run_start()
     R->>R: power on, map, finish the plan
     R->>E: emit command words
-    R->>R: arm deadline, forget old interrupts
+    R->>R: forget old interrupts
     R->>E: start
+    R->>R: arm deadline
     E-->>R: interrupt
     R->>R: rk_rga_run_claim(), rk_rga_run_end()
     R->>S: rk_rga_sched_run_done()
@@ -171,7 +172,7 @@ because RGA2 has to copy pages above 4 GiB. A job that is overtaken gains
 priority, so none waits for ever.
 
 **Run.** `rk_rga_run_start()` powers the core, maps the buffers, writes the
-command words, arms the deadline and starts the engine. Each step leaves a mark
+command words, starts the engine and arms the deadline. Each step leaves a mark
 in the run when it is done. `rk_rga_run_end()` undoes whatever has a mark, for a
 run that finished and for one that failed half way.
 
@@ -183,8 +184,8 @@ with an error after the first that fails; the rest is then not run.
 
 ```mermaid
 flowchart TB
-    IRQ["interrupt thread"]
-    REC["rk_rga_hw_recover_work()<br/>deadline, IOMMU fault"]
+    EV["interrupt, IOMMU fault: at once<br/>otherwise: at the deadline"]
+    WORK["rk_rga_hw_end_work()"]
     ABT["rk_rga_sched_abort()<br/>close, unbind, shutdown"]
     CLAIM{"rk_rga_run_claim()<br/>does the event concern<br/>the job in the slot?"}
     NONE["nothing to do"]
@@ -192,7 +193,8 @@ flowchart TB
     END["rk_rga_run_end(stopped)<br/>unmap, free commands, power off"]
     BACK["core marked dead<br/>job goes back into the slot<br/>with all that it has"]
     DONE["rk_rga_sched_run_done()<br/>next task, or complete"]
-    IRQ & REC & ABT --> CLAIM
+    EV --> WORK
+    WORK & ABT --> CLAIM
     CLAIM -- no --> NONE
     CLAIM -- yes --> RST
     RST -- "yes, or a clean end" --> END --> DONE
@@ -201,8 +203,14 @@ flowchart TB
 
 The slot is `hw->active`. Whoever takes the job out of it ends the run; everybody
 else finds the slot empty. `rk_rga_run_claim()` also decides whether an event is
-about this job at all. An interrupt counts only if one was recorded for this
-run. The deadline counts only if it has passed and no interrupt came.
+about this job at all: an interrupt or a fault was recorded for this run, or its
+deadline has passed. At the deadline it looks at the engine once more, because the task
+may be done and only its interrupt held up.
+
+One work item, `hw->end_work`, waits for all of these. It is armed with the deadline,
+and the interrupt and the fault hook send it off early. It runs at high priority on any
+CPU. An interrupt thread would be the usual choice, and was ours, until three of them
+kept CPU 0 from everybody else for most of a second ([lesson 6.6](04-design-lessons.md#66-start-first-then-the-clock)).
 
 The order in `rk_rga_run_end()` matters. Unmapping copies data back where a
 bounce buffer, a shadow page or a stage was used, and it needs the core powered,
@@ -293,9 +301,9 @@ Two rules surprise people:
 ### 4.7 When something goes wrong
 
 After an error, a missed deadline or an IOMMU fault, the engine is reset by
-`rk_rga_hw_reset_for_recovery()`. Three outcomes are possible. (One exception: if the
-deadline finds that the engine had finished after all, the task keeps its real
-result, which may be success.)
+`rk_rga_hw_reset_for_recovery()`. Three outcomes are possible. (If the deadline finds
+that the engine had finished after all, the task keeps its real result, and a good one
+needs no reset.)
 
 | Reset | IOMMU came back | What happens |
 |-------|-----------------|--------------|
@@ -356,8 +364,8 @@ rga->session_lock  -> session->job_lock -> lock of a fence
 | `rga->hw_lock` | the list of cores |
 | `rga->session_lock` | the list of open files |
 
-`disable_irq()` waits for the interrupt thread, and that thread takes `run_lock`.
-So the line is masked before `run_lock` is taken.
+The interrupt handler takes `job_lock` only. So whoever holds `run_lock` may mask the
+line and wait for the handler, which every reset does.
 
 ---
 

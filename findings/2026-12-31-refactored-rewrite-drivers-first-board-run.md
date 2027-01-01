@@ -1,7 +1,7 @@
 # Refactored rewrite drivers run on the board: conformance passes under KASAN, and overlapping decode frames are exact
 
 > Scope: refactored clean-room rewrite MPP and RGA drivers (status track 4), first run on a ROCK 5B
-> Source: local branch `rewrite-arch-6.18` at `3a94f0ec108f` on Linux 6.18.71, booted as
+> Source: branch `rewrite-arch-6.18` at `3a94f0ec108f` (on the fork: `655d10eb4f32`) on Linux 6.18.71, booted as
 > `6.18.71-video-rewrite-kasan-rockchip64` (`P9377-Cad24`)
 > Date: 2026-12-31
 > Trust: MEASURED, BOOT-VERIFIED, KASAN-CLEAN; PARTIAL (one pause is unexplained; suspend, a
@@ -79,11 +79,14 @@ whose address the engine cannot fetch, and the fuzzer sends many of those on pur
 jobs from the fuzzer's seeds gives exactly 271 such refusals, which is the whole difference.
 
 The published driver counts both at the same point, so the driver was wrong and not the test. It is
-fixed on the local branch in `395239395b91`. All 337 KUnit cases pass with the fix in a virtual machine,
+fixed on the branch in `395239395b91`. All 337 KUnit cases pass with the fix in a virtual machine,
 under KASAN, but that machine has no IOMMU and cannot count a success. **The stage has not been
 repeated on the board with the fix**, which needs a new kernel.
 
 ### One pause is unexplained
+
+> **2027-01-01:** probably explained. Interrupt threads of RGA kept the driver off CPU 0 for most of a second
+> ([finding](2027-01-01-rewrite-clock-started-before-the-hardware.md)).
 
 Once, during the overlap test under load, both decoder cores had a job that took 1.16 s, in the
 seconds around 22:34:47. Frames of that stream came up to 1.56 s apart. The output was right, and no
@@ -103,13 +106,13 @@ long in the driver. Neither is shown. A release build would tell whether the deb
   left alone.
 - The overlay case shows that the chain that faulted in August works with this driver. It was not run
   on the published one, where only a small overlay was tried by hand.
-- The drivers are still local. Nothing was pushed or packaged.
+- Nothing was pushed or packaged at the time.
 
 ## Evidence and reproduction
 
 - **Identity:** `uname -v` `#9`, `(g3a94f0ec108f)`; booted 2026-12-31 22:29; taint 262144 (KUnit only);
   configuration SHA-256 `a7517fc323584c3f217e96ea869882fe62ea985301f55a191ca2bb19e1244362`.
-- **Scripts:** the conformance scripts came from the local documentation branch `rewrite-arch-docs`
+- **Scripts:** the conformance scripts came from the documentation branch `rewrite-arch-docs`
   (`286af44`), which has the list of 148 + 189 cases. They differ from `main` only in comments.
 - **Exercise:** `run-conformance.sh` with the standard profile, then with `iommu-stress`,
   `ioctl-fuzz-kasan` and `recovery-stress`; then

@@ -6,7 +6,7 @@
 > board result
 > ([finding](../../findings/2026-12-23-rewrite-drivers-reduced-vm-checked.md)).
 > In the last days of December both drivers were split into files and refactored,
-> which does most of Phases 4 and 5. That work is local and unpublished
+> which does most of Phases 4 and 5. That work is on the branch `rewrite-arch-6.18` and in no package
 > ([finding](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md)).
 > On 2026-12-31 it passed conformance and unbind under load on the board, under KASAN
 > ([finding](../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md)); that is

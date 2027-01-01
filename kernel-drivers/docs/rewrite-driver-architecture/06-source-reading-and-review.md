@@ -37,9 +37,10 @@ current ones.
    `rk_rga_job_submit()` → `rk_rga_sched_queue()`.
 3. On the core: `rk_rga_sched_dispatch()` → `rk_rga_run_start()`.
 4. Memory: `rk_rga_run_map()`, then `rk_rga_run_unmap()`.
-5. The end: `rk_rga_irq_handler()` → `rk_rga_irq_thread()` → `rk_rga_run_claim()` →
+5. The end: `rk_rga_irq_handler()` → `rk_rga_hw_end_work()` → `rk_rga_run_claim()` →
    `rk_rga_run_end()` → `rk_rga_sched_run_done()`.
-6. Every other end: `rk_rga_hw_recover_work()` and `rk_rga_sched_abort()`.
+6. The same work ends a run after a fault or at its deadline; close and unbind use
+   `rk_rga_sched_abort()`.
 7. One operation through one engine: `rk_rga3_validate()` and `rk_rga3_emit()` for a
    plain copy.
 
@@ -63,8 +64,8 @@ For every change:
 3. Is it in the right file? If a scheduler needs to know the hardware, a hook or
    a property is missing.
 4. Does the driver change a request after it was checked?
-5. When START is written, is the deadline running and can the interrupt handler
-   already cope?
+5. When START is written, can the interrupt handler already cope? Does the deadline
+   start after it, and is it armed before anybody could end the job?
 6. Which events can meet here? Does the loser do nothing?
 7. Can an event for the last run hit this one?
 8. If step four of six fails, who undoes the first three?

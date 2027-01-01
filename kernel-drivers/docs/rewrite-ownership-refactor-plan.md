@@ -26,7 +26,7 @@ The priority is **ownership before convention**:
 > the board ([KASAN](../../findings/2026-12-17-rewrite-6-18-68-kasan-conformance-passes.md),
 > [release build](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
 > The Phase 6 file split exists only on
-> [unpublished branches](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md).
+> [a branch of its own](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md).
 > The [consolidation plan](rewrite-consolidation-plan.md) sets the order now.
 
 > **Tip update — 2026-12-16:** the maintained tips were

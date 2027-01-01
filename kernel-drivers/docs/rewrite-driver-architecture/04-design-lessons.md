@@ -89,17 +89,32 @@ mutex for the steps that sleep: starting, stopping, unmapping. The interrupt not
 the thread acts.
 
 If you mask an interrupt line and wait for its thread, do it before taking the
-mutex that the thread takes.
+mutex that the thread takes. RGA has no thread any more, and with it this rule went.
 
-### 6.6 Deadline first, START last
+### 6.6 START first, then the clock
 
 ```text
-job in the slot -> registers written -> deadline and timer -> window -> barrier -> START
+job in the slot -> registers written -> window -> barrier -> START -> deadline and timer
 ```
 
-After START an interrupt can come before the next line of C runs. Everything that
-handles it must be ready. Put these steps into one function, so that no backend
-can get them wrong.
+After START an interrupt can come before the next line of C runs. What its handler needs
+must be ready before, and that is the window. Put these steps into one function, so that
+no backend can get them wrong.
+
+The deadline used to come first, so that no start was ever unwatched. It sounds careful
+and was a bug. On 2027-01-01 a worker set the deadline of a frame and then lost its CPU to
+RGA's interrupt threads. 806 ms later it wrote START. The decoder needed 4.4 ms, but its
+500 ms were long over. That frame was lucky. Other jobs were timed out and their pictures
+damaged, very likely in the same way ([finding](../../../findings/2027-01-01-rewrite-clock-started-before-the-hardware.md)).
+
+Nothing is unwatched in the new order either. Whoever ends a job needs `run_lock`, and the
+one who starts it holds that until the timer is armed. Two questions help with every
+timeout:
+
+- Whose time does it measure? Between the two ends of the interval there should be nothing
+  but the hardware.
+- Who can take the CPU away in between? An ordinary task can lose it for as long as
+  real-time threads want it, by default up to 0.95 s in every second.
 
 ### 6.7 Check once, then do not change
 

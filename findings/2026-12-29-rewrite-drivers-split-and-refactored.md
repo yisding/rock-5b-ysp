@@ -2,8 +2,8 @@
 
 > Scope: clean-room rewrite MPP and RGA drivers (status track 4)
 > Source: `drivers/video/rockchip/{mpp,rga}-rewrite`; before: `72739c352be9`, one file for
-> each driver; after: `3a94f0ec108f` on the local branch `rewrite-arch-6.18`, 242 commits
-> on Linux 6.18.71
+> each driver; after: `3a94f0ec108f`, 242 commits on Linux 6.18.71;
+> on the fork since 2027-01-01 as `655d10eb4f32` on `rewrite-arch-6.18`
 > Date: 2026-12-29, brought up to date 2026-12-31
 > Trust: SOURCE-INSPECTED, COMPILE-VERIFIED, BOOT-VERIFIED; the drivers' logic checked in a
 > virtual machine and against simulated hardware; PARTIAL: suspend, a release build and long
@@ -15,11 +15,12 @@ overlapping frames exactly, and survive unbind under load
 to do. Everything below comes from before that run: from builds, from tests in a virtual machine,
 and from reading.
 
-**Not published.** The branches are local. The fork and the packages still have the one-file
-drivers. The [driver guide](../kernel-drivers/docs/rewrite-driver-architecture/README.md) and the
+**In no package yet.** Since 2027-01-01 the drivers are on the fork as `rewrite-arch-6.18`, a branch of
+their own. The packages and the two maintained rewrite branches still have the one-file drivers. The [driver guide](../kernel-drivers/docs/rewrite-driver-architecture/README.md) and the
 [architecture comparison](../kernel-drivers/docs/driver-architecture-comparison.md) describe the
 refactored drivers since 2026-12-30. All other documents here describe the published ones; the
-new build checks and test list are on a local documentation branch and land with the drivers.
+new build checks and test list are on the branch `rewrite-arch-docs` of this repository and land with
+the drivers. Its other documents are older than those on `main`.
 
 ## Result
 

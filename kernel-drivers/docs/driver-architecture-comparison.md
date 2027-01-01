@@ -16,7 +16,7 @@ for missing RGA features, the
 This document compares architecture, not just feature lists. The forward port was read at
 `rk3588-video-6.18@12a7da02bea83` (2026-07-26). The rewrite was read at `3a94f0ec108f`, after its
 [split and refactor](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md).
-**That version is not published.** It has had [one run on the board](../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md),
+**That version is on a branch of its own, `rewrite-arch-6.18`, and in no kernel package.** It has had [one run on the board](../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md),
 under KASAN, and passed conformance. The published rewrite has the
 same interface and the same hardware model, but one C file per driver and more bookkeeping
 for each run ([what differs](./rewrite-driver-architecture/README.md#which-drivers-this-guide-describes)).
@@ -291,7 +291,7 @@ flowchart TB
   q0["queue RGA3 core 0"]
   q1["queue RGA3 core 1"]
   q2["queue RGA2"]
-  run["rk_rga_run<br/>power on · map · plan · commands · deadline · start"]
+  run["rk_rga_run<br/>power on · map · plan · commands · start · deadline"]
   stop["one event takes the job<br/>out of the slot"]
   finish["rk_rga_run_end()<br/>unmap · free · power off"]
   next{"another task?"}
@@ -529,7 +529,7 @@ BSP-derived RGA                   rewrite RGA
 | Lines of driver code, without tests | MPP 17,633, RGA 22,431 (December 2026) | MPP 13,056, RGA 10,860 |
 | Lines of tests in the driver | none | MPP 10,894, RGA 13,326 |
 | ABI | documented outside the driver, and in vendor headers | `ABI.rst` beside each driver |
-| KUnit cases | none | MPP 148, RGA 193 |
+| KUnit cases | none | MPP 149, RGA 193 |
 | How it is verified | conformance on the board, sanitizer builds, hostile reproducers, production | the same suites on the board, after KUnit in a virtual machine and a comparison on simulated hardware |
 
 The two layouts look alike now. The difference is what a file may do. In the rewrite each

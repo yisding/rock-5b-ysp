@@ -104,7 +104,7 @@ Implementation is not complete until the rewrite passes all of the following:
 
 ## What was built (2027-01-01)
 
-The refactored RGA driver has the fallback since local commit `5abd2673c33f` on
+The refactored RGA driver has the fallback since `0d44ba96b97d` on
 `rewrite-arch-6.18`, in a file of its own, `rga_stage.c`. The published rewrite
 drivers do not have it. The design changed in five places:
 

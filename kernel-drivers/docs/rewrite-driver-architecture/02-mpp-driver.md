@@ -140,8 +140,9 @@ sequenceDiagram
     B->>R: install job, power on
     B->>H: write registers
     B->>R: rk_mpp_hw_start()
-    R->>R: arm watchdog, open register window
+    R->>R: open register window
     R->>H: START
+    R->>R: arm watchdog
     H-->>R: interrupt
     R->>B: ops->progress, ops->collect
     R->>R: rk_mpp_hw_retire()
@@ -179,8 +180,9 @@ takes the same lock, so the job is either refused or found and ended by the remo
 Jobs of one session start in the order they were sent, on whichever cores.
 `rk_mpp_hw_start_job()` is the only way onto a core. The backend writes the
 registers, and `rk_mpp_hw_start()` does the last steps in an order that matters:
-deadline and watchdog, register window, write barrier, START. From the moment of
-START an interrupt can come, so everything that handles one must be ready. An AV1
+register window, write barrier, START, deadline and watchdog. From the moment of
+START an interrupt can come, so the window must be open. The deadline comes after it,
+so that the time the driver itself needs is not taken from the frame ([lesson 6.6](04-design-lessons.md#66-start-first-then-the-clock)). An AV1
 frame that goes through the compressor has a start function of its own (§3.10).
 
 The core keeps register values between jobs. So if a job leaves out a register that
