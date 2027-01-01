@@ -141,8 +141,9 @@ Then run, on the debug kernel:
 - `rewrite-recovery-stress.sh`: kill and close, reset-opener, unbind and
   rebind;
 - corrupt-stream decode for H.264 and HEVC with
-  `rewrite-corrupt-stream.py`, and an equivalent payload corruptor for the
-  VP9 and AV1 IVF inputs, which does not exist yet;
+  `rewrite-corrupt-stream.py`, and for AV1 with `rewrite-av1-recovery.sh`
+  (written 2027-01-01, not yet run on the board). There is no payload corruptor
+  for VP9 yet;
 - the fail-nth ioctl mutator;
 - suspend with an asynchronous RGA job pending;
 - each injection knob, once and then in a loop.
@@ -174,7 +175,10 @@ that a fatal signal ends the wait.
 - **AV1 after an error** (M1). If Phase 1 shows the engine idle at an error
   interrupt across repeated injected errors, with no later fault or stray
   interrupt, drop terminal isolation for that case and keep it for timeout and
-  IOMMU fault, where the engine may still be running.
+  IOMMU fault, where the engine may still be running. A simpler way may cover all
+  three: power the AV1 domain off, which
+  [asks the bus to go idle first](../../findings/2027-01-01-rewrite-recovery-suspend-and-the-av1-gap.md),
+  and isolate only if it stays on.
 - **Silent leaks get a counter.** Each `WARN_ON_ONCE` whose failure branch
   leaks a job increments a debugfs counter. The AV1 header-model `WARN_ONCE`
   (M5) is a one-time info message since 2026-12-20.

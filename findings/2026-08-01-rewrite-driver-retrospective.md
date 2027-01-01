@@ -14,6 +14,10 @@
 > KUnit findings, **INFERRED** for the architectural assessment, **DESIGN** for
 > the counterfactual implementation plan.
 
+> **Update 2027-01-01:** the [follow-up](2027-01-01-rewrite-why-so-many-iterations.md)
+> looks at what happened next: the order was wrong again in August, and most of the
+> ownership machinery built then has been removed.
+
 ## Result
 
 The rewrite chose the right **ownership direction** and the wrong

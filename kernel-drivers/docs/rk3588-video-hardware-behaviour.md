@@ -287,12 +287,20 @@ pulse has retired every outstanding VCD/AFBC DMA transaction. There is no
 register to read that answers "is it safe now".
 
 The practical consequence is that abnormal recovery on AV1 cannot be proven
-correct from the hardware side, only assumed. The rewrite driver therefore
+correct from the decoder's own registers, only assumed. The rewrite driver therefore
 keeps AV1 recovery fail-closed — it counts the unproven case
 (`av1_reset_idle_unproven_count`) and terminally isolates the block rather than
 returning it to service. That is a deliberate capability sacrifice standing in
-for hardware evidence that does not exist; if a TRM ever supplies the
-handshake, that is the code to revisit.
+for evidence that the driver does not have.
+
+**The power controller may supply it** (read from the source on 2027-01-01, not
+tried). Before `rockchip_pd_power()` switches a domain off, it asks the domain's bus
+interface to go idle and waits for the answer; without it the domain stays on. AV1
+has a power domain of its own, shared only with its IOMMU. So a domain that is off
+would be the proof. See the
+[finding](../../findings/2027-01-01-rewrite-recovery-suspend-and-the-av1-gap.md),
+which also has the test to run first: how the decoder reacts to a damaged frame is
+not known.
 
 Because any AV1 reset is terminal, the driver must not issue one for a merely
 administrative reason. Since the 2026-11-22 rewrite tips, session
@@ -472,8 +480,8 @@ Honest gaps, so nobody re-derives them as if they were settled:
   2026-08-05, and `fbe518fa7995` later corrected a skipped TLB flush in the IOMMU
   driver. This repeated test has not been rerun on any of them, and the
   cross-track comparison is not a strict single-variable bisection.
-- **Whether AV1 has any idle proof at all**, or whether fail-closed recovery is
-  permanent.
+- **Whether powering the AV1 domain off works as an idle proof** (§6), also while
+  the decoder hangs, and how the decoder reacts to a damaged frame at all.
 - **Why core 0 tops out at a lower width than core 1 (§8a).** Two candidates
   remain: RCB spill crossing the 4 GiB edge on core 0, or a silicon/clock
   difference between the cores. One experiment separates them — swap the two

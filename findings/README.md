@@ -207,10 +207,12 @@ The `/dev/rga` driver — session lifetime, userptr/dma-buf imports, and the 10-
 - [`2026-07-20`](2026-07-20-rga2-unmapped-page-table-dma-sync.md) — RGA2 syncs page-table memory through an unmapped DMA address
 - [`2026-07-17`](2026-07-17-rga-session-close-uaf.md) — RGA session-close force-free ignores refcounts; a leaked test handle exposed it as a kernel Oops
 
-### Clean-room rewrite drivers (75)
+### Clean-room rewrite drivers (77)
 
 The from-scratch MPP/RGA replacement: reviews, soft-CCU wedges, and reset/lifecycle races.
 
+- [`2027-01-01`](2027-01-01-rewrite-recovery-suspend-and-the-av1-gap.md) — What recovery and suspend rest on in the rewrite drivers, and how AV1 could recover
+- [`2027-01-01`](2027-01-01-rewrite-why-so-many-iterations.md) — Why the rewrite drivers needed so many bugs and iterations
 - [`2026-12-30`](2026-12-30-kernel-lines-on-6-18-71-and-7-4.md) — Forward port and both rewrite lines moved to Linux 6.18.71 and 7.4, with an encoder fix in the rewrite
 - [`2026-12-30`](2026-12-30-rk3588-media-driver-design-choices.md) — Why the BSP, rewrite, mainline, and maxline media drivers differ, and what each is good for
 - [`2026-12-30`](2026-12-30-rewrite-rga-scope-against-the-bsp.md) — RGA features the rewrite lacks against the BSP: rare modes, parallel tasks, and physical addresses, which should stay out
@@ -357,10 +359,11 @@ libavcodec VA-API consumers without per-application RKMPP codec patches.
 - [`2026-08-04`](2026-08-04-google-chrome-rockchip-vaapi-green-stable-export.md) — Google Chrome reaches rockchip-vaapi; green H.264 was a retained pre-decode DMA-BUF, and the source fix preserves that storage
 - [`2026-08-04`](2026-08-04-vaapi-interlaced-decode-broken-by-iep2-enablement.md) — Enabling IEP2 broke interlaced VA-API decode by un-masking a driver defect: MPP's decoder deinterlacer is 1:N, VA-API decode is 1:1
 
-### FFmpeg, MPP userspace, and Kodi (4)
+### FFmpeg, MPP userspace, and Kodi (5)
 
 The userspace codec libraries and the media applications that consume them.
 
+- [`2027-01-01`](2027-01-01-ffmpeg-rkmpp-gives-up-before-the-driver.md) — FFmpeg's rkmpp decoder gives up on a slow frame before the kernel driver does
 - [`2027-01-01`](2027-01-01-librga-imsync-hides-failed-jobs.md) — librga reported failed RGA jobs as finished, so FFmpeg delivered wrong frames; and FFmpeg dropped requests for RGA2
 - [`2026-08-07`](2026-08-07-ffmpeg-rkrga-failures-are-latent-pts-and-checker-defects.md) — FFmpeg rkrga conformance failures are latent PTS and checker defects exposed by suite strictness; kernel #8 exonerated
 - [`2026-08-06`](2026-08-06-rewrite-kasan-media-suite-userspace-fixes-and-intermittent-h264.md) — Rewrite KASAN media rerun fixes two GStreamer userspace gaps but exposes intermittent H.26x decode output
@@ -399,7 +402,10 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 `status.md` always uses current numbers.
 
 <!-- findings-index:start -->
+- [`2027-01-01-rewrite-why-so-many-iterations.md`](2027-01-01-rewrite-why-so-many-iterations.md) — Why the rewrite drivers needed so many bugs and iterations
+- [`2027-01-01-rewrite-recovery-suspend-and-the-av1-gap.md`](2027-01-01-rewrite-recovery-suspend-and-the-av1-gap.md) — What recovery and suspend rest on in the rewrite drivers, and how AV1 could recover
 - [`2027-01-01-librga-imsync-hides-failed-jobs.md`](2027-01-01-librga-imsync-hides-failed-jobs.md) — librga reported failed RGA jobs as finished, so FFmpeg delivered wrong frames; and FFmpeg dropped requests for RGA2
+- [`2027-01-01-ffmpeg-rkmpp-gives-up-before-the-driver.md`](2027-01-01-ffmpeg-rkmpp-gives-up-before-the-driver.md) — FFmpeg's rkmpp decoder gives up on a slow frame before the kernel driver does
 - [`2026-12-31-refactored-rewrite-drivers-first-board-run.md`](2026-12-31-refactored-rewrite-drivers-first-board-run.md) — Refactored rewrite drivers run on the board: conformance passes under KASAN, and overlapping decode frames are exact
 - [`2026-12-30-rt-group-scheduling-blocks-pipewire-realtime.md`](2026-12-30-rt-group-scheduling-blocks-pipewire-realtime.md) — The forward-port kernel refuses real-time priority to PipeWire
 - [`2026-12-30-rk3588-npu-drivers-ports-and-rocket.md`](2026-12-30-rk3588-npu-drivers-ports-and-rocket.md) — The RK3588 NPU already has working vendor-ABI ports and open LLM runtimes; maxline can take rocket DVFS now
