@@ -232,7 +232,8 @@ reads a status word back from each descriptor and does not rely on the count.
 - The larger single-stream gain is in SOFT: overlapping one session's frames
   safely. The refactored, unpublished driver does that again, with a fix for the
   [likely cause](../../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md#bugs-found-and-fixed)
-  of the earlier corruption. It has not run on the board.
+  of the earlier corruption, and it is
+  [exact on the board](../../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md#overlapping-frames).
 
 ---
 

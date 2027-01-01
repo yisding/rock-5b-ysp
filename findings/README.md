@@ -207,14 +207,15 @@ The `/dev/rga` driver — session lifetime, userptr/dma-buf imports, and the 10-
 - [`2026-07-20`](2026-07-20-rga2-unmapped-page-table-dma-sync.md) — RGA2 syncs page-table memory through an unmapped DMA address
 - [`2026-07-17`](2026-07-17-rga-session-close-uaf.md) — RGA session-close force-free ignores refcounts; a leaked test handle exposed it as a kernel Oops
 
-### Clean-room rewrite drivers (74)
+### Clean-room rewrite drivers (75)
 
 The from-scratch MPP/RGA replacement: reviews, soft-CCU wedges, and reset/lifecycle races.
 
 - [`2026-12-30`](2026-12-30-kernel-lines-on-6-18-71-and-7-4.md) — Forward port and both rewrite lines moved to Linux 6.18.71 and 7.4, with an encoder fix in the rewrite
 - [`2026-12-30`](2026-12-30-rk3588-media-driver-design-choices.md) — Why the BSP, rewrite, mainline, and maxline media drivers differ, and what each is good for
 - [`2026-12-30`](2026-12-30-rewrite-rga-scope-against-the-bsp.md) — RGA features the rewrite lacks against the BSP: rare modes, parallel tasks, and physical addresses, which should stay out
-- [`2026-12-29`](2026-12-29-rewrite-drivers-split-and-refactored.md) — Rewrite drivers split into many files and refactored; checked against simulated hardware, not yet on the board
+- [`2026-12-31`](2026-12-31-refactored-rewrite-drivers-first-board-run.md) — Refactored rewrite drivers run on the board: conformance passes under KASAN, and overlapping decode frames are exact
+- [`2026-12-29`](2026-12-29-rewrite-drivers-split-and-refactored.md) — Rewrite drivers split into many files and refactored
 - [`2026-12-28`](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md) — Rewrite 6.18 PPA alpha boots and passes conformance; its RGA output matches the forward port
 - [`2026-12-23`](2026-12-23-rewrite-drivers-reduced-vm-checked.md) — Rewrite drivers reduced by 13 percent; two RGA defects fixed; hard CCU left alone
 - [`2026-12-23`](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md) — Third rewrite review: 19 defects fixed on both lines; stale IOMMU translations and misplaced overlays lead the list
@@ -397,12 +398,13 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 `status.md` always uses current numbers.
 
 <!-- findings-index:start -->
+- [`2026-12-31-refactored-rewrite-drivers-first-board-run.md`](2026-12-31-refactored-rewrite-drivers-first-board-run.md) — Refactored rewrite drivers run on the board: conformance passes under KASAN, and overlapping decode frames are exact
 - [`2026-12-30-rt-group-scheduling-blocks-pipewire-realtime.md`](2026-12-30-rt-group-scheduling-blocks-pipewire-realtime.md) — The forward-port kernel refuses real-time priority to PipeWire
 - [`2026-12-30-rk3588-npu-drivers-ports-and-rocket.md`](2026-12-30-rk3588-npu-drivers-ports-and-rocket.md) — The RK3588 NPU already has working vendor-ABI ports and open LLM runtimes; maxline can take rocket DVFS now
 - [`2026-12-30-rk3588-media-driver-design-choices.md`](2026-12-30-rk3588-media-driver-design-choices.md) — Why the BSP, rewrite, mainline, and maxline media drivers differ, and what each is good for
 - [`2026-12-30-rewrite-rga-scope-against-the-bsp.md`](2026-12-30-rewrite-rga-scope-against-the-bsp.md) — RGA features the rewrite lacks against the BSP: rare modes, parallel tasks, and physical addresses, which should stay out
 - [`2026-12-30-kernel-lines-on-6-18-71-and-7-4.md`](2026-12-30-kernel-lines-on-6-18-71-and-7-4.md) — Forward port and both rewrite lines moved to Linux 6.18.71 and 7.4, with an encoder fix in the rewrite
-- [`2026-12-29-rewrite-drivers-split-and-refactored.md`](2026-12-29-rewrite-drivers-split-and-refactored.md) — Rewrite drivers split into many files and refactored; checked against simulated hardware, not yet on the board
+- [`2026-12-29-rewrite-drivers-split-and-refactored.md`](2026-12-29-rewrite-drivers-split-and-refactored.md) — Rewrite drivers split into many files and refactored
 - [`2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md`](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md) — Rewrite 6.18 PPA alpha boots and passes conformance; its RGA output matches the forward port
 - [`2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md`](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md) — Third rewrite review: 19 defects fixed on both lines; stale IOMMU translations and misplaced overlays lead the list
 - [`2026-12-23-rewrite-drivers-reduced-vm-checked.md`](2026-12-23-rewrite-drivers-reduced-vm-checked.md) — Rewrite drivers reduced by 13 percent; two RGA defects fixed; hard CCU left alone

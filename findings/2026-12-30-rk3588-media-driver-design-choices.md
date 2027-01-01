@@ -153,6 +153,7 @@ the [NPU survey](2026-12-30-rk3588-npu-drivers-ports-and-rocket.md).
 - Nothing here was measured on hardware for this finding.
 - "BSP" support means that the driver has the code, not that each mode was
   tested here.
-- The refactored rewrite has not run on the board. Its figures are from a local
-  tree and will change.
+- The refactored rewrite first ran on the board a day later
+  ([result](2026-12-31-refactored-rewrite-drivers-first-board-run.md)). Its figures here are
+  from a local tree and will change.
 - Effort on other chips is a judgment. No such port was tried.

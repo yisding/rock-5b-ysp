@@ -96,11 +96,12 @@ if [ "$FFMPEG_REQUIRE_AV1" = "1" ]; then
 else
 	diagnostic_cases_default="$diagnostic_cases_default $av1_cases_default"
 fi
-# ffmpeg_filter_overlay_rkrga_alpha is opt-in until it has passed on a rewrite
-# kernel.  In August 2026 the direct NV12 blend went to RGA2, whose bounce path
+# ffmpeg_filter_overlay_rkrga_alpha is opt-in until it has passed on a published
+# rewrite kernel.  In August 2026 the direct NV12 blend went to RGA2, whose bounce path
 # cannot map >=256KiB SWIOTLB segments, and the RGBA-intermediate chain faulted
 # the RGA3 IOMMU (fdb60000.rga, iova 0x1e100), which also trips the dmesg scan of
-# a privileged run.  Since 2026-12-28 a small overlay works when run by hand.
+# a privileged run.  Since 2026-12-28 a small overlay works when run by hand,
+# and on 2026-12-31 this case passed with the refactored, unpublished driver.
 # The case itself is valid (RGB overlay pad, consistent BT.601 legs): run it with
 # FFMPEG_RUN_OVERLAY_BLEND=1, and promote it to required if it passes.
 if [ "$FFMPEG_RUN_OVERLAY_BLEND" = "1" ]; then

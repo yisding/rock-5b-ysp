@@ -42,7 +42,7 @@ Two ideas were right and are still in the code:
 | records of proof how an attempt ended | the return value of the stop function |
 | reset epochs and reset domains | one lock for all reset lines; the register window closes first |
 | cluster object with power leases | the coordinator is held like a core; hard CCU has a file of its own |
-| "one decode per session" ticket | gone from the code; buffers have the same address on both cores (**not yet tested on the board**) |
+| "one decode per session" ticket | gone from the code; buffers have the same address on both cores ([exact on the board](../../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md#overlapping-frames)) |
 | run-time check that nobody changes a checked register image | gone; it could never fail |
 | per-backend start functions that repeat the last steps | `rk_mpp_hw_start()`, `rk_rga_run_go()` |
 | script with a list of accepted source lines | [a short table of who may touch what](05-observability-and-testing.md#93-the-layering-check) |

@@ -253,7 +253,7 @@ What each stack does with one stream today:
 |---|---|---|
 | Vendor MPP driver and our forward port, `fast_parse` on | both | yes |
 | Our rewrite as published, since `8fdb00c973403` | both, taking turns | no: one dispatched decode job per session |
-| Our refactored rewrite, unpublished | both | yes, **not yet tested on the board** |
+| Our refactored rewrite, unpublished | both | yes, [exact on the board](../../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md#overlapping-frames) |
 | Mainline multicore series (§ 8) | one at a time | no: one job per context |
 
 The rewrite serializes because corruption persisted after start order was
@@ -354,9 +354,10 @@ counts, and none has been run here. 8K60 has the pixel rate of 4K at 240 fps, so
   and the stack. Scaling from 4K also ignores memory bandwidth and display.
 - **On our kernels** (`INFERRED`), the published rewrite should fall short of 8K60
   on one stream because it never overlaps that stream's frames. The forward port does
-  overlap them, so it has a chance, and so does the refactored rewrite if its overlap
-  passes on the board. VP9 is the exception on both, because our
-  MPP pin turns `fast_parse` off for it. None of this was measured.
+  overlap them, so it has a chance, and so does the refactored rewrite: in a debug
+  kernel it decoded one 4K stream at 298 fps (H.264) and 364 fps (HEVC), which scales to
+  74 and 91 at 8K. VP9 is the exception on both, because our
+  MPP pin turns `fast_parse` off for it. 8K itself was not measured.
 
 Reviews with 8K files add little. CNX Software played 8K30 HEVC cleanly, but an
 8K24 VP9 file froze at times. A Ugoos SK3 review ticks off many 8K60 files as
@@ -441,9 +442,11 @@ for any capability.
   `rkvdec2_hard_ccu_prepare`/`_enqueue`/`_dequeue`/`_worker`). An earlier answer
   here also said there was no dependency gate; there is one, in the decoder
   registers rather than in the driver.
-- **OPEN:** whether the rewrite decodes correctly once the frames of one session
-  overlap again. The likely cause of the earlier corruption, two addresses for one
-  buffer (§ 7), is gone in the refactored driver; the board test is still to be done.
+- **RESOLVED for the refactored rewrite (2026-12-31):** it decodes correctly with the
+  frames of one session overlapping
+  ([board result](../../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md#overlapping-frames)).
+  The likely cause of the earlier corruption, two addresses for one buffer (§ 7), is gone there.
+  The published driver still has it, and the limit.
 - The corruption mechanism (§ 7 footnote) is inferred from the patch shape.
 - Vendor findings are from `develop-6.1`; other branches may differ.
 - Framework-slot design (§ 4) is a sketch, not the path taken — the posted series

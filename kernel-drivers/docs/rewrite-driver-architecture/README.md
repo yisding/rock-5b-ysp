@@ -11,15 +11,16 @@ This is a teaching guide, not a status ledger.
 There are two versions of the rewrite drivers. This guide describes the newer one,
 as it is after the
 [refactor of December 2026](../../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md).
-**That version is not published and has not run on the board yet.**
+**That version is not published.** It first ran on the board on 2026-12-31, where it
+[passed conformance under KASAN](../../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md).
 
 | | Published drivers | Refactored drivers (this guide) |
 |---|---|---|
 | Source | `rk3588-rewrite-6.18` and `rk3588-rewrite-mainline` on the [fork](../../../docs/source-trees.md#8-rewrite-driver-tree) | local branch `rewrite-arch-6.18` at `3a94f0ec108f` |
-| Runs in | the alpha kernels of the PPAs, and on the board | a virtual machine; the first board kernel was built on 2026-12-30 |
+| Runs in | the alpha kernels of the PPAs, and on the board | a virtual machine, and one debug kernel on the board |
 | Files | one C file per driver, about 24,000 lines with its tests | one directory per driver, one file per subject |
 | How a job ends | an object for each attempt keeps its state and proofs | the job sits in the slot of its core, and one function ends it |
-| Frames of one decode stream | one at a time on the hardware | may overlap on both decoder cores |
+| Frames of one decode stream | one at a time on the hardware | overlap on both decoder cores |
 | KUnit cases | 112 MPP and 155 RGA | 148 MPP and 189 RGA |
 | Guide | [this directory before the change](https://github.com/yisding/rock-5b-ysp/tree/69c86cc/kernel-drivers/docs/rewrite-driver-architecture) | these chapters |
 

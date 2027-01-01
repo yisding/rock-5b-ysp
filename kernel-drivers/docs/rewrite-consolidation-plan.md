@@ -6,10 +6,11 @@
 > board result
 > ([finding](../../findings/2026-12-23-rewrite-drivers-reduced-vm-checked.md)).
 > In the last days of December both drivers were split into files and refactored,
-> which does most of Phases 4 and 5. That work is local, unpublished and has not run
-> on the board
+> which does most of Phases 4 and 5. That work is local and unpublished
 > ([finding](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md)).
-> Phases 0–2 have not started. The register rows that
+> On 2026-12-31 it passed conformance and unbind under load on the board, under KASAN
+> ([finding](../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md)); that is
+> the first item of Phase 0, for the refactored drivers. The rest of Phases 0–2 has not started. The register rows that
 > needed neither a board result nor an owner decision were fixed on 2026-12-22
 > ([finding](../../findings/2026-12-22-rewrite-bug-hunt-fixes-and-ownership-subtraction.md))
 > and 2026-12-23
@@ -24,7 +25,8 @@
 >
 > **Trust:** DESIGN. The changes of 2026-12-22 and 2026-12-23 passed conformance on the board
 > in a release build ([2026-12-28](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
-> The split and refactored drivers have run only in a KVM guest.
+> The split and refactored drivers passed it under KASAN
+> ([2026-12-31](../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md)).
 
 ## Objective
 

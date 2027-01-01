@@ -1,15 +1,19 @@
-# Rewrite drivers split into many files and refactored; checked against simulated hardware, not yet on the board
+# Rewrite drivers split into many files and refactored
 
 > Scope: clean-room rewrite MPP and RGA drivers (status track 4)
 > Source: `drivers/video/rockchip/{mpp,rga}-rewrite`; before: `72739c352be9`, one file for
 > each driver; after: `3a94f0ec108f` on the local branch `rewrite-arch-6.18`, 242 commits
 > on Linux 6.18.71
-> Date: 2026-12-29, brought up to date 2026-12-30
-> Trust: SOURCE-INSPECTED, COMPILE-VERIFIED; the drivers' logic checked in a virtual machine
-> and against simulated hardware; PARTIAL: not run on the board
+> Date: 2026-12-29, brought up to date 2026-12-31
+> Trust: SOURCE-INSPECTED, COMPILE-VERIFIED, BOOT-VERIFIED; the drivers' logic checked in a
+> virtual machine and against simulated hardware; PARTIAL: suspend, a release build and long
+> runs are open
 
-**Board result: open.** The refactored drivers HAVE NOT RUN ON THE BOARD yet. Everything
-below comes from builds, from tests in a virtual machine, and from reading.
+**Board result, 2026-12-31: good so far.** Under KASAN and lockdep they pass conformance, decode
+overlapping frames exactly, and survive unbind under load
+([first board run](2026-12-31-refactored-rewrite-drivers-first-board-run.md)). Suspend, a release build and a long run are still
+to do. Everything below comes from before that run: from builds, from tests in a virtual machine,
+and from reading.
 
 **Not published.** The branches are local. The fork and the packages still have the one-file
 drivers. The [driver guide](../kernel-drivers/docs/rewrite-driver-architecture/README.md) and the
@@ -83,8 +87,8 @@ were read, and repeats were clean. The cause was not found.
 
 For programs:
 
-- **One decode stream may use both decoder cores at once** (in the code; **not yet tested on the
-  board**, see below).
+- **One decode stream may use both decoder cores at once** ([exact on the
+  board](2026-12-31-refactored-rewrite-drivers-first-board-run.md#overlapping-frames)).
 - Rare errors have other numbers: running out of memory while importing a buffer is now reported
   as such, and an RGA request that is closed while it moves to another core ends with `-EFAULT`.
 - If several acquire fences of an RGA request fail, the first one in the request counts.
@@ -121,7 +125,8 @@ published drivers; they come with the refactored ones. The exception is the
   is a likely cause of the
   [corruption](2026-08-07-rewrite-mpp-same-session-dual-core-dispatch-race.md) that led to the
   limit of one decode job per session. A buffer is now mapped once per address space, and the limit
-  is gone from the code. **That the picture is right with overlapping frames is still open.**
+  is gone from the code. On the board the picture is
+  [right with overlapping frames](2026-12-31-refactored-rewrite-drivers-first-board-run.md#overlapping-frames).
 - After a core had been removed, a cached import could keep an address that was no longer valid.
 - A failed probe of an MPP core freed a structure before the IOMMU fault handler that uses it was
   removed.
@@ -150,10 +155,11 @@ are replaced by one short rule table, `rewrite-layering-check.py`, on the docume
 
 ## Boundary
 
-- **Nothing here has run on an RK3588.** The simulation has no real clocks, resets, caches or
+- **The checks above did not use an RK3588.** The simulation has no real clocks, resets, caches or
   IOMMU. It runs one thread, never suspends, and its cores always stop.
-- Bit-exact output, speed, suspend, unbind under load, recovery after a real timeout or IOMMU
-  fault: all of it has to be measured again. The results of 2026-12-28 belong to the old code.
+- The [board run](2026-12-31-refactored-rewrite-drivers-first-board-run.md) covers bit-exact output, decoding speed and
+  unbind under load. Suspend, and recovery after a real timeout or IOMMU fault, are still to be
+  measured.
 - Hard CCU has never run on hardware, before or after.
 - Several known defects are still there, among them the loss of AV1 until reboot after one error.
   They are in the [consolidation plan](../kernel-drivers/docs/rewrite-consolidation-plan.md).
@@ -173,7 +179,7 @@ are replaced by one short rule table, `rewrite-layering-check.py`, on the docume
 ## The kernel for the board test
 
 Built on 2026-12-30 with the `rewrite-debug` flavor of `build-kernel.sh`, from the final
-commit. **Not installed or booted yet.**
+commit. Booted on 2026-12-31 ([result](2026-12-31-refactored-rewrite-drivers-first-board-run.md)).
 
 | Item | Value |
 |---|---|
@@ -199,4 +205,5 @@ On one boot of that kernel, then again on a release kernel:
 4. Unbind and rebind of each core, and suspend and resume, while jobs run.
 5. A short RGA copy in a loop is not slower than before.
 
-Then replace the line "Board result" at the top.
+On 2026-12-31, on the KASAN kernel, 1, 2 and 3 passed, and so did the unbind part of 4, for three
+of the cores ([result](2026-12-31-refactored-rewrite-drivers-first-board-run.md)). Suspend, 5, and everything on a release kernel are open.

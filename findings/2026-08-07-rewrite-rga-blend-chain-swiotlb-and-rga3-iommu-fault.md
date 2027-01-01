@@ -6,13 +6,17 @@
 > Trust: MEASURED, SOURCE-INSPECTED, PARTIAL; RGA3 candidate fix
 > COMPILE-VERIFIED only
 
+> **Update 2026-12-31:** the opt-in suite case passed twice on the refactored,
+> unpublished driver under KASAN, with an empty kernel log
+> ([result](2026-12-31-refactored-rewrite-drivers-first-board-run.md)). It has not been run on the
+> published driver.
+
 > **Update 2026-12-30:** `overlay_rkrga` works on the board since the
 > [2026-12-28 run](2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md):
 > a small image at 64,32 gave correct NV12 and RGBA output. That kernel has the
 > barrier below and the overlay placement fix of the
 > [third review](2026-12-23-rewrite-third-review-iotlb-and-overlay-placement.md).
-> Which change cured the fault was not tested, and the opt-in suite case itself
-> was not run again. RGA2 still cannot map a 1 MiB DMA-BUF segment above 4 GiB;
+> Which change cured the fault was not tested. RGA2 still cannot map a 1 MiB DMA-BUF segment above 4 GiB;
 > such a job moves to RGA3 when it can.
 
 > **Source follow-up 2026-08-08:** the rewrite started RGA hardware immediately

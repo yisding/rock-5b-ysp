@@ -75,8 +75,9 @@ the rewrite: default, option, or removed.
 - Proving that hard CCU works on every RK3588 board or firmware.
 - AV1 and the encoders. They do not use this CCU.
 - Changing the soft-CCU path. Two frames of one stream may now be on the two
-  cores at the same time, in both modes. That is not yet tested on the board
-  either, and it must pass in soft mode first: soft mode is the reference here
+  cores at the same time, in both modes. In soft mode, which is the reference here,
+  that [passed on the board](../../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md#overlapping-frames)
+  on 2026-12-31
   ([why it was limited before](../../../findings/2026-08-07-rewrite-mpp-same-session-dual-core-dispatch-race.md)).
 
 ## What is checked and what is assumed
@@ -256,7 +257,7 @@ stage 1.
 | A. Prepare and measure the ceiling (stage 0) | Soft baseline hashes, noise level, and the busy share of both cores. | Serial console, rescue SD card. | Planned. |
 | B. Control run with Rockchip's driver (stages 1 and 2) | Hard mode works or fails on this board, with a soft/hard comparison. | Phase A. | Planned. |
 | **Gate 1** | Continue only if the [early exits](#early-exits) do not apply. | A and B. | |
-| C. Fix V1, V3, V4, V6 and V10 in the rewrite | KUnit cases pass in the KVM guest, also with KASAN; soft-mode conformance unchanged on the board. | The refactored driver has passed conformance in soft mode on the board, with two frames of one stream overlapping. | Planned. |
+| C. Fix V1, V3, V4, V6 and V10 in the rewrite | KUnit cases pass in the KVM guest, also with KASAN; soft-mode conformance unchanged on the board. | The refactored driver has passed conformance in soft mode on the board, with two frames of one stream overlapping: [met on 2026-12-31](../../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md). | Planned. |
 | D. Ladder on the KASAN and lockdep kernel (stages 3 to 12) | Every stage passes. | C and a KASAN build of that source; the installed one is older. | Planned. |
 | E. Ladder and soak on the release kernel (stage 13) | Every stage passes again, then the soak. | D. | Planned. |
 | F. Performance and decision | The numbers and the rule applied to them. | E. | Planned. |

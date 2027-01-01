@@ -30,7 +30,9 @@ and definition of done.
 > and on `f83a72ab6867` in a release configuration
 > ([2026-12-28](../../findings/2026-12-28-rewrite-6-18-alpha-first-board-boot-production-conformance.md)).
 > Open: injected faults, unbind under load, KCSAN, soak, performance, and any board
-> run of the mainline line.
+> run of the mainline line. The refactored, unpublished drivers passed KUnit, conformance and
+> unbind under load on the board on 2026-12-31, under KASAN
+> ([finding](../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md)).
 
 > **Source boundary (2026-12-16):** the tips were
 > `rk3588-rewrite-6.18@3ea94dbd2e7294bd20a0dbe5124610c8a3a10b6b` (`v6.18.68`) and
@@ -380,8 +382,10 @@ around a busy MPP/RGA workload, then run a liveness probe, scan fresh dmesg
 lines for fatal signatures, and snapshot MPP/RGA debugfs counter deltas.
 `RECOVERY_VALIDATE_ONLY=1` is part of the device-free
 `run-conformance.sh` validation gate, but it only proves the harness
-configuration. Its `kill` case passed on the board on 2026-12-20; `reset` and
-`unbind` have not run. It does not yet
+configuration. Its `kill` case passed on the board on 2026-12-20. On
+2026-12-31 `kill`, `reset` and `unbind` (one RGA3, one decoder and one encoder core) passed there
+with the [refactored drivers](../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md);
+`reset` and `unbind` have not run with the published ones. It does not yet
 induce synthetic hardware timeout or synthetic IOMMU faults. Submit-path
 allocation failures remain open beyond the non-submit fail-nth smoke below.
 

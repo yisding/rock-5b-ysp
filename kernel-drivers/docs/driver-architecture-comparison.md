@@ -16,10 +16,11 @@ for missing RGA features, the
 This document compares architecture, not just feature lists. The forward port was read at
 `rk3588-video-6.18@12a7da02bea83` (2026-07-26). The rewrite was read at `3a94f0ec108f`, after its
 [split and refactor](../../findings/2026-12-29-rewrite-drivers-split-and-refactored.md).
-**That version is not published and has not run on the board.** The published rewrite has the
+**That version is not published.** It has had [one run on the board](../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md),
+under KASAN, and passed conformance. The published rewrite has the
 same interface and the same hardware model, but one C file per driver and more bookkeeping
 for each run ([what differs](./rewrite-driver-architecture/README.md#which-drivers-this-guide-describes)).
-Board results below belong to the published version.
+Unless they say otherwise, board results below belong to the published version.
 
 The [current comparison](./rewrite-drivers.md#current-comparison-2026-08-11) has scope and
 status. The [forward-port driver guide](./how-the-drivers-work.md) and the
@@ -538,9 +539,10 @@ such rules. In the forward port a job crosses several global managers.
 
 ### 7.1 What is still open
 
-- **Hardware.** The refactored drivers have not run on the board. With the published ones, no
-  timeout, failed reset or IOMMU fault has been provoked there on purpose, and unbind under load,
-  suspend, speed and long runs were not tested either.
+- **Hardware.** The refactored drivers ran on the board once, in a debug build, and passed
+  conformance and [unbind under load](../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md). With neither version has a
+  timeout, failed reset or IOMMU fault been provoked there on purpose, and neither has been tested
+  for suspend or long runs.
 - **RGA2 staging.** A piece of memory larger than the bounce buffer allows fails with `-EIO` on
   RGA2; the task is then offered to RGA3.
 - **Design.** What to do when a stop cannot be proved, and limits per open file, are
