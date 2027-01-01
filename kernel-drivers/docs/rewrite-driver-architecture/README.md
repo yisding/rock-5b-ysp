@@ -16,12 +16,12 @@ as it is after the
 
 | | Published drivers | Refactored drivers (this guide) |
 |---|---|---|
-| Source | `rk3588-rewrite-6.18` and `rk3588-rewrite-mainline` on the [fork](../../../docs/source-trees.md#8-rewrite-driver-tree) | local branch `rewrite-arch-6.18` at `3a94f0ec108f` |
-| Runs in | the alpha kernels of the PPAs, and on the board | a virtual machine, and one debug kernel on the board |
+| Source | `rk3588-rewrite-6.18` and `rk3588-rewrite-mainline` on the [fork](../../../docs/source-trees.md#8-rewrite-driver-tree) | local branch `rewrite-arch-6.18` at `5abd2673c33f` |
+| Runs in | the alpha kernels of the PPAs, and on the board | a virtual machine; an earlier state, `3a94f0ec108f`, in a debug kernel on the board |
 | Files | one C file per driver, about 24,000 lines with its tests | one directory per driver, one file per subject |
 | How a job ends | an object for each attempt keeps its state and proofs | the job sits in the slot of its core, and one function ends it |
 | Frames of one decode stream | one at a time on the hardware | overlap on both decoder cores |
-| KUnit cases | 112 MPP and 155 RGA | 148 MPP and 189 RGA |
+| KUnit cases | 112 MPP and 155 RGA | 148 MPP and 193 RGA |
 | Guide | [this directory before the change](https://github.com/yisding/rock-5b-ysp/tree/69c86cc/kernel-drivers/docs/rewrite-driver-architecture) | these chapters |
 
 The interface to userspace, the hardware and the reasons behind the design are the

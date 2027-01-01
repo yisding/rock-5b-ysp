@@ -33,6 +33,7 @@ flowchart TB
         IP["rga_import.c<br/>dma-buf, pinned pages"]
         MP["rga_map.c<br/>mapped for one run"]
         UP["rga_userptr.c<br/>pages of a user buffer"]
+        ST["rga_stage.c<br/>copy for RGA2"]
     end
     subgraph run["One task on one core"]
         SC["rga_sched.c<br/>core choice, queues"]
@@ -51,6 +52,7 @@ flowchart TB
     JO --> FE
     JO --> RV --> IP
     RU --> MP --> UP
+    MP --> ST
     MP --> IP
     SC & RU & CO --> E2 & E3
     E2 & E3 --> TA
@@ -70,6 +72,7 @@ Only the main calls are drawn.
 | `rga_run.c` | one task on one core, from start to end |
 | `rga_map.c` | the buffers a run has mapped, on their way to the engine and back |
 | `rga_userptr.c` | user pages as one run sees them: copies of the pages at the ends, and one address range for all of them |
+| `rga_stage.c` | a copy, below 4 GiB, of a dma-buf that RGA2 cannot reach |
 | `rga_dma.c` | what a mapped buffer must look like for an engine |
 | `rga_core.c` | references, power, interrupt line and reset of a core |
 | `rga_format.c`, `rga_req.c` | rules that both engines share; pure functions |
@@ -201,9 +204,9 @@ else finds the slot empty. `rk_rga_run_claim()` also decides whether an event is
 about this job at all. An interrupt counts only if one was recorded for this
 run. The deadline counts only if it has passed and no interrupt came.
 
-The order in `rk_rga_run_end()` matters. Unmapping copies data back where the
-kernel used a bounce buffer, and it needs the core powered, because the IOMMU is
-in the same power domain. Only then does the power go off, and only then does
+The order in `rk_rga_run_end()` matters. Unmapping copies data back where a
+bounce buffer, a shadow page or a stage was used, and it needs the core powered,
+because the IOMMU is in the same power domain. Only then does the power go off, and only then does
 the job complete. A fence that signals before the copy would show old pixels.
 
 ### 4.5 Memory
@@ -239,9 +242,29 @@ are copied back. All of that is in `rga_userptr.c`. While a run is mapped, the
 pages belong either to the CPU or to the engine, and `on_device` in each mapping
 says which.
 
-If mapping a buffer for RGA2 fails with `-EIO`, for example because a piece is
-larger than the bounce buffer allows, the task is offered to RGA3 instead. RGA2
-is taken out of its core mask first, so this happens once.
+**Memory above 4 GiB** is out of RGA2's reach. The kernel normally bounces it, but
+one piece may have at most 256 KiB, and the system heap hands out pieces of 1 MiB.
+Mapping such a buffer for RGA2 fails with `-EIO`. What happens next depends on
+the core mask of the task:
+
+- RGA3 may run it: the task moves there. RGA2 is taken out of the mask first, so
+  this happens once.
+- Only RGA2 may: the run takes pages of its own below 4 GiB (a *stage*), and
+  the CPU copies the buffer into them before the start. After the end it copies
+  back the cache lines that the engine has changed.
+
+Three things about the stage are easy to get wrong:
+
+- *Only what changed goes back.* The task may own a few rows of the buffer while
+  another job writes the rest. Copying everything back would undo that job.
+- *It does not ask how the run ended.* After an error the buffer holds what the
+  engine had written by then, as without a stage.
+- *It must not call `dma_buf_begin_cpu_access()`.* That also waits for fences that
+  userspace has attached to the buffer, and the release fence of this very job
+  can be one of them. The job would wait for its own end. So `rga_stage.c` asks
+  only the exporter, which takes care of the caches.
+
+If the copy back fails, the job fails, although the engine reported success.
 
 ### 4.6 From a request to command words
 

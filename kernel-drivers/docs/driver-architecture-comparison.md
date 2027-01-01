@@ -529,7 +529,7 @@ BSP-derived RGA                   rewrite RGA
 | Lines of driver code, without tests | MPP 17,633, RGA 22,431 (December 2026) | MPP 13,056, RGA 10,860 |
 | Lines of tests in the driver | none | MPP 10,894, RGA 13,326 |
 | ABI | documented outside the driver, and in vendor headers | `ABI.rst` beside each driver |
-| KUnit cases | none | MPP 148, RGA 189 |
+| KUnit cases | none | MPP 148, RGA 193 |
 | How it is verified | conformance on the board, sanitizer builds, hostile reproducers, production | the same suites on the board, after KUnit in a virtual machine and a comparison on simulated hardware |
 
 The two layouts look alike now. The difference is what a file may do. In the rewrite each
@@ -543,8 +543,10 @@ such rules. In the forward port a job crosses several global managers.
   conformance and [unbind under load](../../findings/2026-12-31-refactored-rewrite-drivers-first-board-run.md). With neither version has a
   timeout, failed reset or IOMMU fault been provoked there on purpose, and neither has been tested
   for suspend or long runs.
-- **RGA2 staging.** A piece of memory larger than the bounce buffer allows fails with `-EIO` on
-  RGA2; the task is then offered to RGA3.
+- **RGA2 and memory above 4 GiB.** A piece larger than 256 KiB fails with `-EIO` on RGA2, and the
+  task is then offered to RGA3. One that only RGA2 may run fails in the published drivers. The
+  refactored ones give RGA2 a copy, as the forward port does; that is
+  [tested only in a virtual machine](../../findings/2026-08-08-rewrite-rga2-dmabuf-staging-design.md#what-was-built-2027-01-01).
 - **Design.** What to do when a stop cannot be proved, and limits per open file, are
   [decisions D2 and D3](rewrite-consolidation-plan.md#decisions-for-the-owner) of the owner.
 

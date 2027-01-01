@@ -9,7 +9,8 @@
 > `rk3588-video-6.18@7698e7018e3d5` `rga_mm_get_rga2_sgt()`; measured
 > mechanism in [`2026-08-05-rewrite-rga2-dmabuf-userptr-bounce-followup.md`](2026-08-05-rewrite-rga2-dmabuf-userptr-bounce-followup.md)
 > Date: 2026-08-08
-> Trust: **DESIGN** / **SOURCE-INSPECTED** / **UNVERIFIED**
+> Trust: **DESIGN** / **SOURCE-INSPECTED**; the implementation of 2027-01-01
+> is **RUNTIME-VERIFIED** in a virtual machine only
 
 ## Result
 
@@ -101,9 +102,43 @@ Implementation is not complete until the rewrite passes all of the following:
 - KASAN/lockdep conformance with staging counters returning to zero and no new
   IOMMU, SWIOTLB, warning, or recovery signatures.
 
+## What was built (2027-01-01)
+
+The refactored RGA driver has the fallback since local commit `5abd2673c33f` on
+`rewrite-arch-6.18`, in a file of its own, `rga_stage.c`. The published rewrite
+drivers do not have it. The design changed in five places:
+
+| Design above | Built | Why |
+|--------------|-------|-----|
+| One stage per DMA-BUF for the whole job | One per run, that is per task | In the refactored driver every task maps and unmaps its buffers itself. The copy is back in the buffer before the next task reads it. |
+| Copy back only after success | Copy back however the run ended | It is then as if the engine had written to the buffer directly, as with bounce buffers and shadow pages. Nothing needs to know the result. |
+| Copy back the whole buffer | Copy back the cache lines that the engine changed | Another job may write a different part of the buffer meanwhile, and a full copy would undo that. |
+| `dma_buf_begin_cpu_access()` | Ask only the exporter | The function also waits for fences that userspace has attached to the buffer, and one of them can be the release fence of this job. |
+| Counters for peak and active bytes | `stage_count`, `stage_failure_count`, `stage_active_count`, `stage_copy_to_bytes`, `stage_copy_from_bytes` | There is one RGA2, so no more than the stages of one task can exist. They may take 256 MiB together, which is two 8K frames in RGBA. |
+
+A task that RGA3 may run still goes there first. If its core mask allows an RGA3 and
+none takes jobs at that moment, it fails with `-EIO` as before.
+
+Comparing and copying one 4K NV12 frame by cache lines takes about 2 ms on a
+Cortex-A76 and 5 ms on a Cortex-A55, measured in a user program without vector
+instructions. Byte by byte it was 23–48 ms on the A76 for picture-like data.
+
+**Tested in a virtual machine only**, with KASAN and lockdep:
+
+- All 341 KUnit cases of both drivers pass. Four are new.
+- One of them allocates 1 MiB in one piece above 4 GiB and lets the real DMA API map it
+  for RGA2. It is refused with the same message as on the board (`swiotlb buffer is
+  full (sz: 1048576 bytes) … used 0 (slots)`), and the copy works.
+- Six planted mistakes, such as copying everything back or ignoring a failed copy, are
+  each caught by at least one of the new cases.
+
+**Not tested:** anything on the board. What the gate above asks for there is still open:
+a forced-RGA2 job on a high system-heap buffer with a real engine, the RGA2-only librga
+cases, and conformance with the `stage_*` counters back at zero. Only then do we know
+that the caches are handled right, which a virtual machine cannot show.
+
 ## Boundary
 
-This is an implementation finding, not proof that the rewrite has the
-fallback. No rewrite source was changed, compiled, packaged, or booted for this
-record. CPU-inaccessible/secure exporters and buffers beyond the staging cap
-remain intentionally unsupported on RGA2 and must use RGA3 or fail explicitly.
+CPU-inaccessible/secure exporters and buffers beyond the staging cap remain
+intentionally unsupported on RGA2 and must use RGA3 or fail explicitly. The sections
+before "What was built" are the design of 2026-08-08, when nothing had been written.

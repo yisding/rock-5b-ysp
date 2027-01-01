@@ -42,6 +42,9 @@ Environment:
                           rather than fall back.  tcg is software emulation.
   KUNIT_QEMU_SMP          guest CPUs (default: the pinned host CPUs under kvm,
                           2 under tcg)
+  KUNIT_QEMU_MEM          guest memory (default: 5G).  The guest's memory begins
+                          at 1 GiB, so with 3G or less the case that needs
+                          memory above 4 GiB is skipped.
   KUNIT_QEMU_RAW_NESTING  0 (default) builds the way the debug kernel does:
                           PROVE_RAW_LOCK_NESTING off, so lockdep stays alive
                           for the whole run.  1 leaves the checker on; that is
@@ -225,7 +228,7 @@ fi
 out="$build_dir/out-nest$RAW_NESTING-kasan$KASAN"
 log="$build_dir/console-nest$RAW_NESTING-kasan$KASAN.log"
 
-qemu_args="-m 2G -smp $smp"
+qemu_args="-m ${KUNIT_QEMU_MEM:-5G} -smp $smp"
 [ -z "$qemu_data_dir" ] || qemu_args="-L $qemu_data_dir $qemu_args"
 
 echo "source: $tree @ $commit  accel: $ACCEL  smp: $smp${pin[*]:+  pinned: ${pin[*]:2}}"
