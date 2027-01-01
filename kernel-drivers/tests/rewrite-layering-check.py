@@ -38,7 +38,7 @@ LAYERS = {
         rga_map.c rga_resolve.c
         rga2.c rga2_validate.c rga2_emit.c rga2_mmu.c rga2_format.c
         rga3.c rga3_validate.c rga3_emit.c rga3_format.c
-        rga_req.c rga_userptr.c rga_import.c
+        rga_req.c rga_userptr.c rga_stage.c rga_import.c
         rga_core.c rga_format.c rga_dma.c rga_debugfs.c
     """,
 }
@@ -137,8 +137,10 @@ RULES = {
          "an import owns its memory"),
         ("word", r"dma_buf_(attach|detach) dma_buf_(un)?map_attachment\w*",
          "rga_map.c", "a run owns its mappings"),
-        ("store", "on_device", "rga_userptr.c",
+        ("store", "on_device", "rga_userptr.c rga_stage.c",
          "it says whether the CPU or the engine has the pages"),
+        ("word", "dma_buf_begin_cpu_access", "",
+         "it waits for the fences of others, which can include our own"),
         ("word", r"alloc_iova\w* free_iova\w* iommu_dma_get_iova_domain"
                  r" iommu_map\w* iommu_unmap\w* arch_sync_dma_\w+", "",
          "the DMA API alone hands out addresses and maps memory"),
