@@ -243,7 +243,8 @@ fi
 out="$build_dir/out-nest$RAW_NESTING-kasan$KASAN"
 log="$build_dir/console-nest$RAW_NESTING-kasan$KASAN.log"
 
-qemu_args="-m 2G -smp $smp"
+# The guest's memory begins at 1 GiB, and one case needs some of it above 4 GiB.
+qemu_args="-m 4G -smp $smp"
 [ -z "$qemu_data_dir" ] || qemu_args="-L $qemu_data_dir $qemu_args"
 
 echo "source: $tree @ $commit  accel: $ACCEL  smp: $smp${pin[*]:+  pinned: ${pin[*]:2}}"
