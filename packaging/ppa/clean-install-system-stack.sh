@@ -7,7 +7,7 @@ export LC_ALL=C
 PPA="ppa:yi-ding/ubuntu-rock-5b"
 EXPECTED_CODENAME="resolute"
 
-FFMPEG_VERSION="7:8.0.3+rockchip+git20261130.52244650d8-0ubuntu1~rk1"
+FFMPEG_VERSION="7:8.0.3+rockchip+git20270101.4101d237c3-0ubuntu1~rk1"
 GRD_VERSION="50.2+rkmpp+git20260729.15.c4ef3c9-0ubuntu1~rk2"
 MPP_VERSION="1.5.0+git20260805.a8b19653+ds-0ubuntu1~rk1"
 CODEC_UDEV_VERSION="1.1"
