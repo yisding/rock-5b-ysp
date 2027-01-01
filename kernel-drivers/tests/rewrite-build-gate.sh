@@ -239,33 +239,44 @@ require_config_disabled() {
   fi
 }
 
-check_opt_in_defaults() {
+# The tests follow KUNIT_ALL_TESTS: on with it, off without.
+check_test_defaults() {
   local src="$1"
   local out="$2"
-  local config="$out/.config.kunit-all"
+  local config="$out/.config.test-defaults"
+  local all symbol
 
-  cp "$out/.config" "$config"
-  "$src/scripts/config" --file "$config" \
-    -e ARCH_ROCKCHIP \
-    -d ROCKCHIP_MPP_SERVICE \
-    -d ROCKCHIP_MULTI_RGA \
-    -d VIDEO_ROCKCHIP_RGA \
-    -e KUNIT \
-    -e KUNIT_ALL_TESTS \
-    -e ROCKCHIP_MPP_REWRITE \
-    -u ROCKCHIP_MPP_REWRITE_KUNIT_TEST \
-    -e ROCKCHIP_RGA_REWRITE \
-    -u ROCKCHIP_RGA_REWRITE_KUNIT_TEST
-  make -C "$src" O="$out" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" \
-    KCONFIG_CONFIG="$config" olddefconfig >/dev/null
-  for symbol in KUNIT_ALL_TESTS ROCKCHIP_MPP_REWRITE ROCKCHIP_RGA_REWRITE; do
-    if ! grep -qx "CONFIG_${symbol}=y" "$config"; then
-      echo "opt-in default proof lost required parent: CONFIG_${symbol}" >&2
-      exit 1
-    fi
+  for all in e d; do
+    cp "$out/.config" "$config"
+    "$src/scripts/config" --file "$config" \
+      -e ARCH_ROCKCHIP \
+      -d ROCKCHIP_MPP_SERVICE \
+      -d ROCKCHIP_MULTI_RGA \
+      -d VIDEO_ROCKCHIP_RGA \
+      -e KUNIT \
+      "-$all" KUNIT_ALL_TESTS \
+      -e ROCKCHIP_MPP_REWRITE \
+      -u ROCKCHIP_MPP_REWRITE_KUNIT_TEST \
+      -e ROCKCHIP_RGA_REWRITE \
+      -u ROCKCHIP_RGA_REWRITE_KUNIT_TEST
+    make -C "$src" O="$out" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" \
+      KCONFIG_CONFIG="$config" olddefconfig >/dev/null
+    for symbol in KUNIT ROCKCHIP_MPP_REWRITE ROCKCHIP_RGA_REWRITE; do
+      if ! grep -qx "CONFIG_${symbol}=y" "$config"; then
+        echo "test default proof lost required parent: CONFIG_${symbol}" >&2
+        exit 1
+      fi
+    done
+    for symbol in KUNIT_ALL_TESTS ROCKCHIP_MPP_REWRITE_KUNIT_TEST \
+                  ROCKCHIP_RGA_REWRITE_KUNIT_TEST; do
+      if [ "$all" = d ]; then
+        require_config_disabled "$config" "$symbol"
+      elif ! grep -qx "CONFIG_${symbol}=y" "$config"; then
+        echo "KUNIT_ALL_TESTS=y leaves it off: CONFIG_${symbol}" >&2
+        exit 1
+      fi
+    done
   done
-  require_config_disabled "$config" ROCKCHIP_MPP_REWRITE_KUNIT_TEST
-  require_config_disabled "$config" ROCKCHIP_RGA_REWRITE_KUNIT_TEST
 }
 
 configure_tree() {
@@ -284,7 +295,7 @@ configure_tree() {
     make -C "$src" O="$out" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" defconfig
   fi
 
-  check_opt_in_defaults "$src" "$out"
+  check_test_defaults "$src" "$out"
   set_rewrite_config "$src" "$out"
   set_profile_config "$src" "$out" "$profile"
   make -C "$src" O="$out" ARCH="$ARCH" CROSS_COMPILE="$CROSS_COMPILE" olddefconfig

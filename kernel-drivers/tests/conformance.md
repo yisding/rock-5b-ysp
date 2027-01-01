@@ -105,8 +105,8 @@ drivers/video/rockchip/rga-rewrite/
 rockchip/rk3588-rock-5b.dtb
 ```
 
-It fails on dirty kernel worktrees by default, proves an ordinary
-`KUNIT_ALL_TESTS=y` config leaves the tests of both drivers off, requires them
+It fails on dirty kernel worktrees by default, proves that the tests of both
+drivers are on with `KUNIT_ALL_TESTS=y` and off without it, requires them
 in qualification profiles, and treats compiler warnings as failures.
 
 Before building it reads the sources (`rewrite-build-gate.sh audit` does only
