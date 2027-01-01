@@ -1,3 +1,18 @@
+librga (2.2.0+git20270101.957cbdf-0ubuntu1~rk1) resolute; urgency=medium
+
+  * Update to librga-fork 957cbdf.
+  * im2d: report a failed job from imsync(). It waited for the release fence
+    with poll(), which does not tell whether the job failed, so a caller got
+    IM_STATUS_SUCCESS for a picture that was never written. It now asks the
+    kernel for the status of the fence and returns IM_STATUS_FAILED. Programs
+    that passed on such pictures, like the RGA filters of FFmpeg, now stop
+    with an error instead.
+  * im2d: imsync() also closes the fence when it fails.
+  * samples: fall back to another dma_heap when the vendor one is absent. The
+    packages do not contain the samples.
+
+ -- Yi Ding <yi.s.ding@gmail.com>  Fri, 01 Jan 2027 09:09:41 -0800
+
 librga (2.2.0+git20260725.26a50ef-0ubuntu1~rk1) resolute; urgency=medium
 
   * Update to librga-fork 26a50ef.

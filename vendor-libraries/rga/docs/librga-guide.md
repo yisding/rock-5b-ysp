@@ -535,6 +535,8 @@ introduce color conversion, rotation, blending, or async fences one at a time.
 - Keep frame ownership clear. If another hardware block is still writing, wait
   on its fence before RGA reads.
 - Use async operation only when the next stage can consume fences correctly.
+- Check the result of `imsync()`. Before librga `957cbdf` it reported success for a failed job
+  ([finding](../../../findings/2027-01-01-librga-imsync-hides-failed-jobs.md)).
 - Avoid CPU readback between hardware stages.
 - Watch stride and format negotiation. Hidden conversion can erase the gain from
   hardware acceleration.

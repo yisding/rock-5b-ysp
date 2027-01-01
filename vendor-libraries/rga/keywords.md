@@ -14,5 +14,5 @@
   handle.
 - **core profile** — librga's per-request choice of RGA core/format path.
 - **librga-fork** — the dev-box patched tree (`github.com/yisding/librga`, packaged
-  at `26a50ef`); the first part of its P010/P210 fix is exported in
+  at `957cbdf`); the first part of its P010/P210 fix is exported in
   [`patches/`](patches/). `librga-src` is an unpatched study copy.

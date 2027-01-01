@@ -357,10 +357,11 @@ libavcodec VA-API consumers without per-application RKMPP codec patches.
 - [`2026-08-04`](2026-08-04-google-chrome-rockchip-vaapi-green-stable-export.md) — Google Chrome reaches rockchip-vaapi; green H.264 was a retained pre-decode DMA-BUF, and the source fix preserves that storage
 - [`2026-08-04`](2026-08-04-vaapi-interlaced-decode-broken-by-iep2-enablement.md) — Enabling IEP2 broke interlaced VA-API decode by un-masking a driver defect: MPP's decoder deinterlacer is 1:N, VA-API decode is 1:1
 
-### FFmpeg, MPP userspace, and Kodi (3)
+### FFmpeg, MPP userspace, and Kodi (4)
 
 The userspace codec libraries and the media applications that consume them.
 
+- [`2027-01-01`](2027-01-01-librga-imsync-hides-failed-jobs.md) — librga reported failed RGA jobs as finished, so FFmpeg delivered wrong frames; and FFmpeg dropped requests for RGA2
 - [`2026-08-07`](2026-08-07-ffmpeg-rkrga-failures-are-latent-pts-and-checker-defects.md) — FFmpeg rkrga conformance failures are latent PTS and checker defects exposed by suite strictness; kernel #8 exonerated
 - [`2026-08-06`](2026-08-06-rewrite-kasan-media-suite-userspace-fixes-and-intermittent-h264.md) — Rewrite KASAN media rerun fixes two GStreamer userspace gaps but exposes intermittent H.26x decode output
 - [`2026-07-30`](2026-07-30-ffmpeg-rkmpp-async-frame-lifetime-fix.md) — FFmpeg RKMPP async-frame lifetime fix clears reset/close double release
@@ -398,6 +399,7 @@ the [renumber map](../kernel-drivers/patches/forward-port-rk3588/README.md#renum
 `status.md` always uses current numbers.
 
 <!-- findings-index:start -->
+- [`2027-01-01-librga-imsync-hides-failed-jobs.md`](2027-01-01-librga-imsync-hides-failed-jobs.md) — librga reported failed RGA jobs as finished, so FFmpeg delivered wrong frames; and FFmpeg dropped requests for RGA2
 - [`2026-12-31-refactored-rewrite-drivers-first-board-run.md`](2026-12-31-refactored-rewrite-drivers-first-board-run.md) — Refactored rewrite drivers run on the board: conformance passes under KASAN, and overlapping decode frames are exact
 - [`2026-12-30-rt-group-scheduling-blocks-pipewire-realtime.md`](2026-12-30-rt-group-scheduling-blocks-pipewire-realtime.md) — The forward-port kernel refuses real-time priority to PipeWire
 - [`2026-12-30-rk3588-npu-drivers-ports-and-rocket.md`](2026-12-30-rk3588-npu-drivers-ports-and-rocket.md) — The RK3588 NPU already has working vendor-ABI ports and open LLM runtimes; maxline can take rocket DVFS now

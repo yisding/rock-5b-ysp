@@ -10,7 +10,8 @@ did not. Jellyfin's packaged Rockchip path relies on a patched librga branch tha
 does copy those fields for the blit path; we extended the local fix to the other
 legacy request builders too. The fixed source tree is published at
 `https://github.com/yisding/librga`, branch `main`; the package is built from
-`26a50ef`, and the one commit after it (`58064e3`) changes only samples.
+`957cbdf`. Of the two commits since `26a50ef`, one changes only samples and the other only how
+`imsync()` reports a failed job ([finding](../../../findings/2027-01-01-librga-imsync-hides-failed-jobs.md)).
 The P010/P210 work described below landed as `a6322179c944aced42e326519cd89483bf9da26b`;
 **do not stage that commit against a current kernel** — see the shipping-pair
 warning under "Safe options".

@@ -51,6 +51,6 @@ git diff --check HEAD~6..HEAD
 
 **Do not pair this series alone with a current kernel.** It ends before the
 byte-stride commits that match kernel patches `0072`/`0074`, and the result is
-silent wrong chroma. The validated and packaged librga is `26a50ef` on
-`github.com/yisding/librga` `main`; see the
+silent wrong chroma. The librga validated for 10-bit is `26a50ef` on
+`github.com/yisding/librga` `main`; the packaged `957cbdf` does not touch that path. See the
 [shipping guidance](../docs/librga-p010-p210-rkrga.md#shipping-guidance).

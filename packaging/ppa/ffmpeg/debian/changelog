@@ -1,3 +1,14 @@
+ffmpeg (7:8.0.3+rockchip+git20270101.4101d237c3-0ubuntu1~rk1) resolute; urgency=medium
+
+  * rkrga: keep a requested RGA2 core. On a chip with both RGA2 and RGA3,
+    core=rga2_core0 was reset to "any core", and nearly all of these jobs ran
+    on RGA3. A job that RGA2 cannot do now fails instead of moving to RGA3.
+  * Build against librga 957cbdf, which reports a failed RGA job. The RGA
+    filters then stop with "RGA sync failed" instead of passing on a frame
+    that was never written.
+
+ -- Yi Ding <yi.s.ding@gmail.com>  Fri, 01 Jan 2027 09:09:41 -0800
+
 ffmpeg (7:8.0.3+rockchip+git20261130.52244650d8-0ubuntu1~rk1) resolute; urgency=medium
 
   * hwcontext_rkmpp: issue DMA_BUF_IOCTL_SYNC around every CPU mapping of an

@@ -47,7 +47,7 @@ Build-Depends:
  libbs2b-dev,
 # --enable-rkmpp and --enable-rkrga on arm64 Rockchip systems
  librockchip-mpp-dev (>= 1.5.0+git20260529.1375813c+ds) [arm64],
- librga-dev (>= 2.2.0+git20260703.a632217) [arm64],
+ librga-dev (>= 2.2.0+git20270101.957cbdf) [arm64],
 # autodetected: external library 'bzlib'
  libbz2-dev,
 # --enable-libcdio
